@@ -11,6 +11,10 @@ on:
         description: 'Rescanear toda la temporada desde agosto'
         type: boolean
         default: false
+      avail:
+        description: 'Forzar la actualización de lesionados y sancionados'
+        type: boolean
+        default: false
   schedule:
     - cron: '*/5 * * * *'   # cada 5 minutos para los puntos en directo (GitHub puede retrasarlo unos minutos)
 
@@ -37,3 +41,4 @@ jobs:
           API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
           DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run && '1' || '' }}
           FULL: ${{ github.event_name == 'workflow_dispatch' && inputs.full && '1' || '' }}
+          FORCE_AVAIL: ${{ github.event_name == 'workflow_dispatch' && inputs.avail && '1' || '' }}
