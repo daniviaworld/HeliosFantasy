@@ -5,7 +5,7 @@
 import fs from 'node:fs';
 import { norm } from './lib.mjs';
 import { planSettle, planBonus, planIdeal, payIdeal } from './rounds-lib.mjs';
-import { parseBiwenger, parseLaLigaFantasy, parseScoreboard, assignRounds, currentRound, lastCompleteRound, medianPlayed, shiftRounds, makeTeamMap, makeMatcher, scoreMatch, finalizePoints, coachPoints, resolveUnmatched, statArr, addStat , planSuspensions, parseInjuries, parseApiInjuries } from './results-lib.mjs';
+import { parseBiwenger, parseLaLigaFantasy, parseScoreboard, assignRounds, currentRound, lastCompleteRound, medianPlayed, shiftRounds, makeTeamMap, makeMatcher, scoreMatch, finalizePoints, coachPoints, resolveUnmatched, statArr, addStat , planSuspensions, parseInjuries, parseApiInjuries, parseBiwengerStatus } from './results-lib.mjs';
 
 const DRY = !!process.env.DRY_RUN, FULL = !!process.env.FULL;
 const SA = process.env.FIREBASE_SERVICE_ACCOUNT;
@@ -239,7 +239,7 @@ try {
 // 2d) sancionados y lesionados (points/avail): la app avisa al alinear
 try {
   const aref = db.doc('points/avail'), as = await aref.get(), prevA = as.exists ? as.data() : {};
-  const injDue = FULL || !prevA.injAt || +now - prevA.injAt > 55 * 60 * 1000;
+  const injDue = FULL || !!process.env.FORCE_AVAIL || !prevA.injAt || +now - prevA.injAt > 55 * 60 * 1000;
   if (processed || FULL || !as.exists || injDue) {
     // todas las jornadas con desglose (las tarjetas de toda la temporada)
     const stats = {};
@@ -247,6 +247,31 @@ try {
     const sd2 = await db.collection('points').get();
     sd2.forEach((d) => { const m = /^s(\d+)$/.exec(d.id); if (m && !stats[m[1]]) stats[m[1]] = (d.data() || {}).pl || {}; });
     const sus = planSuspensions({ matches: compact, stats, base: byApi });
+    // Cruce con Biwenger: ESPN no quita las amarillas que el Comité de Competición anula (caso Konaté).
+    // Solo se descarta una sanción por 5 amarillas si Biwenger dice expresamente que el jugador NO está sancionado
+    // y el último partido fue hace más de 18 h (para no ir por delante de su actualización). Sin datos de Biwenger, no se toca nada.
+    try {
+      const cand = Object.entries(sus).filter(([, v]) => v.k === 'amarillas' && v.ld && +now - +new Date(v.ld) > 18 * 3600e3);
+      if (cand.length) {
+        const r = await fetch('https://cf.biwenger.com/api/v2/competitions/la-liga/data?lang=es&score=5', { headers: { ...H, Accept: 'application/json' } });
+        if (!r.ok) console.warn('Cruce de sanciones: Biwenger respondió HTTP', r.status, '(se mantienen las de ESPN)');
+        else {
+          const st = {}, cnt = {};
+          for (const x of parseBiwengerStatus(await r.json())) {
+            cnt[x.status || '(vacío)'] = (cnt[x.status || '(vacío)'] || 0) + 1;
+            const tc = teamCode(x.team) || { racing: 'SAN', athletic: 'BIL', atletico: 'ATM', 'athletic club': 'BIL', 'atletico madrid': 'ATM', 'racing santander': 'SAN' }[norm(x.team)] || '';
+            const api = matcher(tc, x.names, null);
+            if (api != null && byApi[api]) st[api] = x.status;
+          }
+          console.log('Biwenger, estados de jugador:', JSON.stringify(cnt));
+          for (const [a, v] of cand) {
+            const s2 = st[a];
+            console.log('Cruce de sanción por amarillas:', byApi[a].n, '· ESPN:', v.y, 'amarillas · Biwenger:', s2 || 'sin dato');
+            if (s2 === 'ok' || s2 === 'warned') { delete sus[a]; console.log('  → descartada: Biwenger no lo da por sancionado (probable amarilla anulada).'); }
+          }
+        }
+      }
+    } catch (e) { console.warn('Cruce de sanciones falló (se mantienen las de ESPN):', e.message); }
     let inj = prevA.inj || {}, injAt = prevA.injAt || 0;
     if (injDue) {
       // los ids de equipo del calendario pueden ser de football-data.org: los de ESPN salen de su propia lista

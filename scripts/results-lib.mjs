@@ -392,7 +392,7 @@ export function planSuspensions({ matches, stats, base }) {
     const row = (stats[lastR] || {})[a];
     if (!row) continue;
     if ((row[6] | 0) > 0) out[a] = { k: 'roja', r: inf.next.r, d: inf.next.d };
-    else if ((row[5] | 0) > 0 && y > 0 && y % 5 === 0) out[a] = { k: 'amarillas', r: inf.next.r, d: inf.next.d, y };
+    else if ((row[5] | 0) > 0 && y > 0 && y % 5 === 0) out[a] = { k: 'amarillas', r: inf.next.r, d: inf.next.d, y, ld: inf.last.d };
   }
   return out;
 }
@@ -460,6 +460,18 @@ export function parseLaLigaFantasy(j) {
     if (!p) continue;
     const s = injKind(p.playerStatus || p.status); if (!s) continue;
     out.push({ team: (p.team && (p.team.name || p.team.shortName)) || '', names: [norm(p.name || ''), norm(p.nickname || '')].filter(Boolean), info: { s, n: '' } });
+  }
+  return out;
+}
+
+// Biwenger: estado de TODOS los jugadores (ok, injured, doubt, sanctioned, warned…) → [{team, names, status}]
+// Sirve para cruzar las sanciones por amarillas: ESPN sigue contando las que el Comité anula.
+export function parseBiwengerStatus(j) {
+  const d = (j && j.data) || j || {}, teams = d.teams || {}, out = [];
+  for (const p of Object.values(d.players || {})) {
+    if (!p) continue;
+    const t = teams[p.teamID] || teams[String(p.teamID)];
+    out.push({ team: (t && t.name) || '', names: [norm(p.name || '')].filter(Boolean), status: String(p.status == null ? '' : p.status).toLowerCase() });
   }
   return out;
 }
