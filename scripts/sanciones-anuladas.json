@@ -1,4 +1,4 @@
 {
-  "_ayuda": "Amarillas anuladas por el Comite: nombre y numero de amarillas que ESPN cuenta ahora. Se ignora la sancion hasta que ESPN sume otra amarilla.",
-  "konate": 5
+  "_ayuda": "Amarillas anuladas por el Comite de Competicion que ESPN sigue contando: \"nombre\": numero de amarillas anuladas. Se restan al contar las 5 amarillas.",
+  "konate": 1
 }

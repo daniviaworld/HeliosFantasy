@@ -131,15 +131,19 @@ if (!usedFD) {
 try {
   const jm = JSON.parse(fs.readFileSync(new URL('./jornadas-manuales.json', import.meta.url), 'utf8')); delete jm._ayuda;
   for (const [k, r] of Object.entries(jm)) {
-    const [kh, ka] = k.split('|').map((x) => norm(x || '')); let hit = 0;
+    const [kh, ka] = k.split('|').slice(0, 2).map((x) => norm(x || '')), kd = k.split('|')[2] || ''; let hit = 0; // tercer dato opcional: mes (AAAA-MM) para que no afecte a otras temporadas
     if (!kh || !ka || !(+r > 0)) continue;
-    for (const m of matches) if (norm(m.h.n).includes(kh) && norm(m.a.n).includes(ka)) { m.r = +r; hit++; }
+    for (const m of matches) if (norm(m.h.n).includes(kh) && norm(m.a.n).includes(ka) && (!kd || String(m.d).startsWith(kd))) { m.r = +r; hit++; }
     if (hit) console.log(`Jornada fijada a mano: ${k} → J${r}`); else console.warn('jornadas-manuales.json: sin coincidencia para', k);
   }
 } catch (e) { if (e.code !== 'ENOENT') console.warn('jornadas-manuales.json:', e.message); }
 // Partidos adelantados (se juegan antes de que empiece una jornada anterior): primera parte de su jornada
 const advKeep = new Set((prevFx && prevFx.advRounds) || []);
-for (const m of markAdvanced(matches, advKeep)) console.log(`ADELANTADO de la J${m.r}: ${m.h.n} - ${m.a.n} (${m.d.slice(0, 16)})`);
+for (const m of markAdvanced(matches, advKeep)) {
+  const ch = teamCode(m.h.n), ca = teamCode(m.a.n);
+  console.log(`ADELANTADO de la J${m.r}: ${m.h.n} - ${m.a.n} (${m.d.slice(0, 16)}) · códigos ${ch}/${ca}`);
+  if (!ch || !ca) console.error('¡AVISO! Un equipo del adelantado no tiene código en el catálogo; añade su nombre a laliga-teams.json o los puntos de la primera parte fallarán.');
+}
 const round = currentRound(matches);
 console.log(`Calendario: ${matches.length} partidos (${calls} consultas) · jornada actual: ${round}`);
 {
@@ -206,7 +210,18 @@ console.log(`\nPartidos nuevos procesados: ${processed}`);
     processed++; umChanged = true;
   }
   umItems = left;
-  if (left.length) console.log(`Jugadores sin emparejar pendientes: ${left.length} → ` + left.map((x) => `${x.code}:${x.names[0]}(${x.espnId})`).join(', ') + '. Añádelos a scripts/aliases.json con su id de ESPN.');
+  if (left.length) {
+    console.log(`Jugadores sin emparejar pendientes: ${left.length} (${new Set(left.map((x) => x.espnId || x.names[0])).size} jugadores distintos). Añade los que sean del catálogo a scripts/aliases.json con su id de ESPN.`);
+    // candidatos del catálogo (mismo club primero) para poder rellenar aliases.json sin adivinar
+    const seenU = new Set(); let shown = 0;
+    for (const x of left) {
+      const key = String(x.espnId || x.names[0]); if (seenU.has(key) || shown >= 60) continue; seenU.add(key); shown++;
+      const nt = String(x.names[0] || '').split(' ').filter((t) => t.length > 2);
+      const score = (p) => { const pt = norm(p.n).split(' '); return nt.filter((t) => pt.includes(t)).length + (p.t === x.code ? 0.5 : 0); };
+      const top = cat.players.filter((p) => p.p !== 'ENT').map((p) => ({ p, s: score(p) })).filter((c) => c.s >= 1).sort((u, v) => v.s - u.s).slice(0, 3);
+      console.log(`  ? ${x.code}:${x.names[0]} (ESPN ${x.espnId}) →`, top.length ? top.map((c) => `${c.p.n} [${c.p.t}] a=${c.p.a}`).join(' | ') : 'sin candidatos en el catálogo (no se puede fichar)');
+    }
+  }
 }
 
 // 2b) puntos PROVISIONALES de los partidos en juego (no se suman a la temporada; la app los muestra "en directo")
@@ -227,12 +242,13 @@ for (const m of matches) {
 if (DRY) { console.log('DRY_RUN: no se escribe nada en Firestore.'); process.exit(0); }
 const compact = matches.map((m) => ({ id: m.id, d: m.d, h: teamCode(m.h.n), a: teamCode(m.a.n), hi: m.h.id, ai: m.a.id, hn: m.h.n, an: m.a.n, hs: m.h.s, as: m.a.s, st: m.st, r: m.r, ...(m.adv ? { adv: true } : {}) }));
 const size = Buffer.byteLength(JSON.stringify(season)) + Buffer.byteLength(JSON.stringify(compact));
+console.log(`Tamaño de los datos de la temporada: ${Math.round(size / 1024)} KB (límite de seguridad 900 KB)`);
 if (size > 900 * 1024) { console.error('Datos demasiado grandes'); process.exit(1); }
 const ts = admin.firestore.FieldValue.serverTimestamp();
 await db.doc('catalog/fixtures').set({ season: cat.season, round, offset, src: usedFD ? 'fd' : 'espn', matches: compact, advRounds: [...new Set(compact.filter((m) => m.adv).map((m) => m.r))].sort((a, b) => a - b), updatedAt: ts });
 { let n = 0; for (const [r, sd] of Object.entries(stR)) if (sd.dirty) { await db.doc('points/s' + r).set({ r: +r, pl: sd.pl, updatedAt: ts }); n++; } console.log('Desglose de estadísticas guardado en', n, 'jornadas.'); }
 if (processed || !sSnap.exists) await db.doc('points/season').set({ ...season, updatedAt: ts });
-if (umChanged || FULL) await uRef.set({ items: umItems.slice(-200), updatedAt: ts });
+if (umChanged || FULL) await uRef.set({ items: umItems.slice(-400), updatedAt: ts });
 {
   const lref = db.doc('points/live'), prev = await lref.get();
   const had = prev.exists && Object.keys((prev.data() || {}).m || {}).length > 0;
@@ -259,19 +275,23 @@ try {
     for (const [r, sd] of Object.entries(stR)) stats[r] = sd.pl || {};
     const sd2 = await db.collection('points').get();
     sd2.forEach((d) => { const m = /^s(\d+)$/.exec(d.id); if (m && !stats[m[1]]) stats[m[1]] = (d.data() || {}).pl || {}; });
-    const sus = planSuspensions({ matches: compact, stats, base: byApi });
+    // Amarillas anuladas por el Comité de Competición (ESPN no las quita): scripts/sanciones-anuladas.json {"nombre": nº anuladas} o {"nombre|EQP": n}
+    const adj = {};
+    try {
+      const sa = JSON.parse(fs.readFileSync(new URL('./sanciones-anuladas.json', import.meta.url), 'utf8')); delete sa._ayuda;
+      for (const [k, n] of Object.entries(sa)) {
+        const [nm, tm] = k.split('|'); let hit = 0;
+        for (const [a, p] of Object.entries(byApi)) if (norm(p.n).includes(norm(nm)) && (!tm || p.t === tm.toUpperCase())) { adj[a] = +n || 0; hit++; }
+        if (!hit) console.warn('sanciones-anuladas.json: sin coincidencia para', k);
+      }
+    } catch (e) { if (e.code !== 'ENOENT') console.warn('sanciones-anuladas.json:', e.message); }
+    const sus = planSuspensions({ matches: compact, stats, base: byApi, adj });
     // Cruce con Biwenger: ESPN no quita las amarillas que el Comité de Competición anula (caso Konaté).
     // Solo se descarta una sanción por 5 amarillas si Biwenger dice expresamente que el jugador NO está sancionado
     // y el último partido fue hace más de 18 h (para no ir por delante de su actualización). Sin datos de Biwenger, no se toca nada.
     // Memoria de sanciones descartadas (waive[api] = nº de amarillas de ESPN cuando se descartó): mientras ESPN no sume otra
     // amarilla, la sanción sigue descartada aunque Biwenger pase a decir 'injured' (caso Konaté lesionado tras su amarilla anulada).
     const prevW = { ...(prevA.waive || {}) }, waive = {};
-    // Sanciones por amarillas que se sabe que son erróneas (amarilla anulada por el Comité): scripts/sanciones-anuladas.json {"nombre": amarillas de ESPN}.
-    // Valen mientras ESPN no sume otra amarilla; no hace falta tocarlo más.
-    try {
-      const sa = JSON.parse(fs.readFileSync(new URL('./sanciones-anuladas.json', import.meta.url), 'utf8')); delete sa._ayuda;
-      for (const [k, y] of Object.entries(sa)) for (const [a, v] of Object.entries(sus)) if (v.k === 'amarillas' && v.y === +y && byApi[a] && norm(byApi[a].n).includes(norm(k))) prevW[a] = +y;
-    } catch (e) { if (e.code !== 'ENOENT') console.warn('sanciones-anuladas.json:', e.message); }
     for (const [a, v] of Object.entries(sus)) {
       if (v.k === 'amarillas' && prevW[a] != null && prevW[a] === v.y) { waive[a] = v.y; delete sus[a]; console.log('Sanción por amarillas descartada (memoria):', byApi[a] && byApi[a].n, '·', v.y, 'amarillas'); }
     }

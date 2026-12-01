@@ -55,6 +55,8 @@ export function initialState(now, base, members, perDay, rng = Math.random) {
 
 // members: {uid:{name,cash,squad,lineup,role,selling,rev,...}}   bids: {uid:{a:amount}}
 // base: {a:{v,t,p,n}}   state: {end,round,values,listings}
+// Tope del precio mínimo que un mánager puede pedir por un jugador suyo: 125 % de su valor de mercado
+export const ASK_MAX = 1.25;
 export function planClose({ now, state, members, bids, base, perDay = 8, anon = false, debtPct = 0, minSquad = MIN_SQUAD, lockMs = LOCK_MS, clauseMult = CLAUSE_MULT, clubMax = 0, rng = Math.random, pointMoves = null }) {
   const values = { ...(state.values || {}) };
   const val = (a) => (values[a] != null ? values[a] : base[a] ? base[a].v : 1);
@@ -79,7 +81,7 @@ export function planClose({ now, state, members, bids, base, perDay = 8, anon = 
   const avail = (uid) => M[uid].cash + (debtPct > 0 ? (debtPct / 100) * teamValue(uid) : 0);
   const sold = [], offers = [], offered = new Set();
   for (const L of shuffle(listings, rng)) {
-    const a = L.a, cpu = L.seller == null, v = val(a), min = cpu ? v : L.ask;
+    const a = L.a, cpu = L.seller == null, v = val(a), min = cpu ? v : Math.min(L.ask, r2(v * ASK_MAX)); // el precio pedido nunca supera el 125 % del valor
     // un mánager no puede vender si se quedaría con menos de 11 jugadores: el jugador sale del mercado
     if (!cpu && (M[L.seller].squad || []).length <= minSquad) {
       if (M[L.seller].selling) delete M[L.seller].selling[a];

@@ -112,4 +112,17 @@ ok(sus[9] && sus[9].k === 'amarillas' && sus[9].y === 5, 'amarillas: la 5.ª (un
   for (let i = 0; i < 8; i++) ms.push(mk('j23_' + i, 23, '2027-01-10T18:00:00Z'));
   ok(markAdvanced(ms, new Set([23])).length === 2, 'tras jugarse todo, la J23 sigue con sus 2 adelantados (advRounds)');
 }
+
+// ---- Amarillas anuladas (caso Konaté): ESPN cuenta 5, una está anulada → no hay sanción; con la siguiente (ESPN 6 = 5 reales) sí
+{
+  const mk = (id, r, d, st, h, a) => ({ id, r, d, st, h, a });
+  const ms = [mk('1', 14, '2026-11-29T18:00:00Z', 'post', 'RMA', 'GET'), mk('2', 15, '2026-12-05T18:00:00Z', 'pre', 'RMA', 'SEV')];
+  const base = { 7: { t: 'RMA', p: 'DEF' } };
+  const stats = { 5: { 7: [0, 0, 0, 0, 0, 4, 0] }, 14: { 7: [0, 0, 0, 0, 0, 1, 0] } };   // 5 amarillas en ESPN, la última en la J14
+  ok(planSuspensions({ matches: ms, stats, base })[7] && planSuspensions({ matches: ms, stats, base })[7].k === 'amarillas', 'sin ajuste: sancionado (ESPN 5)');
+  ok(!planSuspensions({ matches: ms, stats, base, adj: { 7: 1 } })[7], 'con 1 anulada: no sancionado');
+  const ms2 = [mk('1', 14, '2026-11-29T18:00:00Z', 'post', 'RMA', 'GET'), mk('3', 15, '2026-12-05T18:00:00Z', 'post', 'RMA', 'SEV'), mk('2', 16, '2026-12-12T18:00:00Z', 'pre', 'RMA', 'BAR')];
+  const st2 = { 5: { 7: [0, 0, 0, 0, 0, 4, 0] }, 14: { 7: [0, 0, 0, 0, 0, 1, 0] }, 15: { 7: [0, 0, 0, 0, 0, 1, 0] } }; // ESPN 6 = 5 reales
+  ok(planSuspensions({ matches: ms2, stats: st2, base, adj: { 7: 1 } })[7], 'la siguiente amarilla (5 reales) sí sanciona');
+}
 console.log(fail ? `\n${fail} FALLOS` : '\nTodo correcto'); process.exit(fail ? 1 : 0);

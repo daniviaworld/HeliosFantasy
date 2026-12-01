@@ -395,7 +395,7 @@ export function resolveUnmatched(items, matcher, catalogByApi) {
 // ---- Sanciones e lesiones (para avisar antes de alinear)
 // Sanción = el jugador vio roja en el último partido de su equipo, o con ese partido llegó a un múltiplo de 5 amarillas.
 // stats: { ronda: { api: statArr } }  matches: [{id,d,h,a,st,r}]  base: { api: {t} }
-export function planSuspensions({ matches, stats, base }) {
+export function planSuspensions({ matches, stats, base, adj = {} }) {
   const byTeam = {};
   for (const m of matches || []) {
     if (!m || !m.h || !m.a || m.st === 'ppd') continue;
@@ -417,6 +417,7 @@ export function planSuspensions({ matches, stats, base }) {
     const lastR = inf.last.r;
     let y = 0;
     for (const [r, pl] of Object.entries(stats)) if ((+r <= lastR || (advT[r] && advT[r].has(t))) && pl[a]) y += pl[a][5] | 0;
+    y = Math.max(0, y - (adj[a] | 0)); // amarillas anuladas por el Comité (scripts/sanciones-anuladas.json)
     const row = (stats[lastR] || {})[a];
     if (!row) continue;
     if ((row[6] | 0) > 0) out[a] = { k: 'roja', r: inf.next.r, d: inf.next.d };

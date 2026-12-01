@@ -120,4 +120,12 @@ ok(r4.news.filter((n) => n.to === null).every((n) => !/Paco/.test(n.x)), 'modo a
   ok(r3.memberUpdates.u1.pm[3].c === 6 && r3.memberUpdates.u1.pm[3].l === 5000 + 86400000, 'cláusula ×2 y protección de 1 día');
   ok(r3.news.some((n) => n.to === null && n.tr && n.tr.t === 'u1' && n.tr.f === null && n.tr.p === 3), 'registro de traspaso del mercado');
 }
+{
+  // precio pedido absurdo: se limita al 125 % del valor (valor 2 → 2,5)
+  const mm = { s: { name: 'S', cash: 5, squad: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], lineup: {}, role: {}, selling: { 1: 22222222222 }, pm: {}, rev: 0 }, b: { name: 'B', cash: 50, squad: [], lineup: {}, role: {}, selling: {}, pm: {}, rev: 0 } };
+  const rx = planClose({ minSquad: 0, now: 5000, state: { end: 1000, round: 1, values: {}, listings: [] }, members: mm, bids: { b: { 1: 2.6 } }, base, perDay: 3, rng });
+  ok(rx.offers.length === 1 && rx.offers[0].amount === 2.6, 'precio pedido absurdo limitado al 125 % del valor: puja de 2,6 llega como oferta');
+  const ry = planClose({ minSquad: 0, now: 5000, state: { end: 1000, round: 1, values: {}, listings: [] }, members: mm, bids: { b: { 1: 2.4 } }, base, perDay: 3, rng });
+  ok(ry.offers.length === 0, 'puja por debajo del 125 % del valor no vale');
+}
 console.log(fail ? 'FALLOS ' + fail : 'TODO OK'); process.exit(fail ? 1 : 0);
