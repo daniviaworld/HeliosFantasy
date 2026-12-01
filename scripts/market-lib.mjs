@@ -77,7 +77,7 @@ export function planClose({ now, state, members, bids, base, perDay = 8, anon = 
   // Endeudamiento permitido: % del valor de la plantilla (lo decide el admin de la liga).
   const teamValue = (uid) => (M[uid].squad || []).reduce((s, a) => s + val(a), 0);
   const avail = (uid) => M[uid].cash + (debtPct > 0 ? (debtPct / 100) * teamValue(uid) : 0);
-  const sold = [];
+  const sold = [], offers = [], offered = new Set();
   for (const L of shuffle(listings, rng)) {
     const a = L.a, cpu = L.seller == null, v = val(a), min = cpu ? v : L.ask;
     // un mánager no puede vender si se quedaría con menos de 11 jugadores: el jugador sale del mercado
@@ -103,6 +103,27 @@ export function planClose({ now, state, members, bids, base, perDay = 8, anon = 
       }
     }
     if (!cands.length) continue;
+    // Jugador puesto a la venta por un mánager: la puja ganadora NO ficha directamente; pasa a ser una oferta que el dueño debe aceptar.
+    if (!cpu) {
+      const fullQ = (uid) => (M[uid].squad || []).length >= MAX_SQUAD;
+      const clubQ = (uid) => !!(clubMax && base[a] && base[a].t && a >= 0 && clubCount(M[uid].squad, base, base[a].t) >= clubMax);
+      const top = cands.find((c) => avail(c.uid) + 1e-9 >= c.amt && !fullQ(c.uid) && !clubQ(c.uid));
+      for (const c of cands) {
+        if (c === top) continue;
+        if (avail(c.uid) + 1e-9 < c.amt) news.push({ k: 'mercado', to: c.uid, a, x: `Tu puja por ${pname(a)} se anuló por falta de saldo.` });
+        else if (clubQ(c.uid)) news.push({ k: 'mercado', to: c.uid, a, x: `Tu puja por ${pname(a)} se anuló: límite de ${clubMax} jugadores por club.` });
+        else if (fullQ(c.uid)) news.push({ k: 'mercado', to: c.uid, a, x: `Tu puja por ${pname(a)} se anuló: tu plantilla está completa (${MAX_SQUAD}).` });
+        else news.push({ k: 'mercado', to: c.uid, a, x: `Tu puja por ${pname(a)} no fue la más alta.` });
+      }
+      if (!top) continue;
+      offers.push({ buyer: top.uid, seller: L.seller, a, amount: top.amt });
+      offered.add(String(a));
+      if (M[L.seller].selling) delete M[L.seller].selling[a];
+      changed.add(L.seller);
+      news.push({ k: 'mercado', to: L.seller, a, x: `${who(top.uid)} ofrece ${fmt(top.amt)} por ${pname(a)}. Acéptala o recházala en Mercado → Mis ops. → Venta.` });
+      news.push({ k: 'mercado', to: top.uid, a, x: `Tu puja de ${fmt(top.amt)} por ${pname(a)} es la más alta: ${who(L.seller)} debe aceptarla para cerrar el traspaso.` });
+      continue;
+    }
     const full = (uid) => (M[uid].squad || []).length >= MAX_SQUAD;
     const clubFull = (uid) => !!(clubMax && base[a] && base[a].t && a >= 0 && clubCount(M[uid].squad, base, base[a].t) >= clubMax);
     const win = cands.find((c) => avail(c.uid) + 1e-9 >= c.amt && !full(c.uid) && !clubFull(c.uid));
@@ -142,7 +163,7 @@ export function planClose({ now, state, members, bids, base, perDay = 8, anon = 
 
   // Ofertas de la liga por los jugadores que los mánagers han puesto a la venta y nadie ha comprado:
   // en cada cierre ofrece una cantidad (hasta 3 veces); después el jugador vuelve a la plantilla.
-  const soldKeys = new Set(sold.map((x) => String(x.a)));
+  const soldKeys = new Set([...sold.map((x) => String(x.a)), ...offered]);
   const prevCpu = state.cpu || {}, nextCpu = {}, cpuNew = [];
   for (const L of listings) {
     if (L.seller == null || L.void || soldKeys.has(String(L.a))) continue;
@@ -178,5 +199,5 @@ export function planClose({ now, state, members, bids, base, perDay = 8, anon = 
     h.push(now2); vh[a] = h.slice(-15);
   }
   const next = { end, round: (state.round || 0) + 1, values, vh, ...(pointMoves ? { vr: pointMoves.upTo } : state.vr != null ? { vr: state.vr } : {}), listings: newCpuListings(base, M, perDay, rng), cpu: nextCpu };
-  return { state: next, memberUpdates, news, sold, cpuNew };
+  return { state: next, memberUpdates, news, sold, cpuNew, offers };
 }

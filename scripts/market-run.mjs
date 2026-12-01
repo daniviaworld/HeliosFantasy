@@ -79,6 +79,7 @@ export async function runMarket({ db, now = Date.now(), log = console.log, notif
             ops.push(['set', stRef, r.state]);
             oldCpu.forEach((d) => ops.push(['update', d.ref, { status: 'expired' }]));
             for (const o of r.cpuNew || []) ops.push(['set', dealsRef.doc(), { type: 'cpu', buyer: null, seller: o.seller, sellerName: (members[o.seller] || {}).name || '', a: o.a, amount: o.amount, n: o.n, status: 'pending', ts: now }]);
+            for (const o of r.offers || []) ops.push(['set', dealsRef.doc(), { type: 'offer', buyer: o.buyer, buyerName: (members[o.buyer] || {}).name || '', seller: o.seller, sellerName: (members[o.seller] || {}).name || '', a: o.a, amount: o.amount, status: 'pending', ts: now, fromBid: true }]);
             for (const [uid, upd] of Object.entries(r.memberUpdates)) ops.push(['update', ref.collection('members').doc(uid), upd]);
             bidSnap.forEach((d) => ops.push(['delete', d.ref]));
             bidpub.forEach((d) => ops.push(['delete', d.ref]));

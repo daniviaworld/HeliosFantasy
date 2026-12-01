@@ -262,6 +262,12 @@ try {
     // Cruce con Biwenger: ESPN no quita las amarillas que el Comité de Competición anula (caso Konaté).
     // Solo se descarta una sanción por 5 amarillas si Biwenger dice expresamente que el jugador NO está sancionado
     // y el último partido fue hace más de 18 h (para no ir por delante de su actualización). Sin datos de Biwenger, no se toca nada.
+    // Memoria de sanciones descartadas (waive[api] = nº de amarillas de ESPN cuando se descartó): mientras ESPN no sume otra
+    // amarilla, la sanción sigue descartada aunque Biwenger pase a decir 'injured' (caso Konaté lesionado tras su amarilla anulada).
+    const prevW = prevA.waive || {}, waive = {};
+    for (const [a, v] of Object.entries(sus)) {
+      if (v.k === 'amarillas' && prevW[a] != null && prevW[a] === v.y) { waive[a] = v.y; delete sus[a]; console.log('Sanción por amarillas descartada (memoria):', byApi[a] && byApi[a].n, '·', v.y, 'amarillas'); }
+    }
     try {
       const cand = Object.entries(sus).filter(([, v]) => v.k === 'amarillas' && v.ld && +now - +new Date(v.ld) > 18 * 3600e3);
       if (cand.length) {
@@ -279,7 +285,10 @@ try {
           for (const [a, v] of cand) {
             const s2 = st[a];
             console.log('Cruce de sanción por amarillas:', byApi[a].n, '· ESPN:', v.y, 'amarillas · Biwenger:', s2 || 'sin dato');
-            if (s2 === 'ok' || s2 === 'warned') { delete sus[a]; console.log('  → descartada: Biwenger no lo da por sancionado (probable amarilla anulada).'); }
+            const prevSus = prevA.sus || {}, recent = prevA.injAt && +now - prevA.injAt < 3 * 3600e3;
+            if (s2 === 'ok' || s2 === 'warned') { waive[a] = v.y; delete sus[a]; console.log('  → descartada: Biwenger no lo da por sancionado (probable amarilla anulada).'); }
+            // la ejecución anterior (reciente) ya lo había descartado y ahora Biwenger no es concluyente (p. ej. 'injured'): se mantiene
+            else if (recent && as.exists && !prevSus[a] && prevA.sus) { waive[a] = v.y; delete sus[a]; console.log('  → descartada: ya lo estaba en la ejecución anterior y ESPN no suma amarillas nuevas.'); }
           }
         }
       }
@@ -350,7 +359,7 @@ try {
       if (afOk || (teams.size >= 10 && okT >= teams.size - 2)) { inj = fresh; injAt = +now; }
       else console.warn('Sin datos fiables de lesiones; se mantienen las anteriores.');
     }
-    await aref.set({ sus, inj, injAt, updatedAt: ts });
+    await aref.set({ sus, inj, injAt, waive, updatedAt: ts });
     console.log('Disponibilidad guardada: sancionados', Object.keys(sus).length, '· lesionados', Object.keys(inj).length);
   }
 } catch (e) { console.error('Error en sanciones/lesiones:', e.message); }

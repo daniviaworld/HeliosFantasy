@@ -84,11 +84,15 @@ r = planDeals({ now, members: M, deals: [e2, e1], base, rules: { clause: true } 
 ok(r.dealUpdates[e1.id].status === 'done' && r.dealUpdates[e2.id].status === 'failed', 'el segundo clausulazo sobre el mismo jugador falla');
 // mercado: el que ficha queda protegido
 const bids = { b: { 1: 99 } };
-const mm = { s: { name: 'S', cash: 1, squad: sq(1, 3), lineup: {}, role: {}, selling: { 1: 5 }, pm: { 1: { c: 3 } }, cap: 1 }, b: { name: 'B', cash: 100, squad: [], lineup: {}, role: {}, selling: {}, pm: {} } };
-const pc = planClose({ minSquad: 0, now, state: { end: 0, round: 1, values: {}, listings: [] }, members: mm, bids, base, perDay: 3 });
+const mm = { s: { name: 'S', cash: 1, squad: sq(5, 3), lineup: {}, role: {}, selling: {}, pm: {}, cap: null }, b: { name: 'B', cash: 100, squad: [], lineup: {}, role: {}, selling: {}, pm: {} } };
+const pc = planClose({ minSquad: 0, now, state: { end: 0, round: 1, values: {}, listings: [1] }, members: mm, bids, base, perDay: 3 });
 ok(protectedUntil(pc.memberUpdates.b.pm, 1) === now + LOCK_MS, 'fichaje de mercado: protegido 14 días');
 ok(pc.memberUpdates.b.pm[1].c === 99 * CLAUSE_MULT || pc.memberUpdates.b.pm[1].c === Math.round(99 * CLAUSE_MULT * 100) / 100, 'cláusula tras comprar = precio pagado × 1,5');
-ok(!pc.memberUpdates.s.pm[1] && pc.memberUpdates.s.cap === null, 'el vendedor pierde su meta y capitán');
+// jugador puesto a la venta por un mánager: la puja NO lo ficha, queda como oferta pendiente del dueño
+const m2 = { s: { name: 'S', cash: 1, squad: sq(1, 3), lineup: {}, role: {}, selling: { 1: 5 }, pm: { 1: { c: 3 } }, cap: 1 }, b: { name: 'B', cash: 100, squad: [], lineup: {}, role: {}, selling: {}, pm: {} } };
+const p2 = planClose({ minSquad: 0, now, state: { end: 0, round: 1, values: {}, listings: [] }, members: m2, bids, base, perDay: 3 });
+ok(p2.offers.length === 1 && p2.offers[0].buyer === 'b' && p2.offers[0].seller === 's' && p2.offers[0].amount === 99, 'puja por jugador de mánager = oferta pendiente');
+ok(!p2.memberUpdates.b && p2.memberUpdates.s.squad.includes(1) && p2.memberUpdates.s.cap === 1 && !p2.memberUpdates.s.selling[1], 'no hay traspaso hasta que el dueño acepta');
 // reglas ajustables: protección, multiplicador, caducidad y límite por club
 {
   const M2 = mk(); const dd = D({ type: 'offer', status: 'accepted', buyer: 'b', seller: 's', a: 1, amount: 5 });
