@@ -1319,6 +1319,9 @@ var fmt=function(v){return eur(v)+' €'};
 var num=function(v,d){return v.toLocaleString('es-ES',{minimumFractionDigits:d||0,maximumFractionDigits:d||0})};
 var pct=function(x){return (x>=0?'+':'')+x.toFixed(1).replace('.',',')+' %'};
 var ORDER=['POR','DEF','MED','DEL'],PLUR={DEF:'defensas',MED:'centrocampistas',DEL:'delanteros'},MINL={DEF:3,MED:2,DEL:1},MAXL={DEF:5,MED:5,DEL:3};
+// Precio mínimo de venta de un jugador a otros mánagers: como mucho el 125 % de su valor de mercado (igual en servidor: market-lib.mjs ASK_MAX)
+var ASK_MAX=1.25;
+function askCapOf(id){return +(VAL[id]*ASK_MAX).toFixed(2)}
 function parseE(t){t=String(t).replace(/[\s€]/g,'');var m=/M$/i.test(t);t=t.replace(/M$/i,'');if(/,/.test(t))t=t.replace(/\./g,'').replace(',','.');else if(/^\d{1,3}(\.\d{3})+$/.test(t))t=t.replace(/\./g,'');var v=parseFloat(t);if(!isFinite(v))return NaN;return (m||v<1000)?v:v/1e6}
 function askOk(m){try{return window.confirm(m)}catch(e){return true}}
 function parseM(t){t=String(t).replace(/\s|M$/gi,'');if(/,/.test(t))t=t.replace(/\./g,'').replace(',','.');else if(/^\d{1,3}(\.\d{3})+$/.test(t))t=t.replace(/\./g,'');var v=parseFloat(t);return isFinite(v)?v:NaN}
@@ -1587,6 +1590,7 @@ function rebuildListings(){
   if(S.mkt)(S.mkt.listings||[]).forEach(function(a){var i=IDX[a];if(i!=null&&!own[a])out.push({id:i,seller:'Ordenador'})});
   S.listings.forEach(function(l){if(l.seller==='Tú')out.push(l)});
   S.rv.forEach(function(m){Object.keys(m.sell||{}).forEach(function(a){var i=IDX[a];if(i!=null&&(m.sq||[]).map(Number).indexOf(+a)>-1)out.push({id:i,seller:m.n,uid:m.uid,ask:+m.sell[a]})})});
+  out.forEach(function(l){if(l.ask!=null)l.ask=Math.min(l.ask,askCapOf(l.id))});
   S.listings=out;
 }
 function applyMarket(){
@@ -1881,7 +1885,7 @@ function cloudEnter(id){
             if(x.v===2&&(x.rev||0)>(S.rev||0)){var wd=S.dr;applyMember(x);if(wd&&!S.dr&&S.squad.length>=11&&lineupN()===0){applyFormation(S.formation||'4-3-3');S.saved=false;lastSaved='';queueSave()}else lastSaved=JSON.stringify(payload());toast('Tu plantilla y tu saldo se han actualizado')}
             return;
           }
-          arr.push({uid:m.id,n:x.name||'Mánager',tot:x.tot||0,j:x.j||0,val:x.val||0,cash:0,pl:x.pl||0,sq:x.squad||[],sell:x.selling||{},lu:x.lineup||null,co:x.coach==null?null:x.coach,cp:x.cap==null?null:x.cap,rp:x.rp||{},r0:x.r0==null?null:x.r0,pm:x.pm||{},ph:x.ph||'',fav:x.fav||'',cup:x.cup||null,cl:x.cl||null});
+          arr.push({uid:m.id,n:x.name||'Mánager',tot:x.tot||0,j:x.j||0,val:x.val||0,cash:0,pl:x.pl||0,sq:x.squad||[],sell:x.selling||{},lu:x.lineup||null,co:x.coach==null?null:x.coach,cp:x.cap==null?null:x.cap,rp:x.rp||{},adv:x.adv||{},r0:x.r0==null?null:x.r0,pm:x.pm||{},ph:x.ph||'',fav:x.fav||'',cup:x.cup||null,cl:x.cl||null});
         });
         S.rv=arr;S.mLoaded=true;rebuildListings();softRender();
       },function(e){toast(fbErr(e))});
@@ -3292,19 +3296,19 @@ function medCheck(){
 }
 function newsPts(r){
   var out=[];
-  var cp=function(uid,rp){
+  var cp=function(uid,rp,adv){
     if(rp&&rp[r]!=null)return rp[r];
     var e=S.rsnap&&S.rsnap[r]&&S.rsnap[r][uid];
     if(e&&e.ok===false)return null;
-    if(e&&e.lu)return sumLineup({lu:e.lu,co:e.co,cp:e.cp},r);
+    if(e&&e.lu)return sumLineup({lu:e.lu,co:e.co,cp:e.cp},r)+((advTeams(r)&&adv&&adv[r])||0);
     return null;
   };
-  var mine=cp(S.user.uid,S.rp);
+  var mine=cp(S.user.uid,S.rp,S.adv);
   if(mine==null&&!lateIn(r,S.user.uid)&&(S.r0==null||r>=S.r0)&&!(S.rsnap&&S.rsnap[r]&&Object.keys(S.rsnap[r]).length))mine=lineupRound(r);
   if(mine!=null&&!lateIn(r,S.user.uid)&&(S.r0==null||r>=S.r0))out.push({uid:S.user.uid,n:S.user.name||'Tú',ph:S.ph||'',me:true,pts:mine,sq:S.squad.map(toA)});
   S.rv.forEach(function(m){
     if(lateIn(r,m.uid)||(m.r0!=null&&r<m.r0))return;
-    var v=cp(m.uid,m.rp);if(v!=null)out.push({uid:m.uid,n:m.n,ph:m.ph||'',me:false,pts:v,sq:m.sq||[]});
+    var v=cp(m.uid,m.rp,m.adv);if(v!=null)out.push({uid:m.uid,n:m.n,ph:m.ph||'',me:false,pts:v,sq:m.sq||[]});
   });
   return out.sort(function(a,b){return b.pts-a.pts});
 }
@@ -4021,7 +4025,7 @@ function sheetSell(id){
   var v=VAL[id];
   openSheet('<h2>Vender a '+esc(P[id].n)+'</h2><p class="muted small" style="margin:4px 0 0">La liga lo compra al instante por su valor de mercado. También puedes ponerlo en el mercado para que pujen tus rivales.</p>'+
   '<button class="btn primary full" data-a="sellNow" data-id="'+id+'">Vender a la liga por '+fmt(v)+'</button>'+
-  '<label class="fl" for="askIn">O ponlo en el mercado con precio mínimo, en euros</label><input id="askIn" class="inp" inputmode="decimal" autocomplete="off" value="'+eur(v*1.05)+'">'+
+  '<label class="fl" for="askIn">O ponlo en el mercado con precio mínimo, en euros (máximo '+fmt(askCapOf(id))+')</label><input id="askIn" class="inp" inputmode="decimal" autocomplete="off" value="'+eur(v*1.05)+'">'+
   '<p class="err" id="askErr" role="alert" hidden></p><button class="btn full" data-a="listIt" data-id="'+id+'">Poner en el mercado</button>');
 }
 function sheetSlot(pos,i){
@@ -4398,6 +4402,7 @@ var A={
   listIt:function(d){
     var id=+d.id,v=parseE($('#askIn').value),e=$('#askErr');
     if(isNaN(v)||v<0.16){e.textContent='El precio mínimo es '+fmt(0.16)+'.';e.hidden=false;return}
+    if(v>askCapOf(id)+1e-9){e.textContent='El precio máximo para '+P[id].n+' es '+fmt(askCapOf(id))+' (el 125 % de su valor de mercado).';e.hidden=false;return}
     S.listings.unshift({id:id,seller:'Tú',ask:+v.toFixed(2)});favPing(id,'listed');closeSheet();S.tab='market';S.mtab='market';toast(P[id].n+' está en el mercado desde '+fmt(v));render();
   },
   accept:function(d){var o=S.offers[+d.i];if(!o)return;var id=o.id,amt=o.amount,who=S.rules.anon?'un mánager anónimo':o.from;removeFromSquad(id);S.cash=+(S.cash+amt).toFixed(2);log('Vendes a '+P[id].n+' a '+who+' por '+fmt(amt)+'.');news('fichaje','Vendes a '+P[id].n+' por '+fmt(amt)+'.');toast('Oferta aceptada: '+fmt(amt));render()},
