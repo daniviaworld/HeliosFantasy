@@ -1,0 +1,5 @@
+{
+  "_ayuda": "Jornada fijada a mano para partidos concretos (red de seguridad). Formato: \"Local|Visitante\": numero de jornada. Los partidos que se juegan antes de que empiece una jornada anterior se tratan solos como ADELANTADOS (primera parte de su jornada).",
+  "Real Sociedad|Real Madrid": 23,
+  "Barcelona|Atletico": 23
+}

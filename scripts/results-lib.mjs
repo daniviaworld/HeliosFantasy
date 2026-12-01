@@ -132,8 +132,31 @@ export function isLate(m, now = Date.now()) {
 // Partidos "de la jornada" (no aplazados): a <=4 días del primero de su jornada y no aplazados.
 export function coreMatches(matches, now = Date.now()) {
   const first = {};
-  for (const m of matches) { if (isLate(m, now)) continue; const t = +new Date(m.d); if (first[m.r] == null || t < first[m.r]) first[m.r] = t; }
-  return matches.filter((m) => !isLate(m, now) && first[m.r] != null && +new Date(m.d) - first[m.r] <= 4 * 86400000);
+  for (const m of matches) { if (m.adv || isLate(m, now)) continue; const t = +new Date(m.d); if (first[m.r] == null || t < first[m.r]) first[m.r] = t; }
+  return matches.filter((m) => !m.adv && !isLate(m, now) && first[m.r] != null && +new Date(m.d) - first[m.r] <= 4 * 86400000);
+}
+// ---- Partidos ADELANTADOS: un partido de la jornada R que se juega antes de que empiece una jornada anterior
+// (p. ej. los de la 23 que se juegan en diciembre por la Supercopa). Son la «primera parte» de su jornada:
+// no forman parte de su núcleo (la jornada se cierra con el resto), tienen su propia foto del once y su propio cierre.
+// Marca m.adv = true. Una jornada anterior solo cuenta como referencia si tiene >= 6 partidos.
+export function markAdvanced(matches) {
+  const start = {}, cnt = {};
+  for (const m of matches) { if (m.st === 'ppd') continue; const t = +new Date(m.d); cnt[m.r] = (cnt[m.r] || 0) + 1; if (start[m.r] == null || t < start[m.r]) start[m.r] = t; }
+  const full = Object.keys(cnt).map(Number).filter((r) => cnt[r] >= 6).sort((x, y) => x - y);
+  const out = [];
+  for (const m of matches) {
+    delete m.adv;
+    if (m.st === 'ppd') continue;
+    const t = +new Date(m.d);
+    if (full.some((r) => r < m.r && start[r] > t + 2 * 86400000)) { m.adv = true; out.push(m); }
+  }
+  return out;
+}
+// { jornada: Set(códigos de equipo) } de los equipos que juegan algún partido adelantado de esa jornada
+export function advTeams(matches) {
+  const out = {};
+  for (const m of matches || []) if (m && m.adv) { const s = (out[m.r] = out[m.r] || new Set()); s.add(m.h); s.add(m.a); }
+  return out;
 }
 // Última jornada completa: todos sus partidos "de la jornada" terminados (solo cuentan jornadas con >=6 partidos).
 export function lastCompleteRound(matches, now = Date.now()) {
@@ -374,6 +397,7 @@ export function planSuspensions({ matches, stats, base }) {
     if (!m || !m.h || !m.a || m.st === 'ppd') continue;
     for (const t of [m.h, m.a]) (byTeam[t] = byTeam[t] || []).push(m);
   }
+  const advT = advTeams(matches);
   const info = {};
   for (const [t, ms] of Object.entries(byTeam)) {
     ms.sort((x, y) => +new Date(x.d) - +new Date(y.d));
@@ -388,7 +412,7 @@ export function planSuspensions({ matches, stats, base }) {
     if (!inf) continue;
     const lastR = inf.last.r;
     let y = 0;
-    for (const [r, pl] of Object.entries(stats)) if (+r <= lastR && pl[a]) y += pl[a][5] | 0;
+    for (const [r, pl] of Object.entries(stats)) if ((+r <= lastR || (advT[r] && advT[r].has(t))) && pl[a]) y += pl[a][5] | 0;
     const row = (stats[lastR] || {})[a];
     if (!row) continue;
     if ((row[6] | 0) > 0) out[a] = { k: 'roja', r: inf.next.r, d: inf.next.d };

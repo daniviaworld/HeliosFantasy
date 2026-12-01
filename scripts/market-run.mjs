@@ -2,7 +2,7 @@
 // Es seguro ejecutarlo a la vez desde los dos sitios: el cierre se hace en una transacción que comprueba que nadie lo cerró antes.
 import { planClose, initialState, newCpuListings, roundMoves } from './market-lib.mjs';
 import { lockMsOf, clauseMultOf, clubMaxOf } from './deals-lib.mjs';
-import { planRound } from './rounds-lib.mjs';
+import { planRound, planAdvRound } from './rounds-lib.mjs';
 import { currentRound, coreMatches, lastCompleteRound } from './results-lib.mjs';
 
 const cache = { base: null, baseAt: 0, fx: null, fxAt: 0, pts: null, ptsAt: 0 };
@@ -120,5 +120,25 @@ export async function runMarket({ db, now = Date.now(), log = console.log, notif
       }
     }
   } catch (e) { console.error('Error en fotos de jornada', e.message); }
+  // Foto del once para la PRIMERA PARTE de una jornada con partidos adelantados (se hace al empezar el primer adelantado).
+  // Se guarda aparte (rounds/a{jornada}, sin campo "round") para que la jornada completa tenga después su propia foto.
+  try {
+    const advM = (matches || []).filter((m) => m && m.adv);
+    if (advM.length) {
+      for (const L of leagues.docs) {
+        const have = new Map();
+        for (const r of new Set(advM.map((m) => m.r))) { const d = await L.ref.collection('rounds').doc('a' + r).get(); if (d.exists && d.data().elig && Object.values(d.data().elig).some((e) => e && e.lu)) have.set(r, true); }
+        const members = {}; let loaded = false;
+        const plans = planAdvRound({ now, matches, members: {}, done: have });
+        for (const p of plans) {
+          if (!loaded) { (await L.ref.collection('members').get()).forEach((d) => { members[d.id] = d.data(); }); loaded = true; }
+          const q = planAdvRound({ now, matches, members, done: have }).find((x) => x.round === p.round);
+          if (!q) continue;
+          await L.ref.collection('rounds').doc('a' + q.round).set({ ar: q.round, adv: true, at: now, start: q.start, elig: q.elig });
+          snaps++; log('Foto de los adelantados de la jornada', q.round, 'en', L.data().name);
+        }
+      }
+    }
+  } catch (e) { console.error('Error en fotos de adelantados', e.message); }
   return { closed, created, snaps, leagues: leagues.size };
 }

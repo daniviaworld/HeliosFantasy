@@ -1,6 +1,6 @@
 // Foto de elegibilidad al empezar una jornada: quien tenga saldo negativo o menos de 11 jugadores
 // alineados en ese momento no puntúa esa jornada.
-import { coreMatches, currentRound } from './results-lib.mjs';
+import { coreMatches, currentRound, advTeams } from './results-lib.mjs';
 
 export const MIN_LINEUP = 11;
 export const lineupCount = (m) => ['POR', 'DEF', 'MED', 'DEL'].reduce((n, p) => n + ((m.lineup && m.lineup[p]) || []).filter((x) => x != null).length, 0);
@@ -14,6 +14,11 @@ export function planRound({ now, matches, members, done }) {
   if (!core.length) return null;
   const start = Math.min(...core.map((m) => +new Date(m.d)));
   if (now < start || (done.get ? done.get(round) === true : done.has(round))) return null;
+  return { round, start, elig: snapMembers(members) };
+}
+
+// Foto de elegibilidad y once de cada mánager (la usan la jornada normal y la primera parte de una jornada adelantada).
+export function snapMembers(members) {
   const elig = {};
   for (const [uid, m] of Object.entries(members)) {
     const n = lineupCount(m), neg = (+m.cash || 0) < -1e-9;
@@ -31,7 +36,20 @@ export function planRound({ now, matches, members, done }) {
     if (bo.length) bn.sort((x, y) => { const a = bo.indexOf(String(x)), b = bo.indexOf(String(y)); return (a < 0 ? 1e9 : a) - (b < 0 ? 1e9 : b); });
     elig[uid] = { ok: !neg && n >= MIN_LINEUP, n, neg, lu, cp: m.cap == null ? null : m.cap, co: m.coach == null ? null : m.coach, bn, rl };
   }
-  return { round, start, elig };
+  return elig;
+}
+
+// Fotos pendientes de la PRIMERA PARTE de jornadas con partidos adelantados (una por jornada, al empezar el primer adelantado).
+// done: Set/Map de jornadas que ya tienen foto de adelantados. Devuelve [{round, start, elig}].
+export function planAdvRound({ now, matches, members, done }) {
+  const out = [], by = {};
+  for (const m of matches || []) if (m && m.adv && m.st !== 'ppd') (by[m.r] = by[m.r] || []).push(+new Date(m.d));
+  for (const [r, ts] of Object.entries(by)) {
+    const start = Math.min(...ts);
+    if (now < start || (done.get ? done.get(+r) === true : done.has(+r))) continue;
+    out.push({ round: +r, start, elig: snapMembers(members) });
+  }
+  return out;
 }
 
 
@@ -59,31 +77,89 @@ export function doneRounds(matches, now = Date.now()) {
   return Object.keys(by).map(Number).filter((r) => by[r].n >= 6 && by[r].d === by[r].n).sort((a, b) => a - b);
 }
 
-// members: {uid:{rp,r0,lineup,cap,coach,tot}}, snaps: {round:{uid:{ok,lu,cp,co}}}, season: {pl:{a:{j}},coach:{team:{j}}}, base: {a:{t}}
-// Devuelve {uid:{rp:{r:pts}, tot, j}} solo con las jornadas que faltaban.
-export function planSettle({ matches, now = Date.now(), members, snaps = {}, season, base, capOn = false }) {
-  const done = doneRounds(matches, now), out = {};
+const POS4 = ['POR', 'DEF', 'MED', 'DEL'];
+// Puntos totales = jornadas cerradas + primera parte (adelantados) de las jornadas que aún no están cerradas.
+export function totalPts(rp, advPts) {
+  let t = 0;
+  for (const k of Object.keys(rp || {})) t += +rp[k] || 0;
+  for (const k of Object.keys(advPts || {})) if ((rp || {})[k] == null) t += +advPts[k] || 0;
+  return t;
+}
+// Puntos de un once en la jornada r. part: null = todo (jornada normal); 'rest' = sin los equipos que tienen partido adelantado
+// (su parte ya se contó); 'only' = solo esos equipos (primera parte). E = Set de códigos de equipo adelantados.
+function scoreOnce({ L, bn, rl, r, capOn, pj, cj, has, base, E, part }) {
+  let lu = L.lu, co = L.co, cp = L.cp;
+  if (part) {
+    const inE = (a) => { const t = base[a] && base[a].t; return !!(t && E && E.has(t)); };
+    const keep = (a) => (part === 'only' ? inE(a) : !inE(a));
+    lu = {}; for (const p of POS4) lu[p] = (L.lu[p] || []).map((a) => (a != null && keep(a) ? a : null));
+    co = co != null && keep(co) ? co : null; cp = cp != null && keep(cp) ? cp : null;
+    bn = Array.isArray(bn) ? bn.filter(keep) : bn;
+  }
+  let pts = 0;
+  for (const p of POS4) for (const a of lu[p] || []) if (a != null) pts += pj(a, r) * (capOn && cp != null && String(a) === String(cp) ? 2 : 1);
+  if (co != null) pts += cj(co, r);
+  for (const s of subsFor({ lu, bn, rl }, { played: has, done: () => true, line: (b, rl2) => (rl2 && rl2[b]) || (base[b] && base[b].p) })) pts += pj(s.in, r);
+  return pts;
+}
+const ctxOf = (season, base) => {
   const pj = (a, r) => ((season.pl && season.pl[a] && season.pl[a].j) || {})[r] || 0;
   const cj = (a, r) => { const t = base[a] && base[a].t; return ((season.coach && season.coach[t] && season.coach[t].j) || {})[r] || 0; };
+  const has = (r) => (a) => { const j = season.pl && season.pl[a] && season.pl[a].j; return !!j && j[r] != null; };
+  return { pj, cj, has };
+};
+const onceOf = (e, m) => (e && e.lu ? { lu: e.lu, cp: e.cp, co: e.co } : { lu: m.lineup || {}, cp: m.cap == null ? null : m.cap, co: m.coach == null ? null : m.coach });
+
+// members: {uid:{rp,adv,r0,lineup,cap,coach,tot}}, snaps: {round:{uid:{ok,lu,cp,co}}}, season: {pl:{a:{j}},coach:{team:{j}}}, base: {a:{t}}
+// Devuelve {uid:{rp:{r:pts}, tot, j}} solo con las jornadas que faltaban.
+// Si la jornada tuvo partidos adelantados, su primera parte ya está en m.adv[r] y aquí solo se suma el resto de equipos.
+export function planSettle({ matches, now = Date.now(), members, snaps = {}, season, base, capOn = false }) {
+  const done = doneRounds(matches, now), out = {}, advT = advTeams(matches);
+  const { pj, cj, has } = ctxOf(season, base);
   for (const [uid, m] of Object.entries(members)) {
     if (m.r0 == null) continue;
     const rp = { ...(m.rp || {}) }; let add = false;
     for (const r of done) {
       if (r < m.r0 || rp[r] != null) continue;
-      const e = (snaps[r] || {})[uid];
-      let pts = 0;
+      const e = (snaps[r] || {})[uid], E = advT[r];
+      let pts = E ? ((m.adv || {})[r] || 0) : 0;
       if (!(e && e.ok === false)) {
-        const L = e && e.lu ? { lu: e.lu, cp: e.cp, co: e.co } : { lu: m.lineup || {}, cp: m.cap == null ? null : m.cap, co: m.coach == null ? null : m.coach };
-        for (const p of ['POR', 'DEF', 'MED', 'DEL']) for (const a of L.lu[p] || []) if (a != null) pts += pj(a, r) * (capOn && L.cp != null && String(a) === String(L.cp) ? 2 : 1);
-        if (L.co != null) pts += cj(L.co, r);
-        const has = (a) => { const j = season.pl && season.pl[a] && season.pl[a].j; return !!j && j[r] != null; };
-        for (const s of subsFor({ lu: L.lu, bn: e && e.bn, rl: e && e.rl }, { played: has, done: () => true, line: (b, rl) => (rl && rl[b]) || (base[b] && base[b].p) })) pts += pj(s.in, r);
+        const L = onceOf(e, m);
+        pts += scoreOnce({ L, bn: e && e.bn, rl: e && e.rl, r, capOn, pj, cj, has: has(r), base, E, part: E ? 'rest' : null });
       }
       rp[r] = pts; add = true;
     }
     if (!add) continue;
     const ks = Object.keys(rp).map(Number).sort((x, y) => x - y);
-    out[uid] = { rp, tot: ks.reduce((s, k) => s + rp[k], 0), j: rp[ks[ks.length - 1]], added: ks.filter((k) => (m.rp || {})[k] == null) };
+    out[uid] = { rp, tot: totalPts(rp, m.adv), j: rp[ks[ks.length - 1]], added: ks.filter((k) => (m.rp || {})[k] == null) };
+  }
+  return out;
+}
+
+// Cierre de la PRIMERA PARTE de las jornadas con partidos adelantados: cuando todos los adelantados de la jornada han
+// terminado y sus puntos ya están guardados (scored(id)). Cuenta solo a los jugadores/entrenadores de esos equipos,
+// con el once de la foto hecha al empezar el primer adelantado. Devuelve {uid:{adv:{r:pts}, tot, added:[r]}}.
+export function planAdvSettle({ matches, members, snaps = {}, season, base, capOn = false, scored }) {
+  const advT = advTeams(matches), out = {}, ready = [];
+  for (const r of Object.keys(advT).map(Number)) {
+    const ms = matches.filter((m) => m.adv && m.r === r && m.st !== 'ppd');
+    if (ms.length && ms.every((m) => m.st === 'post' && (!scored || scored(m.id)))) ready.push(r);
+  }
+  if (!ready.length) return out;
+  const { pj, cj, has } = ctxOf(season, base);
+  for (const [uid, m] of Object.entries(members)) {
+    if (m.r0 == null) continue;
+    const adv = { ...(m.adv || {}) }; let add = false;
+    for (const r of ready) {
+      if (r < m.r0 || adv[r] != null) continue;
+      const sn = snaps[r] || {}, e = sn[uid];
+      let pts = 0;
+      if (Object.keys(sn).length && !e) pts = 0;                  // entró en la liga después de la foto: no puntúa esa parte
+      else if (!(e && e.ok === false)) pts = scoreOnce({ L: onceOf(e, m), bn: e && e.bn, rl: e && e.rl, r, capOn, pj, cj, has: has(r), base, E: advT[r], part: 'only' });
+      adv[r] = pts; add = true;
+    }
+    if (!add) continue;
+    out[uid] = { adv, tot: totalPts(m.rp, adv), added: ready.filter((r) => (m.adv || {})[r] == null && adv[r] != null) };
   }
   return out;
 }

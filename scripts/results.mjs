@@ -4,8 +4,8 @@
 // Variables: FIREBASE_SERVICE_ACCOUNT (obligatoria salvo DRY_RUN=1), FULL=1 (rescanear toda la temporada), SEASON_START (AAAA-MM-DD)
 import fs from 'node:fs';
 import { norm } from './lib.mjs';
-import { planSettle, planBonus, planIdeal, payIdeal } from './rounds-lib.mjs';
-import { parseBiwenger, parseLaLigaFantasy, parseScoreboard, assignRounds, currentRound, lastCompleteRound, medianPlayed, shiftRounds, makeTeamMap, makeMatcher, scoreMatch, finalizePoints, coachPoints, resolveUnmatched, statArr, addStat , planSuspensions, parseInjuries, parseApiInjuries, parseBiwengerStatus } from './results-lib.mjs';
+import { planSettle, planAdvSettle, planBonus, planIdeal, payIdeal } from './rounds-lib.mjs';
+import { parseBiwenger, parseLaLigaFantasy, parseScoreboard, assignRounds, currentRound, lastCompleteRound, markAdvanced, medianPlayed, shiftRounds, makeTeamMap, makeMatcher, scoreMatch, finalizePoints, coachPoints, resolveUnmatched, statArr, addStat , planSuspensions, parseInjuries, parseApiInjuries, parseBiwengerStatus } from './results-lib.mjs';
 
 const DRY = !!process.env.DRY_RUN, FULL = !!process.env.FULL;
 const SA = process.env.FIREBASE_SERVICE_ACCOUNT;
@@ -127,6 +127,18 @@ if (!usedFD) {
   }
   shiftRounds(matches, offset);
 }
+// Jornada fijada a mano para partidos concretos (red de seguridad por si la numeración automática falla): scripts/jornadas-manuales.json
+try {
+  const jm = JSON.parse(fs.readFileSync(new URL('./jornadas-manuales.json', import.meta.url), 'utf8')); delete jm._ayuda;
+  for (const [k, r] of Object.entries(jm)) {
+    const [kh, ka] = k.split('|').map((x) => norm(x || '')); let hit = 0;
+    if (!kh || !ka || !(+r > 0)) continue;
+    for (const m of matches) if (norm(m.h.n).includes(kh) && norm(m.a.n).includes(ka)) { m.r = +r; hit++; }
+    if (hit) console.log(`Jornada fijada a mano: ${k} → J${r}`); else console.warn('jornadas-manuales.json: sin coincidencia para', k);
+  }
+} catch (e) { if (e.code !== 'ENOENT') console.warn('jornadas-manuales.json:', e.message); }
+// Partidos adelantados (se juegan antes de que empiece una jornada anterior): primera parte de su jornada
+for (const m of markAdvanced(matches)) console.log(`ADELANTADO de la J${m.r}: ${m.h.n} - ${m.a.n} (${m.d.slice(0, 16)})`);
 const round = currentRound(matches);
 console.log(`Calendario: ${matches.length} partidos (${calls} consultas) · jornada actual: ${round}`);
 {
@@ -212,7 +224,7 @@ for (const m of matches) {
 }
 
 if (DRY) { console.log('DRY_RUN: no se escribe nada en Firestore.'); process.exit(0); }
-const compact = matches.map((m) => ({ id: m.id, d: m.d, h: teamCode(m.h.n), a: teamCode(m.a.n), hi: m.h.id, ai: m.a.id, hn: m.h.n, an: m.a.n, hs: m.h.s, as: m.a.s, st: m.st, r: m.r }));
+const compact = matches.map((m) => ({ id: m.id, d: m.d, h: teamCode(m.h.n), a: teamCode(m.a.n), hi: m.h.id, ai: m.a.id, hn: m.h.n, an: m.a.n, hs: m.h.s, as: m.a.s, st: m.st, r: m.r, ...(m.adv ? { adv: true } : {}) }));
 const size = Buffer.byteLength(JSON.stringify(season)) + Buffer.byteLength(JSON.stringify(compact));
 if (size > 900 * 1024) { console.error('Datos demasiado grandes'); process.exit(1); }
 const ts = admin.firestore.FieldValue.serverTimestamp();
@@ -350,17 +362,27 @@ try {
   for (const L of leagues.docs) {
     const rules = L.data().rules || {};
     const members = {}; (await L.ref.collection('members').get()).forEach((d) => { members[d.id] = d.data(); });
-    const snaps = {}; (await L.ref.collection('rounds').get()).forEach((d) => { snaps[+d.id] = (d.data() || {}).elig || {}; });
-    const out = planSettle({ matches: compact, members, snaps, season, base: byApi, capOn: !!rules.cap });
+    const snaps = {}, advSnaps = {};
+    (await L.ref.collection('rounds').get()).forEach((d) => {
+      if (/^\d+$/.test(d.id)) snaps[+d.id] = (d.data() || {}).elig || {};
+      else if (/^a\d+$/.test(d.id)) advSnaps[+d.id.slice(1)] = (d.data() || {}).elig || {}; // primera parte de una jornada con adelantados
+    });
+    // 3a) primera parte de jornadas con adelantados: se cierra al terminar todos sus adelantados
+    const aOut = planAdvSettle({ matches: compact, members, snaps: advSnaps, season, base: byApi, capOn: !!rules.cap, scored: (id) => season.done[id] != null });
+    const membersA = {};
+    for (const [uid, m] of Object.entries(members)) membersA[uid] = aOut[uid] ? { ...m, adv: aOut[uid].adv } : m;
+    // 3b) jornadas completas (suman la primera parte ya cerrada)
+    const out = planSettle({ matches: compact, members: membersA, snaps, season, base: byApi, capOn: !!rules.cap });
     // puntos recién cerrados + prima por punto de esta liga
     const merged = {};
-    for (const [uid, m] of Object.entries(members)) merged[uid] = { ...m, rp: out[uid] ? out[uid].rp : (m.rp || {}) };
+    for (const [uid, m] of Object.entries(membersA)) merged[uid] = { ...m, rp: out[uid] ? out[uid].rp : (m.rp || {}) };
     const bon = planBonus({ matches: compact, members: merged, bonus: +rules.bonus || 0 });
     const fmtM = (x) => String(Math.round(x * 1e6)).replace(/\B(?=(\d{3})+(?!\d))/g, '.') + ' €';
     const withB = {}; for (const [uid, m] of Object.entries(merged)) withB[uid] = bon[uid] ? { ...m, cash: bon[uid].cash } : m;
     const idl = payIdeal({ members: withB, ideal, per: +rules.ideal || 0 });
-    for (const uid of new Set([...Object.keys(out), ...Object.keys(bon), ...Object.keys(idl)])) {
-      const o = out[uid], b = bon[uid], iq = idl[uid], upd = {};
+    for (const uid of new Set([...Object.keys(aOut), ...Object.keys(out), ...Object.keys(bon), ...Object.keys(idl)])) {
+      const o = out[uid], b = bon[uid], iq = idl[uid], ao = aOut[uid], upd = {};
+      if (ao) { upd.tot = ao.tot; for (const r of ao.added) upd['adv.' + r] = ao.adv[r]; }
       if (o) { upd.tot = o.tot; upd.j = o.j; for (const r of o.added) upd['rp.' + r] = o.rp[r]; }
       if (b) { upd.cash = b.cash; upd.bp = b.bp; }
       if (iq) { upd.cash = iq.cash; upd.ip = iq.ip; }
@@ -368,6 +390,7 @@ try {
       await L.ref.collection('members').doc(uid).update(upd);
       if (b) await L.ref.collection('news').doc().set({ ts: Date.now(), k: 'primas', to: uid, a: null, x: `Prima de la jornada ${b.rounds.join(', ')}: ${fmtM(b.credit)}.` });
       if (iq && iq.credit > 0) await L.ref.collection('news').doc().set({ ts: Date.now(), k: 'primas', to: uid, a: null, x: `11 ideal de la jornada ${iq.rounds.map((x) => x.r).join(', ')}: ${iq.n} jugador${iq.n === 1 ? '' : 'es'} → ${fmtM(iq.credit)}.` });
+      if (ao && ao.added.length) console.log(`${members[uid].name} en ${L.data().name}: primera parte de la jornada ${ao.added.join(', ')} (adelantados) cerrada: ${ao.added.map((r) => ao.adv[r]).join(', ')} pts`);
       filled++; console.log(`${members[uid].name} en ${L.data().name}:`, o ? `jornadas ${o.added.join(', ')} cerradas (total ${o.tot})` : '', b ? `prima ${fmtM(b.credit)}` : '');
     }
   }
