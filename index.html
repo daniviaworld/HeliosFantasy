@@ -2299,7 +2299,7 @@ function viewSummary(){
 function mcard(l){
   var id=l.id,p=P[id],mineL=l.seller==='Tú',comp=l.seller==='Ordenador',b=S.bids[id],c=dayChg(id),min=comp?VAL[id]:l.ask;
   var who=comp?'LaLiga':mineL?'Tuyo, en venta':(S.rules.anon?'Otro mánager':esc(l.seller));
-  var btn=mineL?'<button class="btn primary sm" data-a="unlist" data-id="'+id+'">Retirar</button>':'<button class="btn primary sm" data-a="bid" data-id="'+id+'">'+(b!=null?'Cambiar puja':'Fichar')+'</button>';
+  var btn=mineL?'<button class="btn primary sm" data-a="unlist" data-id="'+id+'">Retirar</button>':'<button class="btn primary sm" data-a="bid" data-id="'+id+'">'+(b!=null?'Cambiar puja':(comp?'Fichar':'Pujar'))+'</button>';
   var fcm=favCol(p.t);
   return '<div class="mcard'+(comp?' cmp':' usr')+(fcm?' fav':'')+'"'+(fcm?' style="--f1:'+fcm[0]+';--f2:'+fcm[1]+'"':'')+'>'+(fcm?'<span class="fwrap" aria-hidden="true"><span class="fwm">'+crest(p.t,110)+'</span></span>':'')+'<button class="mimg" data-a="player" data-id="'+id+'" aria-label="Ver a '+esc(p.n)+'">'+avatar(id,'mk')+'<span class="cr">'+crest(p.t,22)+'</span></button>'+favBtn(id,'mf')+'<div class="info">'+
   '<div class="l1">'+chip(p.p)+'<span class="pn">'+esc(p.n)+availBadge(id)+'</span><span class="pf"><small>PTS</small> <b>'+p.pts+'</b></span></div>'+
@@ -2493,6 +2493,7 @@ function swapPlayers(a,b){
     if(!bid||S.squad.indexOf(bid)<0||nat==='ENT')return;
     if(line==='POR'&&nat!=='POR'){toast('En portería solo juega un portero');return}
     if(line!=='POR'&&nat==='POR'){toast('Un portero solo puede jugar de portero');return}
+    if(!MULTIPOS&&nat!==line){toast('Cada jugador solo puede jugar en su posición');return}
     S.lineup[line][a.i]=bid;setRole(bid,line);
     if(aid!=null)delete S.role[aid];
     S.saved=false;toast(short(P[bid].n)+' entra'+(aid!=null?' por '+short(P[aid].n):''));render();return;
@@ -2504,6 +2505,7 @@ function swapPlayers(a,b){
     var arr=S.lineup[a.pos];arr[b.i]=aid;arr[a.i]=null;S.saved=false;render();return;
   }
   if((a.pos==='POR')!==(b.pos==='POR')){toast('Los porteros no cambian de línea');return}
+  if(!MULTIPOS&&a.pos!==b.pos&&!(P[aid].p===b.pos&&P[bid2].p===a.pos)){toast('Cada jugador solo puede jugar en su posición');return}
   S.lineup[a.pos][a.i]=bid2;S.lineup[b.pos][b.i]=aid;
   setRole(aid,b.pos);setRole(bid2,a.pos);
   S.saved=false;
@@ -3757,8 +3759,11 @@ function sheetJoin(){
 }
 
 /* hojas */
-function moveCheck(pos,to){
+// Multiposición DESACTIVADA: cada jugador solo juega en su posición natural (cambiar a true la reactiva)
+var MULTIPOS=false;
+function moveCheck(pos,to,id){
   if(pos==='POR'||to==='POR')return {ok:false,why:'Los porteros no cambian de línea.'};
+  if(!MULTIPOS&&!(id!=null&&P[id]&&P[id].p===to))return {ok:false,why:'Cada jugador solo puede jugar en su posición.'};
   if(S.lineup[pos].length-1<MINL[pos])return {ok:false,why:'Necesitas al menos '+MINL[pos]+' '+PLUR[pos]+' en el campo.'};
   if(S.lineup[to].length+1>MAXL[to])return {ok:false,why:'Solo caben '+MAXL[to]+' '+PLUR[to]+' como máximo.'};
   var c={DEF:S.lineup.DEF.length,MED:S.lineup.MED.length,DEL:S.lineup.DEL.length};c[pos]--;c[to]++;
@@ -3769,7 +3774,7 @@ function sheetMove(pos,i){
   var p=P[id],k=ORDER.indexOf(pos);
   if(pos==='POR'){openSheet('<h2>'+esc(p.n)+'</h2><p class="muted small" style="margin:4px 0 0">Un portero no puede jugar en el campo.</p><button class="btn full" data-a="close">Cerrar</button>');return}
   function row(to,txt,why,prim){
-    var c=why?{ok:false,why:why}:moveCheck(pos,to);
+    var c=why?{ok:false,why:why}:moveCheck(pos,to,id);
     return c.ok?'<button class="btn'+(prim?' primary':'')+' full" data-a="doMove" data-pos="'+pos+'" data-i="'+i+'" data-to="'+to+'">'+txt+' <small>(formación '+c.label+')</small></button>':'<button class="btn full" disabled>'+txt+'</button><p class="small muted" style="margin:6px 2px 0">'+c.why+'</p>';
   }
   var up=ORDER[k+1],down=ORDER[k-1];
@@ -4006,7 +4011,7 @@ function sheetClause(id){
 function sheetBid(id){
   var l=S.listings.filter(function(x){return x.id===id})[0];if(!l)return;
   var comp=l.seller==='Ordenador',min=comp?VAL[id]:l.ask,cur=S.bids[id]!=null?S.bids[id]:min;
-  openSheet('<h2>Pujar por '+esc(P[id].n)+'</h2><p class="muted small" style="margin:4px 0 8px">'+(comp?'Puja a ciegas: gana la más alta al cierre del mercado.':'Jugador de '+esc(l.seller)+'. Precio mínimo '+fmt(l.ask)+'.')+'</p>'+
+  openSheet('<h2>Pujar por '+esc(P[id].n)+'</h2><p class="muted small" style="margin:4px 0 8px">'+(comp?'Puja a ciegas: gana la más alta al cierre del mercado.':'Jugador de '+esc(l.seller)+'. Precio mínimo '+fmt(l.ask)+'. Al cierre del mercado tu puja le llega como oferta y solo se hace el traspaso si el dueño la acepta.')+'</p>'+
   '<div class="kv"><span>Valor de mercado</span><b>'+fmt(VAL[id])+'</b></div><div class="kv"><span>Tu saldo</span><b>'+fmt(S.cash)+'</b></div><div class="kv"><span>Disponible para pujar</span><b>'+fmt(Math.max(0,availCash(id)))+'</b></div>'+(debtPct()>0?'<p class="small muted" style="margin:4px 0 0">Puedes endeudarte hasta el '+debtPct()+' % del valor de tu equipo ('+fmt(debtLimit())+').</p>':'')+
   '<label class="fl" for="bidIn">Tu puja, en euros</label><input id="bidIn" class="inp" inputmode="decimal" autocomplete="off" value="'+eur(cur)+'">'+
   '<div class="qb"><button class="btn" data-a="addbid" data-d="0.5">+500.000</button><button class="btn" data-a="addbid" data-d="1">+1.000.000</button><button class="btn" data-a="addbid" data-d="2">+2.000.000</button></div>'+
@@ -4405,7 +4410,7 @@ var A={
   swap:function(d){sheetPick(d.pos,+d.i)},
   moveSheet:function(d){sheetMove(d.pos,+d.i)},
   doMove:function(d){
-    var pos=d.pos,i=+d.i,to=d.to,id=S.lineup[pos][i],c=moveCheck(pos,to);
+    var pos=d.pos,i=+d.i,to=d.to,id=S.lineup[pos][i],c=moveCheck(pos,to,id);
     if(id==null||!c.ok){closeSheet();return}
     S.lineup[pos].splice(i,1);
     S.lineup[to].splice(Math.ceil(S.lineup[to].length/2),0,id);
