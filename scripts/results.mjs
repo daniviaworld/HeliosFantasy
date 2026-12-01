@@ -138,7 +138,8 @@ try {
   }
 } catch (e) { if (e.code !== 'ENOENT') console.warn('jornadas-manuales.json:', e.message); }
 // Partidos adelantados (se juegan antes de que empiece una jornada anterior): primera parte de su jornada
-for (const m of markAdvanced(matches)) console.log(`ADELANTADO de la J${m.r}: ${m.h.n} - ${m.a.n} (${m.d.slice(0, 16)})`);
+const advKeep = new Set((prevFx && prevFx.advRounds) || []);
+for (const m of markAdvanced(matches, advKeep)) console.log(`ADELANTADO de la J${m.r}: ${m.h.n} - ${m.a.n} (${m.d.slice(0, 16)})`);
 const round = currentRound(matches);
 console.log(`Calendario: ${matches.length} partidos (${calls} consultas) · jornada actual: ${round}`);
 {
@@ -228,7 +229,7 @@ const compact = matches.map((m) => ({ id: m.id, d: m.d, h: teamCode(m.h.n), a: t
 const size = Buffer.byteLength(JSON.stringify(season)) + Buffer.byteLength(JSON.stringify(compact));
 if (size > 900 * 1024) { console.error('Datos demasiado grandes'); process.exit(1); }
 const ts = admin.firestore.FieldValue.serverTimestamp();
-await db.doc('catalog/fixtures').set({ season: cat.season, round, offset, src: usedFD ? 'fd' : 'espn', matches: compact, updatedAt: ts });
+await db.doc('catalog/fixtures').set({ season: cat.season, round, offset, src: usedFD ? 'fd' : 'espn', matches: compact, advRounds: [...new Set(compact.filter((m) => m.adv).map((m) => m.r))].sort((a, b) => a - b), updatedAt: ts });
 { let n = 0; for (const [r, sd] of Object.entries(stR)) if (sd.dirty) { await db.doc('points/s' + r).set({ r: +r, pl: sd.pl, updatedAt: ts }); n++; } console.log('Desglose de estadísticas guardado en', n, 'jornadas.'); }
 if (processed || !sSnap.exists) await db.doc('points/season').set({ ...season, updatedAt: ts });
 if (umChanged || FULL) await uRef.set({ items: umItems.slice(-200), updatedAt: ts });
@@ -264,7 +265,13 @@ try {
     // y el último partido fue hace más de 18 h (para no ir por delante de su actualización). Sin datos de Biwenger, no se toca nada.
     // Memoria de sanciones descartadas (waive[api] = nº de amarillas de ESPN cuando se descartó): mientras ESPN no sume otra
     // amarilla, la sanción sigue descartada aunque Biwenger pase a decir 'injured' (caso Konaté lesionado tras su amarilla anulada).
-    const prevW = prevA.waive || {}, waive = {};
+    const prevW = { ...(prevA.waive || {}) }, waive = {};
+    // Sanciones por amarillas que se sabe que son erróneas (amarilla anulada por el Comité): scripts/sanciones-anuladas.json {"nombre": amarillas de ESPN}.
+    // Valen mientras ESPN no sume otra amarilla; no hace falta tocarlo más.
+    try {
+      const sa = JSON.parse(fs.readFileSync(new URL('./sanciones-anuladas.json', import.meta.url), 'utf8')); delete sa._ayuda;
+      for (const [k, y] of Object.entries(sa)) for (const [a, v] of Object.entries(sus)) if (v.k === 'amarillas' && v.y === +y && byApi[a] && norm(byApi[a].n).includes(norm(k))) prevW[a] = +y;
+    } catch (e) { if (e.code !== 'ENOENT') console.warn('sanciones-anuladas.json:', e.message); }
     for (const [a, v] of Object.entries(sus)) {
       if (v.k === 'amarillas' && prevW[a] != null && prevW[a] === v.y) { waive[a] = v.y; delete sus[a]; console.log('Sanción por amarillas descartada (memoria):', byApi[a] && byApi[a].n, '·', v.y, 'amarillas'); }
     }

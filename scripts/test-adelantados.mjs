@@ -95,4 +95,21 @@ S.filter((m) => m.adv).forEach((m) => { m.st = 'post'; }); S.filter((m) => m.r =
 const stats = { 3: { 9: [0, 0, 0, 0, 0, 1] }, 5: { 9: [0, 0, 0, 0, 0, 1] }, 7: { 9: [0, 0, 0, 0, 0, 1] }, 14: { 9: [0, 0, 0, 0, 0, 1] }, 23: { 9: [0, 0, 0, 0, 0, 1] } };
 const sus = planSuspensions({ matches: S, stats, base: { 9: { t: 'RMA', p: 'DEL' } } });
 ok(sus[9] && sus[9].k === 'amarillas' && sus[9].y === 5, 'amarillas: la 5.ª (una fue en el adelantado) sanciona → ' + JSON.stringify(sus[9]));
+
+// ---- Caso real: un partido antiguo suelto de una jornada ya terminada (J6, septiembre) NO es adelantado
+{
+  const mk = (id, r, d, st = 'post') => ({ id, r, d, st, h: { n: 'H' + id }, a: { n: 'A' + id } });
+  const ms = [];
+  for (let i = 0; i < 9; i++) ms.push(mk('j6_' + i, 6, '2026-09-25T18:00:00Z'));
+  ms.push(mk('j6early', 6, '2026-09-03T19:00:00Z'));
+  for (let i = 0; i < 10; i++) ms.push(mk('j7_' + i, 7, '2026-10-02T18:00:00Z'));
+  for (let i = 0; i < 10; i++) ms.push(mk('j15_' + i, 15, '2026-12-05T20:00:00Z', 'pre'));
+  ms.push(mk('a1', 23, '2026-12-02T18:00:00Z', 'pre'), mk('a2', 23, '2026-12-02T20:30:00Z', 'pre'));
+  const fl = markAdvanced(ms);
+  ok(fl.length === 2 && fl.every((m) => m.r === 23), 'solo se marcan los de la J23, no el de la J6 (' + fl.map((m) => m.id) + ')');
+  // enero: J23 completa y jugada; sigue marcada gracias a advRounds guardado
+  for (const m of ms) m.st = 'post';
+  for (let i = 0; i < 8; i++) ms.push(mk('j23_' + i, 23, '2027-01-10T18:00:00Z'));
+  ok(markAdvanced(ms, new Set([23])).length === 2, 'tras jugarse todo, la J23 sigue con sus 2 adelantados (advRounds)');
+}
 console.log(fail ? `\n${fail} FALLOS` : '\nTodo correcto'); process.exit(fail ? 1 : 0);

@@ -151,7 +151,7 @@ export function planAdvSettle({ matches, members, snaps = {}, season, base, capO
     if (m.r0 == null) continue;
     const adv = { ...(m.adv || {}) }; let add = false;
     for (const r of ready) {
-      if (r < m.r0 || adv[r] != null) continue;
+      if (r < m.r0 || adv[r] != null || (m.rp && m.rp[r] != null)) continue; // jornada ya cerrada entera: nada que añadir
       const sn = snaps[r] || {}, e = sn[uid];
       let pts = 0;
       if (Object.keys(sn).length && !e) pts = 0;                  // entró en la liga después de la foto: no puntúa esa parte

@@ -139,16 +139,20 @@ export function coreMatches(matches, now = Date.now()) {
 // (p. ej. los de la 23 que se juegan en diciembre por la Supercopa). Son la «primera parte» de su jornada:
 // no forman parte de su núcleo (la jornada se cierra con el resto), tienen su propia foto del once y su propio cierre.
 // Marca m.adv = true. Una jornada anterior solo cuenta como referencia si tiene >= 6 partidos.
-export function markAdvanced(matches) {
+export function markAdvanced(matches, keep = new Set()) {
   const start = {}, cnt = {};
   for (const m of matches) { if (m.st === 'ppd') continue; const t = +new Date(m.d); cnt[m.r] = (cnt[m.r] || 0) + 1; if (start[m.r] == null || t < start[m.r]) start[m.r] = t; }
   const full = Object.keys(cnt).map(Number).filter((r) => cnt[r] >= 6).sort((x, y) => x - y);
+  // jornadas ya terminadas por completo (>= 6 partidos, todos jugados): sus partidos sueltos antiguos NO son adelantados (no se toca el pasado)
+  // salvo las que ya estaban marcadas como adelantadas cuando aún estaban pendientes (keep), para que sigan así hasta cerrar.
+  let maxDone = 0;
+  for (const r of full) if (matches.filter((m) => m.r === r && m.st !== 'ppd').every((m) => m.st === 'post')) maxDone = Math.max(maxDone, r);
   const out = [];
   for (const m of matches) {
     delete m.adv;
     if (m.st === 'ppd') continue;
     const t = +new Date(m.d);
-    if (full.some((r) => r < m.r && start[r] > t + 2 * 86400000)) { m.adv = true; out.push(m); }
+    if ((m.r > maxDone || keep.has(m.r)) && full.some((r) => r < m.r && start[r] > t + 2 * 86400000)) { m.adv = true; out.push(m); }
   }
   return out;
 }
