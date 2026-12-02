@@ -1421,13 +1421,14 @@ function subsOf(L,r){
 // ---- Partidos ADELANTADOS (primera parte de una jornada): sus puntos ya se cerraron aparte (S.adv[r]); la jornada completa
 // solo suma el resto de equipos. Misma regla que el servidor (rounds-lib.mjs: scoreOnce / planAdvSettle).
 function advTeams(r){var o={},n=0,ms=(FIX&&FIX.matches)||[];ms.forEach(function(m){if(m.adv&&m.r===r){o[m.h]=1;o[m.a]=1;n++}});return n?o:null}
-function advBanner(){
+function advBanner(soon){
   try{
     if(!REAL||!FIX||!FIX.matches)return '';
     var done=roundsDone(),rs={};
     FIX.matches.forEach(function(m){if(m.adv&&m.r!=null&&done.indexOf(m.r)<0)(rs[m.r]=rs[m.r]||[]).push(m)});
     var ks=Object.keys(rs);if(!ks.length)return '';
     var r=+ks[0],ms=rs[r].slice().sort(function(a,b){return +new Date(a.d)-+new Date(b.d)});
+    if(soon&&S.adv&&S.adv[r]!=null)return '';
     var f=function(d){var x=new Date(d);return x.toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long',timeZone:'Europe/Madrid'})+' a las '+x.toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit',timeZone:'Europe/Madrid'})};
     var nm=ms.map(function(m){return esc(m.hn)+' – '+esc(m.an)}).join(' y ');
     var t,first=+new Date(ms[0].d);
@@ -2280,7 +2281,7 @@ function viewHome(){
   if(!(REAL&&CLOUD))return viewSummary();
   var tabs=[['feed','Actividad'],['ideal','11 ideal'],['sum','Resumen']];if(S.rules&&S.rules.clause)tabs.splice(1,0,['cl','Clausulazos']);
   var seg='<div class="seg fit" role="group" aria-label="Actividad">'+tabs.map(function(t){return '<button data-a="atab" data-t="'+t[0]+'" aria-pressed="'+((S.atab||'feed')===t[0])+'">'+t[1]+'</button>'}).join('')+'</div>';
-  return seg+((S.atab||'feed')==='feed'?viewFeed():S.atab==='cl'?viewClauses():S.atab==='ideal'?viewIdeal():viewSummary());
+  return seg+((S.atab||'feed')==='sum'?'':advBanner(true))+((S.atab||'feed')==='feed'?viewFeed():S.atab==='cl'?viewClauses():S.atab==='ideal'?viewIdeal():viewSummary());
 }
 function viewSummary(){
   var rk=ranking().findIndex(function(r){return r.me})+1;
@@ -2640,7 +2641,7 @@ function viewTeam(){
   var head='<div class="tbar"><div><small>Plantilla</small><b>'+S.squad.length+'/26</b></div>'+(liveCounts(S.rp,S.r0)?'<div><small>Jornada '+CUR+' · en directo</small><b class="livepts">'+myLive()+' pts</b></div>':(lineupLocked()?'<div><small>Jornada '+CUR+'</small><b>En juego</b></div>':'<div><small>Jornada '+(REAL&&CUR?CUR:9)+' · cierra en</small><b data-end="'+S.deadline+'"></b></div>'))+'<div><small>Valor equipo</small><b>'+fmt(teamValue())+'</b></div></div>'+
   '<div class="utabs" role="group" aria-label="Equipo">'+tabs.map(function(t){return '<button data-a="ttab" data-t="'+t[0]+'" aria-pressed="'+(S.ttab===t[0])+'">'+t[1]+'</button>'}).join('')+'</div>';
   var body=S.ttab==='squad'?teamSquad():S.ttab==='pts'?teamPts():teamLineup();
-  return head+(S.ttab==='lineup'?eligWarn():'')+'<div style="margin-top:14px">'+body+'</div>';
+  return head+(S.ttab==='lineup'?eligWarn()+advBanner(true):'')+'<div style="margin-top:14px">'+body+'</div>';
 }
 
 function viewRival(){
