@@ -145,11 +145,14 @@ object Cloud {
         val tries = ++catTry
         // si Firebase no contesta en 25 s, se avisa en vez de dejar la pantalla colgada
         h.postDelayed({ if (tries == catTry && catBusy && !REAL) { catBusy = false; CATERR = "timeout"; render() } }, 25000)
+        CrashLog.step = "pidiendo jugadores"
         db.collection("catalog").document("main").get().addOnSuccessListener { d ->
+            CrashLog.step = "jugadores recibidos"
             if (tries != catTry) return@addOnSuccessListener
             catBusy = false
             val x = if (d.exists()) d.data else null
             if (x == null || listOf0(x["players"]).size < 100 || x["teams"] == null) { CATERR = "empty"; render(); return@addOnSuccessListener }
+            CrashLog.step = "applyCatalog"
             try { applyCatalog(x) } catch (e: Exception) { CrashLog.save(e); CATERR = "Error interno: " + e; render(); return@addOnSuccessListener }
             refreshPts {
                 if (ptsT == null) {
@@ -170,6 +173,7 @@ object Cloud {
         lastPts = now()
         scope.launch(CrashLog.handler) {
             suspend fun g(c: String, d: String): DocumentSnapshot? = try { db.collection(c).document(d).get().await() } catch (e: Exception) { null }
+            CrashLog.step = "pidiendo puntos"
             val r0 = g("catalog", "fixtures"); val r1 = g("points", "season"); val r2 = g("points", "live"); val r3 = g("points", "ideal"); val r4 = g("points", "avail")
             if (r4 != null && r4.exists()) AVAIL = r4.data
             LIVE = if (r2 != null && r2.exists()) r2.data else null
@@ -181,7 +185,9 @@ object Cloud {
                 val x = lm[m.id] as? Map<*, *> ?: continue
                 if (m.st != "post" && (m.st == "in" || m.t <= now())) { m.hs = norm(x["hs"]); m.aS = norm(x["as"]); m.st = "in" }
             }
+            CrashLog.step = "applyPoints"
             try { applyPoints() } catch (e: Exception) { CrashLog.save(e); toast("Error al calcular los puntos: " + e) }
+            CrashLog.step = "tras puntos"
             try { done() } catch (e: Exception) { CrashLog.save(e); toast("Error: " + e); render() }
         }
     }
@@ -192,6 +198,7 @@ object Cloud {
         unsubs["leagues"] = db.collection("leagues").whereArrayContains("memberUids", u.uid).addSnapshotListener { qs, e ->
             if (e != null) { toast(fbErr(e)); return@addSnapshotListener }
             if (qs == null) return@addSnapshotListener
+            CrashLog.step = "ligas recibidas"
             LD = HashMap()
             S.leagues = qs.documents.map { d -> val x = d.data ?: emptyMap(); LD[d.id] = x; LeagueRef(d.id, (x["name"] as? String) ?: "", x["adminUid"] == u.uid, (x["code"] as? String) ?: "", listOf0(x["memberUids"]).size) }
             val cur = S.leagues.firstOrNull { it.id == S.lg.id }
@@ -262,6 +269,7 @@ object Cloud {
 
     // ---------- entrar en una liga ----------
     fun cloudEnter(id: String) {
+        CrashLog.step = "entrando en liga"
         val l = S.leagues.firstOrNull { it.id == id } ?: return
         val u = S.user ?: return
         if (S.lg.id == id && !loadingLeague && unsubs["members"] != null) { S.tab = "liga"; render(); return }
@@ -285,10 +293,13 @@ object Cloud {
                 SEED_EX = emptyList()
                 try { val b = ref.collection("bids").document(u.uid).get().await(); if (b.exists()) S.bidsRaw = b.data } catch (e: Exception) {}
                 if (S.lg.id != id) return@launch
+                CrashLog.step = "liga cargada"
                 loadingLeague = false
                 Prefs.set("helios.last", id)
                 attach(id)
+                CrashLog.step = "settleRounds"
                 settleRounds()
+                CrashLog.step = "pintando liga"
                 render()
                 if (!d.exists() || !okM) saveNow()
                 if (showCreated) { showCreated = false; sheetCreated() }

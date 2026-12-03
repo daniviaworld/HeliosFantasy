@@ -56,6 +56,17 @@ class SmokeTest {
         Prefs.init(ctx); Ui.ctx = ctx
     }
 
+    @Test fun pantallaCargando() {
+        S.authReady = true; S.user = User("me", "Yo", "yo@test.es")
+        val a = System.nanoTime()
+        rule.setContent { App() }
+        val th = Thread { Thread.sleep(20000); println("BLOQUEO: sigue sin terminar tras 20 s"); for ((t, st) in Thread.getAllStackTraces()) if (t.name.contains("main", true) || t.name.contains("Test worker")) { println("HILO " + t.name); st.take(40).forEach { println("   at " + it) } } }
+        th.isDaemon = true; th.start()
+        rule.waitForIdle()
+        for (i in 0 until 5) { rule.mainClock.advanceTimeBy(1000); rule.waitForIdle() }
+        println("CARGANDO OK en " + (System.nanoTime() - a) / 1_000_000 + " ms")
+    }
+
     @Test fun arrancaYRecorrePantallas() {
         val cat = catalog()
         t("applyCatalog") { applyCatalog(cat) }

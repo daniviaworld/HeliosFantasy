@@ -139,7 +139,7 @@ fun App() {
             var crash by remember { mutableStateOf(CrashLog.take()) }
             crash?.let { c ->
                 AlertDialog(onDismissRequest = { crash = null }, containerColor = C.surface,
-                    title = { Text("La app se cerró por un error", color = C.fg, fontWeight = FontWeight.Bold) },
+                    title = { Text(if (c.startsWith("BLOQUEO")) "La app se quedó bloqueada" else "La app se cerró por un error", color = C.fg, fontWeight = FontWeight.Bold) },
                     text = { Column(Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState())) { Text("Copia este texto y envíaselo al administrador para que lo arregle:", color = C.muted, fontSize = 14.sp); Text(c, color = C.fg, fontSize = 11.sp, modifier = Modifier.padding(top = 8.dp)) } },
                     confirmButton = { TextButton(onClick = { Ui.share(c); crash = null }) { Text("Compartir", color = C.hot, fontWeight = FontWeight.Bold) } },
                     dismissButton = { TextButton(onClick = { Ui.copy(c); crash = null }) { Text("Copiar", color = C.muted) } })
