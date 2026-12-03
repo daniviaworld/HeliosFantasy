@@ -5,7 +5,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 
-@Composable fun ViewHome() { Text("Actividad") }
 @Composable fun ViewSet() { Text("Ajustes") }
 @Composable fun ViewPerfil() { Text("Perfil") }
 @Composable fun ViewCopa() { Text("Copa") }
