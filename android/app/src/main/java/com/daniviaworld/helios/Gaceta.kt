@@ -185,23 +185,13 @@ fun NewsHost() {
     LaunchedEffect(shot) {
         if (!shot) return@LaunchedEffect
         delay(350)
-        try { npShare(picture, pw, ph, r) } catch (e: Exception) { toast("No se pudo crear la imagen") }
+        try { sharePic(picture, pw, ph, "gaceta-helios-J$r.png", "Compartir portada") } catch (e: Exception) { toast("No se pudo crear la imagen") }
         shot = false
     }
     Box(Modifier.fillMaxSize().background(Color(0xD6050914)).clickable(remember { MutableInteractionSource() }, null) {}
         .verticalScroll(rememberScrollState()).statusBarsPadding().navigationBarsPadding().padding(start = 12.dp, end = 12.dp, top = 14.dp, bottom = 28.dp), contentAlignment = Alignment.TopCenter) {
         Column(Modifier.widthIn(max = 520.dp).fillMaxWidth().shadow(22.dp, RoundedCornerShape(3.dp)).clip(RoundedCornerShape(3.dp))
-            .drawWithCache {
-                val wI = size.width.toInt(); val hI = size.height.toInt()
-                onDrawWithContent {
-                    if (shot) {
-                        val pc = GCanvas(picture.beginRecording(wI, hI))
-                        draw(this, layoutDirection, pc, size) { this@onDrawWithContent.drawContent() }
-                        picture.endRecording(); pw = wI; ph = hI
-                        drawIntoCanvas { it.nativeCanvas.drawPicture(picture) }
-                    } else drawContent()
-                }
-            }
+            .shot(shot, picture) { a, b -> pw = a; ph = b }
             .background(Paper).padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 18.dp)) {
             NpBody(d, shot) { shot = true }
         }
@@ -340,15 +330,28 @@ private fun NpTie(t: Tie, first: Boolean) {
     }
 }
 
-/** newsShare: guarda la portada como PNG y abre el menú de compartir de Android. */
-private fun npShare(pic: Picture, w: Int, h: Int, r: Int) {
+/** Captura lo que dibuja este elemento (aunque no quepa en pantalla) en un Picture, como html2canvas. */
+fun Modifier.shot(on: Boolean, pic: Picture, onSize: (Int, Int) -> Unit): Modifier = this.drawWithCache {
+    val wI = size.width.toInt(); val hI = size.height.toInt()
+    onDrawWithContent {
+        if (on) {
+            val pc = GCanvas(pic.beginRecording(wI, hI))
+            draw(this, layoutDirection, pc, size) { this@onDrawWithContent.drawContent() }
+            pic.endRecording(); onSize(wI, hI)
+            drawIntoCanvas { it.nativeCanvas.drawPicture(pic) }
+        } else drawContent()
+    }
+}
+
+/** newsShare / annShare: guarda la captura como PNG y abre el menú de compartir de Android. */
+fun sharePic(pic: Picture, w: Int, h: Int, name: String, title: String) {
     if (w <= 0 || h <= 0) { toast("No se pudo crear la imagen"); return }
     val bmp = if (Build.VERSION.SDK_INT >= 28) Bitmap.createBitmap(pic).copy(Bitmap.Config.ARGB_8888, false)
     else Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888).also { android.graphics.Canvas(it).drawPicture(pic) }
     val dir = File(Ui.ctx.cacheDir, "shared").apply { mkdirs() }
-    val f = File(dir, "gaceta-helios-J$r.png")
+    val f = File(dir, name)
     FileOutputStream(f).use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
     val uri = FileProvider.getUriForFile(Ui.ctx, Ui.ctx.packageName + ".fileprovider", f)
-    val send = Intent(Intent.ACTION_SEND).apply { type = "image/png"; putExtra(Intent.EXTRA_STREAM, uri); putExtra(Intent.EXTRA_TITLE, "La Gaceta Helios"); addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION) }
-    Ui.ctx.startActivity(Intent.createChooser(send, "Compartir portada").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    val send = Intent(Intent.ACTION_SEND).apply { type = "image/png"; putExtra(Intent.EXTRA_STREAM, uri); addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION) }
+    Ui.ctx.startActivity(Intent.createChooser(send, title).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
 }

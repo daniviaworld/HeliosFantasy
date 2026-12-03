@@ -293,7 +293,7 @@ private fun MainView(clock: Long) {
     if (!REAL) { Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) { ViewCat() }; return }
     if (S.lg.id == null && S.tab != "leagues") S.tab = "leagues"
     if (Cloud.loadingLeague) { Column(Modifier.padding(16.dp)) { Gap(24); Text("Cargando liga…", color = C.muted) }; return }
-    Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 120.dp)) {
+    Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = when (remember(UiState.ver) { cplCount() }) { 0 -> 120.dp; 1 -> 176.dp; else -> 214.dp })) {
         when {
             S.vm != null && S.tab == "liga" -> ViewRival()
             S.tab == "home" -> ViewHome()
