@@ -130,6 +130,7 @@ fun App() {
             CplFloat(Modifier.align(Alignment.BottomCenter).padding(bottom = if (showNav) 86.dp else 16.dp))
             ToastHost(Modifier.align(Alignment.BottomCenter).padding(bottom = 96.dp), clock)
             LiveFx(Modifier.align(Alignment.TopEnd).padding(top = 90.dp, end = 12.dp), clock)
+            DragGhost()
             SheetHost()
             NewsHost()
             AnnHost()

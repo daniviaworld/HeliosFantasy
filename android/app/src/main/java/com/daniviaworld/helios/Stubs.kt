@@ -7,12 +7,9 @@ import androidx.compose.ui.Modifier
 
 @Composable fun ViewHome() { Text("Actividad") }
 @Composable fun ViewMarket() { Text("Mercado") }
-@Composable fun ViewTeam() { Text("Equipo") }
-@Composable fun ViewLiga() { Text("Liga") }
 @Composable fun ViewSet() { Text("Ajustes") }
 @Composable fun ViewPerfil() { Text("Perfil") }
 @Composable fun ViewCopa() { Text("Copa") }
-@Composable fun ViewRival() { Text("Rival") }
 @Composable fun ColumnScope.PrivacyText() { Text("Privacidad") }
 @Composable fun NewsHost() {}
 @Composable fun AnnHost() {}
@@ -20,3 +17,9 @@ import androidx.compose.ui.Modifier
 fun annShow(r: Int, auto: Boolean, soon: Boolean, k: String) {}
 fun annNext(k: String): Int = 0
 fun annSoon(k: String): Int = 0
+fun sheetPlayer(id: Int, ctx: Pair<String, Int>? = null) {}
+fun sheetOffer(id: Int) {}
+fun sheetSwap(id: Int) {}
+fun sheetLoan(id: Int) {}
+fun sheetClause(id: Int) {}
+fun sheetOwnAct(id: Int) {}

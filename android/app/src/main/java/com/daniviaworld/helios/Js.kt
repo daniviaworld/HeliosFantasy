@@ -214,3 +214,4 @@ fun <T> shuffleAny(a: List<T>): MutableList<T> {
     return o
 }
 fun roundL(x: Double): Long = x.roundToLong()
+fun fmtD(ts: Long): String = fmtDm(ts)
