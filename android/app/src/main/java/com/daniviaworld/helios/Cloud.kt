@@ -500,7 +500,11 @@ object Cloud {
     /** Llama a la Cloud Function runDeals (igual que callDeals de la web). */
     fun callDeals(done: (() -> Unit)? = null) {
         val lid = S.lg.id ?: return
-        fns.getHttpsCallable("runDeals").call(mapOf("lid" to lid)).addOnCompleteListener { done?.invoke() }
+        fns.getHttpsCallable("runDeals").call(mapOf("lid" to lid)).addOnSuccessListener { res ->
+            val r = mapOf0(res.data); var bad: String? = null
+            for ((_, v) in mapOf0(r["resolved"])) { val x = mapOf0(v); if (x["status"] == "failed") bad = x["note"]?.toString() ?: "" }
+            if (bad != null) toast("No se pudo completar: " + bad) else if (numD(r["done"]) > 0) toast("Traspaso completado")
+        }.addOnCompleteListener { done?.invoke() }
     }
 
     private var beat0 = true
