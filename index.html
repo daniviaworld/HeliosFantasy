@@ -373,6 +373,24 @@ select.inp{font-size:15px}
 .mv{position:absolute;left:3px;bottom:3px;background:var(--hot);color:var(--hot-ink);font:700 9.5px/1 var(--font-body);padding:3px 4px;border-radius:4px;letter-spacing:.04em}
 @media (min-width:520px){body{background:var(--bg)}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+/* marcador flotante de Copa/Champions */
+.cpl{position:fixed;left:0;right:0;bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:19;display:flex;flex-direction:column;align-items:center;gap:6px;padding:0 10px;pointer-events:none}
+.cpl[hidden]{display:none}
+.cpl-b{pointer-events:auto;width:100%;max-width:460px;box-sizing:border-box;display:block;text-align:left;border:1px solid var(--glass-line,var(--line));border-radius:18px;padding:8px 14px 7px;background:var(--glass,var(--surface));color:var(--fg);-webkit-backdrop-filter:blur(18px) saturate(150%);backdrop-filter:blur(18px) saturate(150%);box-shadow:0 10px 26px rgba(3,6,24,.38);font:inherit;cursor:pointer}
+.cpl-r{display:grid;grid-template-columns:84px minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:10px}
+.cpl-k{display:inline-flex;align-items:center;gap:6px;font:700 11px/1 var(--font-body);color:var(--muted)}
+.cpl-d{width:8px;height:8px;border-radius:50%;background:var(--hot)}
+.cpl-n{font:700 14px/1.2 var(--font-body);color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cpl-n.w{color:var(--fg)}
+.cpl-n.l{text-align:right}
+.cpl-s{font:800 24px/1 var(--font-display);white-space:nowrap}
+.cpl-s em{font-style:normal;color:var(--muted);margin:0 4px}
+.cpl-x{display:block;margin-top:3px;font:600 11px/1.2 var(--font-body);color:var(--muted);text-align:center}
+.cpl-2 .cpl-x{display:none}
+body.cpl-on main{padding-bottom:calc(176px + env(safe-area-inset-bottom,0px))}
+body.cpl-on.cpl-2 main{padding-bottom:calc(214px + env(safe-area-inset-bottom,0px))}
+@media (prefers-reduced-motion:no-preference){.cpl-d{animation:cplp 1.6s ease-in-out infinite}}
+@keyframes cplp{0%,100%{opacity:1}50%{opacity:.35}}
 /*THEME-START — Noche de estadio: tinta azul, degradado solar de Helios, césped vivo*/
 :root{
   --sun:linear-gradient(100deg,#FF4D6D 0%,#FF9A1F 58%,#FFD23F 100%);
@@ -1308,6 +1326,7 @@ body.cl-on{background:#030a2e!important}
 
 <div class="scrim" id="scrim" data-a="close" hidden></div>
 <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="Detalle" tabindex="-1" hidden></div>
+<div class="cpl" id="cpl" hidden></div>
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
 <script>
@@ -3642,7 +3661,60 @@ function copaSeal(){
     })});
   }catch(e){sealing=false}
 }
+/* marcador flotante: tu cruce de Copa/Champions mientras la jornada está en juego */
+function cplTies(){
+  var out=[];
+  if(!(REAL&&FIX&&CUR&&S.user&&S.lg&&S.lg.id&&liveOn()))return out;
+  if(roundsDone().indexOf(CUR)>-1)return out;
+  var me=S.user.uid;
+  [['copa','Copa','copaOpen'],['cl','Champions','clOpen']].forEach(function(k){
+    try{
+      withCmp(k[0],function(){
+        var c=copaCfg();
+        if(!c||!copaDrawn(c)||(c.rounds||[]).map(Number).indexOf(CUR)<0)return;
+        var br=copaBracket();if(!br)return;
+        var hit=null,mk=function(t,pa,pb,x){var im=t.a===me;return {t:k[1],a:k[2],n:im?copaName(t.b):copaName(t.a),l:im?pa:pb,r:im?pb:pa,x:x}};
+        if(br.groups&&!br.groups.done){
+          br.groups.groups.forEach(function(G){G.days.forEach(function(dy){
+            if(hit||dy.r!==CUR)return;
+            dy.ties.forEach(function(t){if(!hit&&(t.a===me||t.b===me)&&t.pa!=null&&t.w===undefined)hit=mk(t,t.pa,t.pb,'Grupo '+G.name+' · jornada '+CUR)});
+          })});
+        }
+        if(!hit)br.rounds.forEach(function(R){
+          if(hit||R.rs.indexOf(CUR)<0)return;
+          R.ties.forEach(function(t){
+            if(hit||t.bye||t.w!==undefined||!t.legs||!(t.a===me||t.b===me))return;
+            var lg=t.legs.filter(function(g){return g.r===CUR})[0];
+            if(!lg||lg.pa==null)return;
+            var two=t.legs.length>1,x=R.stage+(two?(R.rs.indexOf(CUR)===0?' · ida':' · vuelta'):' · jornada '+CUR);
+            if(two&&t.pa!=null)x+=' · global '+(t.a===me?t.pa+'–'+t.pb:t.pb+'–'+t.pa);
+            hit=mk(t,lg.pa,lg.pb,x);
+          });
+        });
+        if(hit)out.push(hit);
+      });
+    }catch(e){}
+  });
+  return out;
+}
+function cplUpdate(){
+  var el=document.getElementById('cpl');if(!el)return;
+  var it=[];try{it=cplTies()}catch(e){it=[]}
+  document.body.classList.toggle('cpl-on',it.length>0);
+  document.body.classList.toggle('cpl-2',it.length>1);
+  if(!it.length){el.hidden=true;el.innerHTML='';return}
+  el.className='cpl'+(it.length>1?' cpl-2':'');
+  el.innerHTML=it.map(function(h){
+    var lw=h.l>=h.r?' w':'',rw=h.r>=h.l?' w':'';
+    return '<button class="cpl-b" data-a="'+h.a+'" aria-label="'+esc(h.t+': tú '+h.l+', '+h.n+' '+h.r+'. En directo. Abrir')+'">'+
+      '<span class="cpl-r"><span class="cpl-k"><i class="cpl-d" aria-hidden="true"></i>'+esc(h.t)+'</span>'+
+      '<span class="cpl-n l'+lw+'">Tú</span><b class="cpl-s">'+h.l+'<em>–</em>'+h.r+'</b><span class="cpl-n'+rw+'">'+esc(h.n)+'</span></span>'+
+      '<small class="cpl-x">'+esc(h.x)+'</small></button>';
+  }).join('');
+  el.hidden=false;
+}
 function render(){
+  try{cplUpdate()}catch(e){}
   var nav=$('.nav'),bal=$('#bal');
   if(SKIN==='club'){try{applyTheme()}catch(e){}}
   if(CLOUD&&!S.authReady){bal.innerHTML='';nav.hidden=true;$('#view').innerHTML='<p class="muted" style="margin-top:24px">Conectando con Firebase…</p>';return}
