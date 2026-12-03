@@ -151,7 +151,7 @@ private fun RkBar() {
         Triple(r, v.toString(), true)
     }
     JBar(items, sel, { it == CUR && liveOn() }, Modifier.padding(top = 12.dp)) { S.rkR = it; render() }
-    if (REAL && roundsDone().contains(sel)) Btn("Portada de la jornada $sel", "ghost", sm = true, modifier = Modifier.padding(top = 0.dp)) { Ui.newsR = sel }
+    if (REAL && roundsDone().contains(sel)) Btn("Portada de la jornada $sel", "ghost", sm = true, modifier = Modifier.padding(top = 0.dp)) { newsOpen(false, sel) }
 }
 
 // ---------- carrera ----------

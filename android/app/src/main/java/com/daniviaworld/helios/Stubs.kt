@@ -5,7 +5,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 
-@Composable fun NewsHost() {}
 @Composable fun AnnHost() {}
 @Composable fun CplFloat(modifier: Modifier) {}
 fun annShow(r: Int, auto: Boolean, soon: Boolean, k: String) {}
