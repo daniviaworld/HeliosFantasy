@@ -1,243 +1,308 @@
 package com.daniviaworld.helios
 
+import android.graphics.BitmapFactory
+import android.util.Base64
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
-import java.util.Locale
 
-val Gold = Color(0xFFFFD400)
-val GreenOk = Color(0xFF3CCB7A)
-val PitchTop = Color(0xFF226640)
-val PitchBottom = Color(0xFF1E5A3A)
 const val IMGP = "https://media.api-sports.io/football/"
 
-fun posColor(p: String): Color = when (p) {
-    "POR" -> Color(0xFFB36B00)
-    "DEF" -> Color(0xFF2B5FC4)
-    "MED" -> Color(0xFF1B7A45)
-    else -> Color(0xFFB83229)
+fun hslColor(h: Float, s: Float, l: Float): Color {
+    val c = (1f - Math.abs(2f * l - 1f)) * s
+    val hp = ((h % 360f) + 360f) % 360f / 60f
+    val x = c * (1f - Math.abs(hp % 2f - 1f))
+    var r = 0f; var g = 0f; var b = 0f
+    when {
+        hp < 1f -> { r = c; g = x }; hp < 2f -> { r = x; g = c }; hp < 3f -> { g = c; b = x }
+        hp < 4f -> { g = x; b = c }; hp < 5f -> { r = x; b = c }; else -> { r = c; b = x }
+    }
+    val m = l - c / 2f
+    return Color(r + m, g + m, b + m, 1f)
+}
+/** "#RRGGBB" o "hsl(h s% l%)" → Color. */
+fun cssColor(s: String): Color {
+    if (s.startsWith("#")) return Color(android.graphics.Color.parseColor(s))
+    val n = Regex("[\\d.]+").findAll(s).map { it.value.toFloat() }.toList()
+    return if (n.size >= 3) hslColor(n[0], n[1] / 100f, n[2] / 100f) else Color.Gray
+}
+fun posColor(p: String): Color = when (p) { "POR" -> PPor; "DEF" -> PDef; "MED" -> PMed; "DEL" -> PDel; else -> PEnt }
+val tierCol = mapOf("b" to Color(0xFFC98A5B), "s" to Color(0xFFC7D0E6), "g" to Color(0xFFF5C453), "e" to Color(0xFF7EF0FF))
+
+// ---------- texto ----------
+@Composable fun H2(t: String, modifier: Modifier = Modifier, size: TextUnit = 31.sp, color: Color = C.fg) =
+    Text(t.uppercase(), modifier = modifier, fontFamily = Display, fontWeight = FontWeight.ExtraBold, fontStyle = FontStyle.Italic, fontSize = size, lineHeight = size, color = color)
+@Composable fun SheetTitle(t: String) = Text(t, fontFamily = Display, fontWeight = FontWeight.ExtraBold, fontSize = 28.sp, lineHeight = 30.sp, color = C.fg, modifier = Modifier.padding(bottom = 6.dp))
+@Composable fun Small(t: String, color: Color = C.muted, modifier: Modifier = Modifier, size: TextUnit = 13.sp, weight: FontWeight = FontWeight.Normal, align: TextAlign? = null) =
+    Text(t, color = color, fontSize = size, lineHeight = (size.value * 1.35f).sp, modifier = modifier, fontWeight = weight, textAlign = align)
+@Composable fun Big(t: String, size: TextUnit = 22.sp, color: Color = C.fg, modifier: Modifier = Modifier) =
+    Text(t, fontFamily = Display, fontWeight = FontWeight.ExtraBold, fontStyle = FontStyle.Italic, fontSize = size, lineHeight = size, color = color, modifier = modifier, maxLines = 1)
+
+/** h3 de sección con la barrita de color. */
+@Composable
+fun SecTitle(t: String, right: (@Composable () -> Unit)? = null) {
+    Row(Modifier.fillMaxWidth().padding(top = 22.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(4.dp, 17.dp).clip(RoundedCornerShape(2.dp)).background(SunBrush))
+        Spacer(Modifier.width(9.dp))
+        Text(t, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = C.fg, modifier = Modifier.weight(1f))
+        right?.invoke()
+    }
+}
+@Composable
+fun Section(t: String, right: (@Composable () -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
+    Column(Modifier.fillMaxWidth()) { SecTitle(t, right); content() }
 }
 
-fun posLabel(p: String): String = when (p) {
-    "MED" -> "CEN"
-    else -> p
-}
-
-/** Mismo cálculo que la web: color de camiseta / escudo según el código del club. */
-fun hueOf(t: String): Float {
-    var h = 0
-    for (c in t) h = (h * 31 + c.code) % 360
-    return h.toFloat()
-}
-
-/** Categoría de la carta según el valor (millones): élite, oro, plata, bronce. */
-fun tierColor(v: Double): Color = when {
-    v >= 50 -> Color(0xFF7EF0FF)
-    v >= 15 -> Color(0xFFF5C453)
-    v >= 3 -> Color(0xFFC7D0E6)
-    else -> Color(0xFFC98A5B)
-}
-
-/** Millones -> "52.000.000 €" */
-fun eur(millions: Double): String {
-    val n = Math.round(millions * 1_000_000.0)
-    return String.format(Locale.US, "%,d", n).replace(',', '.') + " €"
-}
-
-fun fmtDate(ts: Long): String {
-    val c = java.util.Calendar.getInstance()
-    c.timeInMillis = ts
-    fun p(n: Int) = n.toString().padStart(2, '0')
-    return p(c.get(java.util.Calendar.DAY_OF_MONTH)) + "/" + p(c.get(java.util.Calendar.MONTH) + 1) + " " +
-        p(c.get(java.util.Calendar.HOUR_OF_DAY)) + ":" + p(c.get(java.util.Calendar.MINUTE))
-}
-
-fun shortName(n: String): String {
-    val t = n.trim()
-    return if (t.length <= 12) t else t.substring(0, 11) + "…"
+// ---------- superficies ----------
+@Composable
+fun Panel(modifier: Modifier = Modifier, pad: Boolean = false, radius: Dp = 20.dp, onClick: (() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
+    val sh = RoundedCornerShape(radius)
+    var m = modifier.fillMaxWidth().clip(sh).background(C.surface)
+    if (C.dark) m = m.background(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.045f), Color.Transparent)))
+    m = m.border(1.dp, C.line, sh)
+    if (onClick != null) m = m.clickable { onClick() }
+    Column(m.padding(if (pad) PaddingValues(16.dp) else PaddingValues(horizontal = 16.dp, vertical = 4.dp)), content = content)
 }
 
 @Composable
-fun Title(text: String, sub: String = "") {
-    Column(Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
-        Text(
-            text.uppercase(), fontFamily = Display, fontSize = 34.sp, lineHeight = 34.sp,
-            fontWeight = FontWeight.Bold, fontStyle = FontStyle.Italic, color = Fg
-        )
-        if (sub.isNotEmpty()) Text(sub, color = Muted, fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp))
+fun Tag(t: String, kind: String = "") {
+    val (bg, fg) = when (kind) {
+        "ok" -> Pair(C.good.copy(alpha = 0.18f), C.good)
+        "warn" -> Pair(C.accent.copy(alpha = 0.2f), C.accentText)
+        "lock" -> Pair(C.hot.copy(alpha = 0.16f), C.hot)
+        "live" -> Pair(C.hot, Color.White)
+        else -> Pair(C.surface2, C.muted)
+    }
+    Text(t.uppercase(), color = fg, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.9.sp,
+        modifier = Modifier.clip(RoundedCornerShape(7.dp)).background(bg).padding(horizontal = 8.dp, vertical = 5.dp), maxLines = 1)
+}
+
+@Composable
+fun PosChip(p: String, size: TextUnit = 10.sp) {
+    Text(lab(p), color = if (p == "POR") Color(0xFF2A1B00) else Color.White, fontSize = size, fontWeight = FontWeight.ExtraBold, letterSpacing = 0.5.sp,
+        modifier = Modifier.clip(RoundedCornerShape(6.dp)).background(posColor(p)).padding(horizontal = 6.dp, vertical = 3.dp), maxLines = 1)
+}
+
+/** Botón de la web: "" normal, "primary", "gold", "ghost"; sm = pequeño; full = ancho completo con margen arriba. */
+@Composable
+fun Btn(t: String, kind: String = "", sm: Boolean = false, full: Boolean = false, enabled: Boolean = true, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    val r = RoundedCornerShape(if (sm) 12.dp else 14.dp)
+    var m = modifier
+    if (full) m = m.padding(top = 12.dp).fillMaxWidth()
+    m = m.heightIn(min = if (sm) 38.dp else 46.dp).clip(r)
+    m = when (kind) {
+        "primary" -> m.background(PrimaryBrush)
+        "gold" -> m.background(GoldBrush)
+        "ghost" -> m.background(Color.White.copy(alpha = 0.07f)).border(1.dp, Color.White.copy(alpha = 0.3f), r)
+        "danger" -> m.background(C.surface).border(1.dp, C.bad.copy(alpha = 0.6f), r)
+        else -> m.background(if (C.dark) Color.White.copy(alpha = 0.05f) else C.surface).border(1.dp, C.line, r)
+    }
+    m = m.alpha(if (enabled) 1f else 0.55f).clickable(enabled = enabled) { onClick() }.padding(horizontal = if (sm) 12.dp else 16.dp)
+    val col = when (kind) { "primary" -> Color(0xFF26060B); "gold" -> Color(0xFF1B1400); "ghost" -> HeadFg; "danger" -> C.bad; else -> C.fg }
+    Box(m, contentAlignment = Alignment.Center) { Text(t, color = col, fontWeight = FontWeight.Bold, fontSize = if (sm) 14.sp else 15.sp, textAlign = TextAlign.Center) }
+}
+@Composable
+fun LinkBtn(t: String, color: Color = C.muted, onClick: () -> Unit) {
+    Box(Modifier.fillMaxWidth().heightIn(min = 40.dp).clickable { onClick() }, contentAlignment = Alignment.Center) { Text(t, color = color, fontSize = 14.sp, fontWeight = FontWeight.SemiBold) }
+}
+
+/** Segmento de pestañas (.seg). */
+@Composable
+fun Seg(items: List<Pair<String, String>>, sel: String, badge: Map<String, Int> = emptyMap(), onSel: (String) -> Unit) {
+    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(top = 3.dp, bottom = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        for ((k, l) in items) {
+            val on = k == sel; val r = RoundedCornerShape(20.dp)
+            var m = Modifier.heightIn(min = 40.dp).clip(r)
+            m = if (on) m.background(SunBrush) else m.background(C.surface).border(1.dp, C.line, r)
+            Row(m.clickable { onSel(k) }.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(l, color = if (on) Color(0xFF26060B) else C.muted, fontWeight = FontWeight.Bold, fontSize = 14.sp, modifier = Modifier.padding(vertical = 10.dp))
+                val b = badge[k] ?: 0
+                if (b > 0) { Spacer(Modifier.width(6.dp)); Text(b.toString(), color = Color(0xFF02222B), fontSize = 10.sp, fontWeight = FontWeight.Bold, modifier = Modifier.clip(CircleShape).background(Cyan).padding(horizontal = 5.dp, vertical = 1.dp)) }
+            }
+        }
+    }
+}
+/** Pestañas grandes subrayadas (.utabs). */
+@Composable
+fun UTabs(items: List<Pair<String, String>>, sel: String, onSel: (String) -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(top = 10.dp)) {
+        for ((k, l) in items) {
+            val on = k == sel
+            Column(Modifier.weight(1f).clickable { onSel(k) }, horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(l.uppercase(), fontFamily = Display, fontWeight = FontWeight.ExtraBold, fontStyle = FontStyle.Italic, fontSize = 18.sp, color = if (on) C.fg else C.muted, modifier = Modifier.padding(vertical = 10.dp))
+                Box(Modifier.fillMaxWidth().height(4.dp).background(if (on) SunBrush else SolidColor(Color.Transparent)))
+            }
+        }
+    }
+    Box(Modifier.fillMaxWidth().height(1.dp).background(C.line))
+}
+
+@Composable
+fun Inp(v: String, onV: (String) -> Unit, modifier: Modifier = Modifier, ph: String = "", kb: KeyboardType = KeyboardType.Text, pass: Boolean = false, max: Int = 200, big: Boolean = false) {
+    val r = RoundedCornerShape(14.dp)
+    BasicTextField(v, { if (it.length <= max) onV(it) }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = kb),
+        visualTransformation = if (pass) PasswordVisualTransformation() else VisualTransformation.None,
+        textStyle = TextStyle(color = C.fg, fontSize = if (big) 22.sp else 17.sp, fontFamily = Body, fontWeight = if (big) FontWeight.Bold else FontWeight.Normal),
+        cursorBrush = SolidColor(Cyan),
+        modifier = modifier.padding(top = 6.dp).fillMaxWidth().heightIn(min = 48.dp).clip(r).background(if (C.dark) Color.White.copy(alpha = 0.05f) else Color(0xFFF7F9FF)).border(1.dp, C.line, r).padding(horizontal = 12.dp, vertical = 12.dp),
+        decorationBox = { inner -> Box { if (v.isEmpty() && ph.isNotEmpty()) Text(ph, color = C.muted, fontSize = 17.sp); inner() } })
+}
+@Composable fun FieldLabel(t: String) = Text(t, color = C.muted, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 14.dp))
+@Composable fun ErrTxt(t: String) { if (t.isNotEmpty()) Text(t, color = C.bad, fontSize = 14.sp, modifier = Modifier.padding(top = 10.dp)) }
+
+/** Interruptor (.sw). */
+@Composable
+fun Sw(on: Boolean, onChange: (Boolean) -> Unit) {
+    val r = RoundedCornerShape(16.dp)
+    Box(Modifier.size(52.dp, 30.dp).clip(r).background(if (on) Brush.horizontalGradient(listOf(Color(0xFFFF9A1F), Color(0xFFFFD23F))) else SolidColor(C.surface2)).clickable { onChange(!on) }, contentAlignment = if (on) Alignment.CenterEnd else Alignment.CenterStart) {
+        Box(Modifier.padding(3.dp).size(24.dp).clip(CircleShape).background(Color.White))
     }
 }
 
+/** Fila genérica (.prow): icono a la izquierda, nombre/sub y parte derecha. */
 @Composable
-fun Chip(text: String, selected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    val shape = RoundedCornerShape(14.dp)
-    Box(
-        modifier
-            .clip(shape)
-            .clickable { onClick() }
-            .then(if (selected) Modifier.background(BrandBrush, shape) else Modifier.background(Surface1.copy(alpha = 0.6f), shape))
-            .border(BorderStroke(1.dp, if (selected) Color.Transparent else Line), shape)
-            .padding(vertical = 11.dp, horizontal = 6.dp),
-        contentAlignment = Alignment.Center
-    ) {
-        Text(
-            text, color = if (selected) Color(0xFF1B0404) else Fg, fontSize = 14.sp,
-            fontWeight = FontWeight.Bold, maxLines = 1, textAlign = TextAlign.Center, overflow = TextOverflow.Ellipsis
-        )
+fun Prow(onClick: (() -> Unit)?, left: (@Composable () -> Unit)?, name: @Composable () -> Unit, sub: (@Composable () -> Unit)? = null, right: (@Composable () -> Unit)? = null, last: Boolean = false) {
+    Column {
+        Row(Modifier.fillMaxWidth().heightIn(min = 60.dp).let { if (onClick != null) it.clickable { onClick() } else it }.padding(vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (left != null) { left(); Spacer(Modifier.width(12.dp)) }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) { name(); sub?.invoke() }
+            if (right != null) { Spacer(Modifier.width(8.dp)); Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(2.dp)) { right() } }
+        }
+        if (!last) Box(Modifier.fillMaxWidth().height(1.dp).background(C.line))
     }
 }
-
-@Composable
-fun PosChip(pos: String) {
-    Box(Modifier.background(posColor(pos), RoundedCornerShape(6.dp)).padding(horizontal = 7.dp, vertical = 2.dp)) {
-        Text(posLabel(pos), color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, fontFamily = Display, fontStyle = FontStyle.Italic)
-    }
+@Composable fun PName(t: String, color: Color = C.fg) = Text(t, fontWeight = FontWeight.SemiBold, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 15.sp)
+@Composable fun Kv(k: String, v: String, vColor: Color = C.fg) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 6.dp)) { Text(k, color = C.muted, modifier = Modifier.weight(1f), fontSize = 14.sp); Text(v, color = vColor, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, textAlign = TextAlign.End) }
 }
 
+// ---------- escudos y caras ----------
 @Composable
-fun Avatar(name: String, size: Int = 40, ring: Color = Color.Transparent) {
-    val c = hslColor(hueOf(name), 0.45f, 0.38f)
-    Box(
-        Modifier.size(size.dp).background(c, CircleShape).border(3.dp, ring, CircleShape),
-        contentAlignment = Alignment.Center
-    ) {
-        Text(
-            name.trim().take(1).uppercase(), color = Color.White, fontFamily = Display, fontStyle = FontStyle.Italic,
-            fontWeight = FontWeight.Bold, fontSize = (size * 0.46).sp
-        )
-    }
-}
-
-@Composable
-fun Panel(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
-    Column(
-        modifier.fillMaxWidth()
-            .background(Surface1.copy(alpha = 0.85f), RoundedCornerShape(18.dp))
-            .border(1.dp, Line, RoundedCornerShape(18.dp))
-            .padding(14.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp)
-    ) { content() }
-}
-
-@Composable
-fun Hint(text: String, error: Boolean = false) {
-    Text(text, color = if (error) Bad else Muted, fontSize = 14.sp, modifier = Modifier.padding(18.dp), overflow = TextOverflow.Clip)
-}
-
-/** Escudo: el logo real del club si carga; si no, escudo con el código sobre el color del club. */
-@Composable
-fun Crest(code: String, size: Dp = 22.dp) {
-    val logo = Catalog.teams[code]?.logo ?: 0L
+fun Crest(code: String, size: Dp = 20.dp) {
+    val logo = TLOGO[code] ?: 0L
     var ok by remember(code) { mutableStateOf(false) }
     Box(Modifier.size(size, size * 1.08f), contentAlignment = Alignment.Center) {
         if (!ok) {
-            val fill = hslColor(hueOf(code), 0.58f, 0.38f)
+            val fill = hslColor(hue(code).toFloat(), 0.58f, 0.38f)
             Canvas(Modifier.fillMaxSize()) {
-                val w = this.size.width
-                val h = this.size.height
-                val path = Path()
-                path.moveTo(w * 0.5f, h * 0.04f)
-                path.lineTo(w * 0.92f, h * 0.17f)
-                path.lineTo(w * 0.92f, h * 0.5f)
-                path.cubicTo(w * 0.92f, h * 0.78f, w * 0.7f, h * 0.9f, w * 0.5f, h * 0.97f)
-                path.cubicTo(w * 0.3f, h * 0.9f, w * 0.08f, h * 0.78f, w * 0.08f, h * 0.5f)
-                path.lineTo(w * 0.08f, h * 0.17f)
-                path.close()
-                drawPath(path, fill)
-                drawPath(path, Color.White, style = Stroke(width = w * 0.06f))
+                val w = this.size.width; val h = this.size.height
+                val path = Path().apply {
+                    moveTo(w * 0.5f, h * 0.04f); lineTo(w * 0.92f, h * 0.17f); lineTo(w * 0.92f, h * 0.5f)
+                    cubicTo(w * 0.92f, h * 0.78f, w * 0.7f, h * 0.9f, w * 0.5f, h * 0.97f)
+                    cubicTo(w * 0.3f, h * 0.9f, w * 0.08f, h * 0.78f, w * 0.08f, h * 0.5f); lineTo(w * 0.08f, h * 0.17f); close()
+                }
+                drawPath(path, fill); drawPath(path, Color.White, style = Stroke(width = w * 0.06f))
             }
             Text(code, color = Color.White, fontSize = (size.value * 0.3f).sp, fontFamily = Display, fontWeight = FontWeight.Bold, fontStyle = FontStyle.Italic, maxLines = 1)
         }
-        if (logo > 0L) {
-            AsyncImage(
-                model = IMGP + "teams/" + logo + ".png",
-                contentDescription = null,
-                modifier = Modifier.fillMaxSize(),
-                contentScale = ContentScale.Fit,
-                onSuccess = { ok = true }
-            )
+        if (logo > 0L) AsyncImage(model = IMGP + "teams/" + logo + ".png", contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Fit, onSuccess = { ok = true })
+    }
+}
+
+/** Cara del jugador (.ph): camiseta del color del club, dorsal y foto real encima. size: "", "lg", "xl", "mk". */
+@Composable
+fun Ph(id: Int?, size: String = "", modifier: Modifier = Modifier) {
+    val p = if (id != null && id < P.size) P[id] else null
+    val (w, h, rad) = when (size) { "lg" -> Triple(68.dp, 80.dp, 15.dp); "xl" -> Triple(78.dp, 94.dp, 12.dp); "mk" -> Triple(104.dp, 124.dp, 18.dp); else -> Triple(40.dp, 48.dp, 8.dp) }
+    val sh = if (size == "lg") RoundedCornerShape(topStart = rad, topEnd = rad) else RoundedCornerShape(rad)
+    val hh = hue(p?.t ?: "X").toFloat()
+    val tr = if (id != null) tierOf(id) else ""
+    var m = modifier.size(w, h).clip(sh).background(Brush.linearGradient(listOf(hslColor(hh, 0.55f, 0.34f), hslColor(hh, 0.62f, 0.16f))))
+    if (tr.isNotEmpty() && size != "") m = m.border(2.dp, tierCol[tr]!!, sh)
+    Box(m, contentAlignment = Alignment.BottomCenter) {
+        val shirt = hslColor(hh, 0.68f, 0.5f)
+        Canvas(Modifier.fillMaxSize()) {
+            val sx = this.size.width / 40f; val sy = this.size.height / 48f; val s = maxOf(sx, sy); val ox = (this.size.width - 40 * s) / 2; val oy = this.size.height - 48 * s
+            fun o(x: Float, y: Float) = Offset(ox + x * s, oy + y * s)
+            drawCircle(Color.White.copy(alpha = 0.88f), radius = 8 * s, center = o(20f, 16f))
+            val sp = Path().apply { moveTo(o(2f, 48f).x, o(2f, 48f).y); cubicTo(o(2f, 37f).x, o(2f, 37f).y, o(10f, 31f).x, o(10f, 31f).y, o(20f, 31f).x, o(20f, 31f).y); cubicTo(o(30f, 31f).x, o(30f, 31f).y, o(38f, 37f).x, o(38f, 37f).y, o(38f, 48f).x, o(38f, 48f).y); close() }
+            drawPath(sp, shirt)
+            val v = Path().apply { moveTo(o(14f, 32f).x, o(14f, 32f).y); lineTo(o(20f, 38f).x, o(20f, 38f).y); lineTo(o(26f, 32f).x, o(26f, 32f).y) }
+            drawPath(v, Color.White.copy(alpha = 0.75f), style = Stroke(width = 1.6f * s, cap = StrokeCap.Round))
+        }
+        if (p != null && p.num > 0) Text(p.num.toString(), color = Color.White, fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = (h.value / 6f).sp, modifier = Modifier.padding(bottom = 1.dp))
+        if (p != null && p.a != 0L && p.a > -1_000_000L) {
+            AsyncImage(model = IMGP + (if (p.p == "ENT") "coachs/" + (-p.a) else "players/" + p.a) + ".png", contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop, alignment = Alignment.TopCenter)
         }
     }
 }
 
-/** Camiseta con cuello en V y foto del jugador encima, igual que la web. */
-@Composable
-fun PlayerArt(p: Pl?, modifier: Modifier = Modifier, showNum: Boolean = true) {
-    val h = hueOf(p?.t ?: "X")
-    val top = hslColor(h, 0.55f, 0.34f)
-    val bottom = hslColor(h, 0.62f, 0.16f)
-    val shirt = hslColor(h, 0.68f, 0.5f)
-    Box(modifier.background(Brush.linearGradient(listOf(top, bottom))), contentAlignment = Alignment.BottomCenter) {
-        Canvas(Modifier.fillMaxSize()) {
-            val w = size.width
-            val hh = size.height
-            drawCircle(Color.White.copy(alpha = 0.88f), radius = w * 0.2f, center = Offset(w * 0.5f, hh * 0.33f))
-            val sh = Path()
-            sh.moveTo(w * 0.05f, hh)
-            sh.cubicTo(w * 0.05f, hh * 0.78f, w * 0.25f, hh * 0.65f, w * 0.5f, hh * 0.65f)
-            sh.cubicTo(w * 0.75f, hh * 0.65f, w * 0.95f, hh * 0.78f, w * 0.95f, hh)
-            sh.close()
-            drawPath(sh, shirt)
-            val v = Path()
-            v.moveTo(w * 0.35f, hh * 0.67f)
-            v.lineTo(w * 0.5f, hh * 0.79f)
-            v.lineTo(w * 0.65f, hh * 0.67f)
-            drawPath(v, Color.White.copy(alpha = 0.75f), style = Stroke(width = w * 0.04f, cap = StrokeCap.Round))
-        }
-        if (p != null && p.a > 0L) {
-            AsyncImage(
-                model = IMGP + "players/" + p.a + ".png",
-                contentDescription = null,
-                modifier = Modifier.fillMaxSize(),
-                contentScale = ContentScale.Crop,
-                alignment = Alignment.TopCenter
-            )
-        }
-        if (showNum && p != null && p.num > 0) {
-            Text(
-                p.num.toString(), color = Color.White, fontFamily = Display, fontWeight = FontWeight.Bold,
-                fontStyle = FontStyle.Italic, fontSize = 14.sp, modifier = Modifier.padding(bottom = 2.dp)
-            )
-        }
+private val phCache = HashMap<String, androidx.compose.ui.graphics.ImageBitmap?>()
+fun dataUrlBitmap(s: String): androidx.compose.ui.graphics.ImageBitmap? {
+    if (!s.startsWith("data:")) return null
+    return phCache.getOrPut(s) {
+        try { val b = Base64.decode(s.substringAfter(","), Base64.DEFAULT); BitmapFactory.decodeByteArray(b, 0, b.size)?.asImageBitmap() } catch (e: Exception) { null }
     }
+}
+/** Avatar de mánager (.av): foto o inicial sobre su color. */
+@Composable
+fun Mav(n: String, ph: String, size: Dp = 40.dp, ring: Boolean = false) {
+    val bmp = remember(ph) { dataUrlBitmap(ph) }
+    var m = Modifier.size(size).clip(CircleShape).background(hslColor(hue(n).toFloat(), 0.42f, 0.36f))
+    if (ring) m = m.border(2.dp, Color.White.copy(alpha = 0.85f), CircleShape)
+    Box(m, contentAlignment = Alignment.Center) {
+        if (bmp != null) Image(bmp, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+        else Text((n.firstOrNull() ?: '?').toString(), color = Color.White, fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = (size.value * 0.38f).sp)
+    }
+}
+
+/** Gráfico de valor de los últimos 15 días (spark). */
+@Composable
+fun Spark(arr: DoubleArray) {
+    if (arr.size < 2) return
+    val mn = arr.min(); val mx = arr.max(); val rg = if (mx - mn == 0.0) 1.0 else mx - mn
+    val ln = C.hot; val ar = C.hot.copy(alpha = 0.18f); val gr = C.line
+    Canvas(Modifier.fillMaxWidth().height(96.dp)) {
+        val W = size.width; val H = size.height; val pl = 8f; val pt = 10f
+        fun x(i: Int) = pl + i * (W - 2 * pl) / (arr.size - 1)
+        fun y(v: Double) = (pt + (1 - (v - mn) / rg) * (H - 2 * pt)).toFloat()
+        drawLine(gr, Offset(pl, y(mx)), Offset(W - pl, y(mx))); drawLine(gr, Offset(pl, y(mn)), Offset(W - pl, y(mn)))
+        val a = Path().apply { moveTo(x(0), H - pt); arr.forEachIndexed { i, v -> lineTo(x(i), y(v)) }; lineTo(x(arr.size - 1), H - pt); close() }
+        drawPath(a, ar)
+        val l = Path().apply { arr.forEachIndexed { i, v -> if (i == 0) moveTo(x(i), y(v)) else lineTo(x(i), y(v)) } }
+        drawPath(l, ln, style = Stroke(width = 5f, cap = StrokeCap.Round))
+        drawCircle(ln, 12f, Offset(x(arr.size - 1), y(arr.last())))
+    }
+    Row(Modifier.fillMaxWidth()) { Small("mín. " + fmt(mn), modifier = Modifier.weight(1f)); Small("máx. " + fmt(mx)) }
 }
 
 /** Icono de la barra inferior (trazo, como en la web). */
@@ -245,58 +310,21 @@ fun PlayerArt(p: Pl?, modifier: Modifier = Modifier, showNum: Boolean = true) {
 fun NavIcon(kind: Int, color: Color) {
     Canvas(Modifier.size(24.dp)) {
         val s = size.width / 24f
-        val st = Stroke(width = 1.9f * s, cap = StrokeCap.Round)
+        val st = Stroke(width = 1.8f * s, cap = StrokeCap.Round)
         fun pt(x: Float, y: Float) = Offset(x * s, y * s)
+        fun ln(a: Float, b: Float, c: Float, d: Float) = drawLine(color, pt(a, b), pt(c, d), strokeWidth = 1.8f * s, cap = StrokeCap.Round)
         when (kind) {
-            0 -> { // trofeo
-                val p = Path()
-                p.moveTo(7 * s, 4 * s); p.lineTo(17 * s, 4 * s); p.lineTo(17 * s, 9 * s)
-                p.cubicTo(17 * s, 12 * s, 15 * s, 14 * s, 12 * s, 14 * s)
-                p.cubicTo(9 * s, 14 * s, 7 * s, 12 * s, 7 * s, 9 * s); p.close()
-                drawPath(p, color, style = st)
-                drawLine(color, pt(12f, 14f), pt(12f, 18f), strokeWidth = 1.9f * s, cap = StrokeCap.Round)
-                drawLine(color, pt(8f, 20f), pt(16f, 20f), strokeWidth = 1.9f * s, cap = StrokeCap.Round)
-            }
-            1 -> { // barras
-                drawLine(color, pt(5f, 20f), pt(5f, 10f), strokeWidth = 2.2f * s, cap = StrokeCap.Round)
-                drawLine(color, pt(12f, 20f), pt(12f, 4f), strokeWidth = 2.2f * s, cap = StrokeCap.Round)
-                drawLine(color, pt(19f, 20f), pt(19f, 12f), strokeWidth = 2.2f * s, cap = StrokeCap.Round)
-            }
-            2 -> { // campo
-                drawRoundRect(color, topLeft = pt(3f, 5f), size = androidx.compose.ui.geometry.Size(18 * s, 14 * s), cornerRadius = androidx.compose.ui.geometry.CornerRadius(2 * s, 2 * s), style = st)
-                drawLine(color, pt(12f, 5f), pt(12f, 19f), strokeWidth = 1.9f * s)
-                drawCircle(color, radius = 2.4f * s, center = pt(12f, 12f), style = st)
-            }
-            3 -> { // intercambio
-                drawLine(color, pt(4f, 8f), pt(18f, 8f), strokeWidth = 1.9f * s, cap = StrokeCap.Round)
-                drawLine(color, pt(18f, 8f), pt(15f, 5f), strokeWidth = 1.9f * s, cap = StrokeCap.Round)
-                drawLine(color, pt(20f, 16f), pt(6f, 16f), strokeWidth = 1.9f * s, cap = StrokeCap.Round)
-                drawLine(color, pt(6f, 16f), pt(9f, 19f), strokeWidth = 1.9f * s, cap = StrokeCap.Round)
-            }
-            else -> { // portapapeles
-                drawRoundRect(color, topLeft = pt(6f, 4f), size = androidx.compose.ui.geometry.Size(12 * s, 17 * s), cornerRadius = androidx.compose.ui.geometry.CornerRadius(2 * s, 2 * s), style = st)
-                drawLine(color, pt(9f, 12f), pt(15f, 12f), strokeWidth = 1.9f * s, cap = StrokeCap.Round)
-                drawLine(color, pt(9f, 16f), pt(15f, 16f), strokeWidth = 1.9f * s, cap = StrokeCap.Round)
-            }
+            0 -> { val p = Path().apply { moveTo(7 * s, 4 * s); lineTo(17 * s, 4 * s); lineTo(17 * s, 9 * s); cubicTo(17 * s, 12 * s, 15 * s, 14 * s, 12 * s, 14 * s); cubicTo(9 * s, 14 * s, 7 * s, 12 * s, 7 * s, 9 * s); close() }
+                drawPath(p, color, style = st); ln(7f, 6f, 4f, 6f); ln(4f, 6f, 4f, 7f); ln(17f, 6f, 20f, 6f); ln(20f, 6f, 20f, 7f); ln(12f, 14f, 12f, 18f); ln(8f, 21f, 16f, 21f) }
+            1 -> { ln(5f, 20f, 5f, 10f); ln(12f, 20f, 12f, 4f); ln(19f, 20f, 19f, 12f) }
+            2 -> { drawRoundRect(color, topLeft = pt(3f, 5f), size = androidx.compose.ui.geometry.Size(18 * s, 14 * s), cornerRadius = androidx.compose.ui.geometry.CornerRadius(2 * s, 2 * s), style = st)
+                ln(12f, 5f, 12f, 19f); ln(3f, 12f, 6f, 12f); ln(18f, 12f, 21f, 12f); drawCircle(color, radius = 2.5f * s, center = pt(12f, 12f), style = st) }
+            3 -> { ln(4f, 8f, 18f, 8f); ln(18f, 8f, 15f, 5f); ln(20f, 16f, 6f, 16f); ln(6f, 16f, 9f, 19f) }
+            else -> { drawRoundRect(color, topLeft = pt(6f, 4f), size = androidx.compose.ui.geometry.Size(12 * s, 17 * s), cornerRadius = androidx.compose.ui.geometry.CornerRadius(2 * s, 2 * s), style = st)
+                drawRect(color, topLeft = pt(9f, 4f), size = androidx.compose.ui.geometry.Size(6 * s, 3 * s), style = st); ln(9f, 12f, 15f, 12f); ln(9f, 16f, 15f, 16f) }
         }
     }
 }
 
-fun hslColor(h: Float, s: Float, l: Float): Color {
-    val c = (1f - Math.abs(2f * l - 1f)) * s
-    val hp = (h % 360f) / 60f
-    val x = c * (1f - Math.abs(hp % 2f - 1f))
-    var r = 0f
-    var g = 0f
-    var b = 0f
-    when {
-        hp < 1f -> { r = c; g = x }
-        hp < 2f -> { r = x; g = c }
-        hp < 3f -> { g = c; b = x }
-        hp < 4f -> { g = x; b = c }
-        hp < 5f -> { r = x; b = c }
-        else -> { r = c; b = x }
-    }
-    val m = l - c / 2f
-    return Color(r + m, g + m, b + m, 1f)
-}
+@Composable fun Gap(h: Int) = Spacer(Modifier.height(h.dp))
+@Composable fun Hr() = Box(Modifier.fillMaxWidth().height(1.dp).background(C.line))

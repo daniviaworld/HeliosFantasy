@@ -16,5 +16,8 @@ class HeliosApp : Application() {
             .setGcmSenderId("772881340683")
             .build()
         if (FirebaseApp.getApps(this).isEmpty()) FirebaseApp.initializeApp(this, opts)
+        Prefs.init(this)
+        Th.mode = Prefs.get("helios.theme") ?: "dark"
+        Cloud.startAuth()
     }
 }
