@@ -5,11 +5,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 
-@Composable fun ViewCopa() { Text("Copa") }
 @Composable fun NewsHost() {}
 @Composable fun AnnHost() {}
 @Composable fun CplFloat(modifier: Modifier) {}
 fun annShow(r: Int, auto: Boolean, soon: Boolean, k: String) {}
 fun annNext(k: String): Int = 0
 fun annSoon(k: String): Int = 0
-@Composable fun CopaAdmin() {}
+@Composable fun AnnBar(k: String) {}
