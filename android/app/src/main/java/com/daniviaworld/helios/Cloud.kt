@@ -142,11 +142,15 @@ object Cloud {
     fun loadCatalog() {
         if (REAL || catBusy) return
         catBusy = true; CATERR = ""; render()
+        val tries = ++catTry
+        // si Firebase no contesta en 25 s, se avisa en vez de dejar la pantalla colgada
+        h.postDelayed({ if (tries == catTry && catBusy && !REAL) { catBusy = false; CATERR = "timeout"; render() } }, 25000)
         db.collection("catalog").document("main").get().addOnSuccessListener { d ->
+            if (tries != catTry) return@addOnSuccessListener
             catBusy = false
             val x = if (d.exists()) d.data else null
             if (x == null || listOf0(x["players"]).size < 100 || x["teams"] == null) { CATERR = "empty"; render(); return@addOnSuccessListener }
-            applyCatalog(x)
+            try { applyCatalog(x) } catch (e: Exception) { CrashLog.save(e); CATERR = "Error interno: " + e; render(); return@addOnSuccessListener }
             refreshPts {
                 if (ptsT == null) {
                     val r = object : Runnable { override fun run() { if (liveWindow() || now() - lastPts >= 600000) refreshPts { softRender() }; h.postDelayed(this, 60000) } }
@@ -155,15 +159,16 @@ object Cloud {
                 if (S.user != null) startLeagues()
                 render()
             }
-        }.addOnFailureListener { e -> catBusy = false; CATERR = fbErr(e); render() }
+        }.addOnFailureListener { e -> if (tries != catTry) return@addOnFailureListener; catBusy = false; CATERR = fbErr(e) + " [" + (e.message ?: e.javaClass.simpleName) + "]"; render() }
     }
+    private var catTry = 0
     /** Al volver a la app: refresca puntos como haría el temporizador de la web. */
     fun onResume() { if (REAL && now() - lastPts >= 60000) refreshPts { softRender() }; beat() }
 
     fun refreshPts(done: () -> Unit = {}) {
         if (!REAL) { done(); return }
         lastPts = now()
-        scope.launch {
+        scope.launch(CrashLog.handler) {
             suspend fun g(c: String, d: String): DocumentSnapshot? = try { db.collection(c).document(d).get().await() } catch (e: Exception) { null }
             val r0 = g("catalog", "fixtures"); val r1 = g("points", "season"); val r2 = g("points", "live"); val r3 = g("points", "ideal"); val r4 = g("points", "avail")
             if (r4 != null && r4.exists()) AVAIL = r4.data
@@ -176,8 +181,8 @@ object Cloud {
                 val x = lm[m.id] as? Map<*, *> ?: continue
                 if (m.st != "post" && (m.st == "in" || m.t <= now())) { m.hs = norm(x["hs"]); m.aS = norm(x["as"]); m.st = "in" }
             }
-            applyPoints()
-            done()
+            try { applyPoints() } catch (e: Exception) { CrashLog.save(e); toast("Error al calcular los puntos: " + e) }
+            try { done() } catch (e: Exception) { CrashLog.save(e); toast("Error: " + e); render() }
         }
     }
 
@@ -253,7 +258,7 @@ object Cloud {
     private fun snap() = Snap(S.squad, S.coach, S.cap, S.lineup, S.role, S.cash, S.formation, S.saved, S.bids, S.listings, S.myTot, S.rp, S.adv, S.r0, S.pm, S.shAt, S.bp, S.ip, S.ln, S.lo, S.dr, S.rules)
     private fun load(o: Snap) { S.squad = o.squad; S.coach = o.coach; S.cap = o.cap; S.lineup = o.lineup; S.role = o.role; S.cash = o.cash; S.formation = o.formation; S.saved = o.saved; S.bids = o.bids; S.listings = o.listings; S.myTot = o.myTot; S.rp = o.rp; S.adv = o.adv; S.r0 = o.r0; S.pm = o.pm; S.shAt = o.shAt; S.bp = o.bp; S.ip = o.ip; S.ln = o.ln; S.lo = o.lo; S.dr = o.dr; S.rules = o.rules }
     fun genMember(budget: Double, draft: Boolean): Map<String, Any?> { val bak = snap(); seedTeam(budget, draft); val p = payload(); load(bak); return p }
-    private fun leagueInit(rules: MutableMap<String, Any?>) { seedTeam(numD(rules["budget"]), false); S.rules = rules }
+    fun leagueInit(rules: MutableMap<String, Any?>) { seedTeam(numD(rules["budget"]), false); S.rules = rules }
 
     // ---------- entrar en una liga ----------
     fun cloudEnter(id: String) {

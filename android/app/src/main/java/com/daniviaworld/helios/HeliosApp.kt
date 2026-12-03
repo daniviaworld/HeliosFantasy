@@ -15,6 +15,7 @@ class HeliosApp : Application() {
             .setStorageBucket("helios-fantasy.firebasestorage.app")
             .setGcmSenderId("772881340683")
             .build()
+        CrashLog.install(this)
         if (FirebaseApp.getApps(this).isEmpty()) FirebaseApp.initializeApp(this, opts)
         Prefs.init(this)
         Th.mode = Prefs.get("helios.theme") ?: "dark"; Th.skin = Prefs.get("helios.skin")?.takeIf { SKINS.containsKey(it) } ?: "helios"

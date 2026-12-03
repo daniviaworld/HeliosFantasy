@@ -136,6 +136,14 @@ fun App() {
             AnnHost()
             SignHost()
             UpdaterDialog()
+            var crash by remember { mutableStateOf(CrashLog.take()) }
+            crash?.let { c ->
+                AlertDialog(onDismissRequest = { crash = null }, containerColor = C.surface,
+                    title = { Text("La app se cerró por un error", color = C.fg, fontWeight = FontWeight.Bold) },
+                    text = { Column(Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState())) { Text("Copia este texto y envíaselo al administrador para que lo arregle:", color = C.muted, fontSize = 14.sp); Text(c, color = C.fg, fontSize = 11.sp, modifier = Modifier.padding(top = 8.dp)) } },
+                    confirmButton = { TextButton(onClick = { Ui.share(c); crash = null }) { Text("Compartir", color = C.hot, fontWeight = FontWeight.Bold) } },
+                    dismissButton = { TextButton(onClick = { Ui.copy(c); crash = null }) { Text("Copiar", color = C.muted) } })
+            }
             Ui.confirmMsg?.let { m ->
                 AlertDialog(onDismissRequest = { Ui.confirmMsg = null }, text = { Text(m, color = C.fg) }, containerColor = C.surface,
                     confirmButton = { TextButton(onClick = { Ui.confirmMsg = null; Ui.confirmYes?.invoke() }) { Text("Aceptar", color = C.hot, fontWeight = FontWeight.Bold) } },
@@ -312,7 +320,8 @@ private fun MainView(clock: Long) {
 @Composable
 private fun ViewCat() {
     if (Cloud.CATERR.isEmpty()) { Gap(24); Text("Cargando jugadores de LaLiga…", color = C.muted); return }
-    val msg = if (Cloud.CATERR == "empty") "Todavía no hay jugadores cargados en Firebase. Hay que ejecutar «Sincronizar jugadores» en GitHub (Actions) una vez."
+    val msg = if (Cloud.CATERR == "timeout") "Firebase no contesta. Comprueba tu conexión a internet y vuelve a intentarlo."
+    else if (Cloud.CATERR == "empty") "Todavía no hay jugadores cargados en Firebase. Hay que ejecutar «Sincronizar jugadores» en GitHub (Actions) una vez."
     else "No se pudieron cargar los jugadores. " + Cloud.CATERR + " Si acabas de crearlos, comprueba que las reglas de Firestore incluyen el bloque «catalog»."
     Gap(20)
     Panel(pad = true) {

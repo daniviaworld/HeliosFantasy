@@ -39,6 +39,7 @@ android {
     kotlinOptions { jvmTarget = "17"; freeCompilerArgs += listOf("-opt-in=androidx.compose.foundation.layout.ExperimentalLayoutApi") }
     buildFeatures { compose = true; buildConfig = true }
     composeOptions { kotlinCompilerExtensionVersion = "1.5.14" }
+    testOptions { unitTests.isIncludeAndroidResources = true; unitTests.isReturnDefaultValues = true }
 }
 
 dependencies {
@@ -56,4 +57,8 @@ dependencies {
     implementation("com.google.firebase:firebase-functions-ktx")
     implementation("androidx.compose.material:material-icons-core")
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.0.4")
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("org.robolectric:robolectric:4.12.2")
+    testImplementation("androidx.compose.ui:ui-test-junit4")
+    debugImplementation("androidx.compose.ui:ui-test-manifest")
 }

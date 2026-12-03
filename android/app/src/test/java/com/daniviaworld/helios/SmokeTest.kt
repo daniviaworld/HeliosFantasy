@@ -1,0 +1,93 @@
+package com.daniviaworld.helios
+
+import android.app.Application
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.test.core.app.ApplicationProvider
+import com.google.firebase.FirebaseApp
+import com.google.firebase.FirebaseOptions
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowLooper
+import java.time.Instant
+
+/** Arranca la app con una liga sintética del tamaño de la real y recorre todas las pantallas. */
+@RunWith(RobolectricTestRunner::class)
+@Config(application = Application::class, sdk = [33])
+class SmokeTest {
+    @get:Rule val rule = createComposeRule()
+
+    private fun t(label: String, f: () -> Unit) { val a = System.nanoTime(); f(); println("TIEMPO " + label + ": " + (System.nanoTime() - a) / 1_000_000 + " ms") }
+
+    private val teams = (0 until 20).map { "T" + ('A' + it) }
+    private fun catalog(): Map<String, Any?> {
+        val pos = listOf("POR", "DEF", "DEF", "DEF", "DEF", "DEF", "DEF", "DEF", "DEF", "MED", "MED", "MED", "MED", "MED", "MED", "MED", "MED", "DEL", "DEL", "DEL", "DEL", "DEL", "POR", "POR", "MED", "DEF", "DEL", "MED", "DEF")
+        val players = ArrayList<Map<String, Any?>>(); var a = 1000L
+        for (tc in teams) {
+            for ((i, p) in pos.withIndex()) players.add(mapOf("a" to a++, "n" to "Jugador $a", "t" to tc, "p" to p, "v" to (1.0 + (a % 40)) / 1.0, "num" to (i + 1).toLong()))
+            players.add(mapOf("a" to -(a++), "n" to "Míster $tc", "t" to tc, "p" to "ENT", "v" to 3.0, "num" to 0L))
+        }
+        return mapOf("season" to "2026", "teams" to teams.mapIndexed { i, c -> mapOf("c" to c, "n" to "Equipo $c", "i" to (500L + i)) }, "players" to players, "updatedAt" to com.google.firebase.Timestamp.now())
+    }
+    private val DONE = 14
+    private fun fixtures(): Map<String, Any?> {
+        val ms = ArrayList<Map<String, Any?>>(); val base = Instant.now().toEpochMilli() - DONE * 7L * 86400000 - 86400000
+        for (r in 1..38) for (k in 0 until 10) {
+            val h = teams[(k + r) % 20]; val aw = teams[(19 - k + r) % 20]
+            val d = Instant.ofEpochMilli(base + (r - 1) * 7L * 86400000 + k * 3600000L).toString()
+            val st = if (r <= DONE) "post" else if (r == DONE + 1 && k < 4) "in" else "pre"
+            ms.add(mapOf("id" to "m$r-$k", "h" to h, "a" to aw, "hn" to "Equipo $h", "an" to "Equipo $aw", "d" to d, "st" to st, "hs" to (if (st != "pre") (k % 3).toLong() else null), "as" to (if (st != "pre") (k % 2).toLong() else null), "r" to r.toLong()))
+        }
+        return mapOf("season" to "2026", "round" to (DONE + 1).toLong(), "matches" to ms)
+    }
+    private fun points(cat: Map<String, Any?>): Map<String, Any?> {
+        val pl = HashMap<String, Any?>(); val coach = HashMap<String, Any?>()
+        for (p0 in listOf0(cat["players"])) { val p = mapOf0(p0); val j = (1..DONE).associate { it.toString() to ((numL(p["a"])!! + it) % 13 - 2) }
+            if (p["p"] == "ENT") coach[p["t"] as String] = mapOf("j" to j) else pl[numL(p["a"]).toString()] = mapOf("j" to j) }
+        return mapOf("pl" to pl, "coach" to coach, "updatedAt" to com.google.firebase.Timestamp.now())
+    }
+
+    @Before fun setUp() {
+        val ctx = ApplicationProvider.getApplicationContext<Application>()
+        if (FirebaseApp.getApps(ctx).isEmpty()) FirebaseApp.initializeApp(ctx, FirebaseOptions.Builder().setApiKey("x").setApplicationId("1:1:android:1").setProjectId("test-helios").build())
+        Prefs.init(ctx); Ui.ctx = ctx
+    }
+
+    @Test fun arrancaYRecorrePantallas() {
+        val cat = catalog()
+        t("applyCatalog") { applyCatalog(cat) }
+        t("parseFix") { FIX = parseFix(fixtures()) }
+        PTS = points(cat)
+        LIVE = mapOf("m" to (0 until 4).associate { "m${DONE + 1}-$it" to mapOf("r" to (DONE + 1).toLong(), "hs" to 1L, "as" to 0L, "pl" to mapOf("1005" to 4L), "coach" to emptyMap<String, Any?>()) })
+        t("applyPoints") { applyPoints() }
+        println("LAST=$LAST CUR=$CUR P=${P.size}")
+        S.authReady = true; S.user = User("me", "Yo", "yo@test.es")
+        val rules = mergeRules(mapOf("budget" to 100L,
+            "copa" to mapOf("on" to true, "uids" to (listOf("me") + (1..7).map { "u$it" }), "rounds" to listOf(10L, 12L, 14L, 16L), "seed" to 12345L),
+            "cl" to mapOf("on" to true, "fmt" to "groups", "uids" to (listOf("me") + (1..7).map { "u$it" }), "rounds" to listOf(9L, 11L, 13L, 15L, 17L, 19L), "seed" to 999L)))
+        S.leagues = listOf(LeagueRef("L1", "Liga de prueba", true, "HELIOS-TEST", 8)); S.lg = S.leagues[0]
+        rule.setContent { App() }
+        rule.waitForIdle()
+        t("leagueInit") { Cloud.leagueInit(rules) }
+        val rv = ArrayList<Rv>()
+        t("rivales") { for (i in 1..7) { val p = HashMap(Cloud.genMember(100.0, false)); p["name"] = "Rival $i"; p["rp"] = (1..DONE).associate { it.toString() to (40L + i * 3 + it) }; p["tot"] = 600L + i; rv.add(Cloud.rvOf("u$i", p)) } }
+        S.rv = rv; S.rsLoaded = true; S.mLoaded = true; S.r0 = 1
+        t("settleRounds") { settleRounds() }
+        Cloud.loadingLeague = false
+        for (tab in listOf("liga", "team", "market", "home", "set", "perfil", "copa", "cl", "leagues", "liga")) {
+            t("pantalla $tab") { S.tab = tab; render(); rule.waitForIdle(); ShadowLooper.idleMainLooper() }
+        }
+        t("gaceta") { Ui.newsR = LAST; render(); rule.waitForIdle() }
+        Ui.newsR = null
+        t("anuncio") { annShow(annList("copa").first().r, false, false, "copa"); rule.waitForIdle() }
+        Ui.annOpen = null
+        t("anuncio cl") { annShow(annList("cl").first().r, false, false, "cl"); rule.waitForIdle() }
+        Ui.annOpen = null
+        t("ficha jugador") { sheetPlayer(S.squad[0]); rule.waitForIdle() }
+        Ui.close(); rule.waitForIdle()
+        println("OK: todas las pantallas se pintaron")
+    }
+}
