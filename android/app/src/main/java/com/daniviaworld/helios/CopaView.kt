@@ -55,7 +55,7 @@ fun ViewCopa() {
 }
 
 @Composable
-private fun ClHero(sub: String) {
+private fun ClHero(sub: String) { UiState.ver;
     Column(Modifier.padding(top = 4.dp).fillMaxWidth().clip(RoundedCornerShape(20.dp))
         .background(Brush.radialGradient(listOf(Color(0xFF2B55D6), Color(0xFF0D2287), Color(0xFF040C40)), radius = 900f))
         .border(1.dp, Color(0x6696B9FF), RoundedCornerShape(20.dp)).padding(start = 14.dp, end = 14.dp, top = 26.dp, bottom = 20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -67,7 +67,7 @@ private fun ClHero(sub: String) {
 }
 
 @Composable
-private fun MeBox(sk: CopaSkin, title: String, sub: String = "") {
+private fun MeBox(sk: CopaSkin, title: String, sub: String = "") { UiState.ver;
     val r = RoundedCornerShape(14.dp)
     Column(Modifier.padding(top = 12.dp).fillMaxWidth().clip(r).background(if (sk.cl) Color.White.copy(alpha = 0.07f) else C.surface).border(1.dp, if (sk.cl) Color(0x5996B9FF) else C.line, r).padding(horizontal = 14.dp, vertical = 12.dp)) {
         Text(title, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = sk.fg)
@@ -76,7 +76,7 @@ private fun MeBox(sk: CopaSkin, title: String, sub: String = "") {
 }
 
 @Composable
-private fun CopaBody(c: Map<String, Any?>?, br: Bracket?, sk: CopaSkin) {
+private fun CopaBody(c: Map<String, Any?>?, br: Bracket?, sk: CopaSkin) { UiState.ver;
     val cl = sk.cl; val nm = if (cl) "la Champions" else "la Copa"
     if (c == null) { MeBox(sk, "Esta liga no juega " + nm + ".", if (S.lg.admin) "Puedes activarla en Ajustes de la liga." else "Si quieres jugarla, pídeselo al administrador."); CopaHow(c, sk, br); return }
     if (br == null) { MeBox(sk, (if (cl) "La Champions" else "La Copa") + " está activada, pero aún no se ha sorteado.", if (S.lg.admin) "Elige las jornadas y haz el sorteo en Ajustes de la liga." else "El administrador la sorteará pronto y verás aquí el cuadro."); CopaHow(c, sk, br); return }
@@ -119,24 +119,24 @@ private fun CopaBody(c: Map<String, Any?>?, br: Bracket?, sk: CopaSkin) {
 }
 
 @Composable
-private fun PhTitle(sk: CopaSkin, t: String, small: String = "") {
+private fun PhTitle(sk: CopaSkin, t: String, small: String = "") { UiState.ver;
     if (sk.cl) Row(Modifier.padding(start = 4.dp, end = 4.dp, top = 22.dp, bottom = 8.dp), verticalAlignment = Alignment.Bottom) {
         Text(t.uppercase(), fontFamily = Display, fontWeight = FontWeight.ExtraBold, fontSize = 14.sp, letterSpacing = 2.8.sp, color = ClHd)
         if (small.isNotEmpty()) Text("  $small", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFF8FB0F5))
     } else H3(t, 18)
 }
 @Composable
-private fun CPanel(sk: CopaSkin, content: @Composable ColumnScope.() -> Unit) {
+private fun CPanel(sk: CopaSkin, content: @Composable ColumnScope.() -> Unit) { UiState.ver;
     if (!sk.cl) { Panel(content = content); return }
     val r = RoundedCornerShape(20.dp)
     Column(Modifier.fillMaxWidth().clip(r).background(ClPanel).border(1.dp, ClLine, r).padding(horizontal = 4.dp, vertical = 2.dp), content = content)
 }
 
 @Composable
-private fun TieRow(t: Tie, sk: CopaSkin, first: Boolean) {
+private fun TieRow(t: Tie, sk: CopaSkin, first: Boolean) { UiState.ver;
     val me = S.user?.uid
     @Composable
-    fun Nm(u: String?, win: Boolean, end: Boolean, modifier: Modifier) {
+    fun Nm(u: String?, win: Boolean, end: Boolean, modifier: Modifier) { UiState.ver;
         val txt = if (u == TBD) "Por decidir" else if (u == null) "Pasa directo" else copaName(u)
         val dim = u == TBD || u == null
         Text(txt, modifier = modifier, textAlign = if (end) TextAlign.End else TextAlign.Start, maxLines = 1, overflow = TextOverflow.Ellipsis,
@@ -163,7 +163,7 @@ private fun TieRow(t: Tie, sk: CopaSkin, first: Boolean) {
 }
 
 @Composable
-private fun CopaGroups(br: Bracket, sk: CopaSkin) {
+private fun CopaGroups(br: Bracket, sk: CopaSkin) { UiState.ver;
     val G = br.groups ?: return; val me = S.user?.uid
     val n = G.groups.sumOf { it.uids.size }
     for (g in G.groups) {
@@ -171,7 +171,7 @@ private fun CopaGroups(br: Bracket, sk: CopaSkin) {
         CPanel(sk) {
             Column(Modifier.padding(horizontal = 2.dp, vertical = 4.dp)) {
                 @Composable
-                fun R(a: String, b: String, c: String, d: String, e: String, hd: Boolean, mine: Boolean = false, q: Boolean = false) {
+                fun R(a: String, b: String, c: String, d: String, e: String, hd: Boolean, mine: Boolean = false, q: Boolean = false) { UiState.ver;
                     val col = if (hd) sk.muted else sk.fg
                     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).let { if (q) it.background(Brush.horizontalGradient(listOf(Color(0x2919E38A), Color.Transparent))) else it }.padding(horizontal = 8.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text(a, color = col, fontSize = if (hd) 12.sp else 14.sp, fontWeight = if (hd) FontWeight.Bold else FontWeight.Normal, modifier = Modifier.width(22.dp))
@@ -208,14 +208,14 @@ private fun CopaGroups(br: Bracket, sk: CopaSkin) {
 }
 
 @Composable
-private fun ClBracket(br: Bracket) {
+private fun ClBracket(br: Bracket) { UiState.ver;
     val R = br.rounds; val k = R.size; if (k == 0) return
     val me = S.user?.uid
     fun short(x: CRound) = x.stage.replace(" de final", "").replace("Ronda de ", "R")
     @Composable
-    fun Tile(t: Tie) {
+    fun Tile(t: Tie) { UiState.ver;
         @Composable
-        fun Rw(u: String?, sc: Int?, win: Boolean) {
+        fun Rw(u: String?, sc: Int?, win: Boolean) { UiState.ver;
             val txt = if (u == TBD) "Por decidir" else if (u == null) "—" else copaName(u)
             Row(Modifier.fillMaxWidth().let { if (win) it.background(Brush.horizontalGradient(listOf(Color(0xFF2A52D0), Color(0xFF4A78F0)))) else it }.padding(horizontal = 7.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(txt, color = if (win) Color.White else Color(0xFFC9DBFF), fontSize = 11.5.sp, fontWeight = if (win) FontWeight.ExtraBold else FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
@@ -230,7 +230,7 @@ private fun ClBracket(br: Bracket) {
         }
     }
     @Composable
-    fun Col(i: Int, left: Boolean) {
+    fun Col(i: Int, left: Boolean) { UiState.ver;
         val T = R[i].ties; val h = (T.size + 1) / 2; val L = if (left) T.take(h) else T.drop(h)
         Column(Modifier.width(100.dp).fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(short(R[i]).uppercase(), color = Color(0xFF8FB0F5), fontSize = 10.5.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.4.sp, modifier = Modifier.padding(bottom = 8.dp))
@@ -256,7 +256,7 @@ private fun ClBracket(br: Bracket) {
 }
 
 @Composable
-private fun CopaHow(c: Map<String, Any?>?, sk: CopaSkin, br: Bracket?) {
+private fun CopaHow(c: Map<String, Any?>?, sk: CopaSkin, br: Bracket?) { UiState.ver;
     val cl = sk.cl
     var open by remember { mutableStateOf(!cl && (c == null || !copaDrawn(c) || br == null || br.rounds.none { it.state == "done" })) }
     val items = if (cl) listOfNotNull(
@@ -293,7 +293,7 @@ private fun CopaHow(c: Map<String, Any?>?, sk: CopaSkin, br: Bracket?) {
 
 // ---------- administración en Ajustes ----------
 @Composable
-fun CopaAdmin() {
+fun CopaAdmin() { UiState.ver;
     if (!S.lg.admin || !REAL) return
     withCmp("copa") { CopaAdminOne("copa") }
     withCmp("cl") { CopaAdminOne("cl") }
@@ -302,7 +302,7 @@ fun CopaAdmin() {
 private fun cfgMut(k: String): MutableMap<String, Any?>? { val c = S.rules[k] as? Map<String, Any?> ?: return null; val m = LinkedHashMap(c); S.rules[k] = m; return m }
 
 @Composable
-private fun CopaAdminOne(k: String) {
+private fun CopaAdminOne(k: String) { UiState.ver;
     val cl = k == "cl"; val Cn = if (cl) "Champions" else "Copa"; val la = if (cl) "la Champions" else "la Copa"
     val c = S.rules[k] as? Map<String, Any?>; val on = c != null && truthy(c["on"]); val n = S.rv.size + 1
     val legs = copaLegs(c); val need = withCmp(k) { copaTotal(n, c) }; val drawn = copaDrawn(c)

@@ -79,7 +79,7 @@ val tierCol = mapOf("b" to Color(0xFFC98A5B), "s" to Color(0xFFC7D0E6), "g" to C
 
 /** h3 de sección con la barrita de color. */
 @Composable
-fun SecTitle(t: String, right: (@Composable () -> Unit)? = null) {
+fun SecTitle(t: String, right: (@Composable () -> Unit)? = null) { UiState.ver;
     Row(Modifier.fillMaxWidth().padding(top = 22.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(4.dp, 17.dp).clip(RoundedCornerShape(2.dp)).background(SunBrush))
         Spacer(Modifier.width(9.dp))
@@ -88,13 +88,13 @@ fun SecTitle(t: String, right: (@Composable () -> Unit)? = null) {
     }
 }
 @Composable
-fun Section(t: String, right: (@Composable () -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
+fun Section(t: String, right: (@Composable () -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) { UiState.ver;
     Column(Modifier.fillMaxWidth()) { SecTitle(t, right); content() }
 }
 
 // ---------- superficies ----------
 @Composable
-fun Panel(modifier: Modifier = Modifier, pad: Boolean = false, radius: Dp = 20.dp, onClick: (() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
+fun Panel(modifier: Modifier = Modifier, pad: Boolean = false, radius: Dp = 20.dp, onClick: (() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) { UiState.ver;
     val sh = RoundedCornerShape(radius)
     var m = modifier.fillMaxWidth().clip(sh).background(C.surface)
     if (C.dark) m = m.background(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.045f), Color.Transparent)))
@@ -104,7 +104,7 @@ fun Panel(modifier: Modifier = Modifier, pad: Boolean = false, radius: Dp = 20.d
 }
 
 @Composable
-fun Tag(t: String, kind: String = "") {
+fun Tag(t: String, kind: String = "") { UiState.ver;
     val (bg, fg) = when (kind) {
         "ok" -> Pair(C.good.copy(alpha = 0.18f), C.good)
         "warn" -> Pair(C.accent.copy(alpha = 0.2f), C.accentText)
@@ -117,14 +117,14 @@ fun Tag(t: String, kind: String = "") {
 }
 
 @Composable
-fun PosChip(p: String, size: TextUnit = 10.sp) {
+fun PosChip(p: String, size: TextUnit = 10.sp) { UiState.ver;
     Text(lab(p), color = if (p == "POR") Color(0xFF2A1B00) else Color.White, fontSize = size, fontWeight = FontWeight.ExtraBold, letterSpacing = 0.5.sp,
         modifier = Modifier.clip(RoundedCornerShape(6.dp)).background(posColor(p)).padding(horizontal = 6.dp, vertical = 3.dp), maxLines = 1)
 }
 
 /** Botón de la web: "" normal, "primary", "gold", "ghost"; sm = pequeño; full = ancho completo con margen arriba. */
 @Composable
-fun Btn(t: String, kind: String = "", sm: Boolean = false, full: Boolean = false, enabled: Boolean = true, modifier: Modifier = Modifier, onClick: () -> Unit) {
+fun Btn(t: String, kind: String = "", sm: Boolean = false, full: Boolean = false, enabled: Boolean = true, modifier: Modifier = Modifier, onClick: () -> Unit) { UiState.ver;
     val r = RoundedCornerShape(if (sm) 12.dp else 14.dp)
     var m = modifier
     if (full) m = m.padding(top = 12.dp).fillMaxWidth()
@@ -141,13 +141,13 @@ fun Btn(t: String, kind: String = "", sm: Boolean = false, full: Boolean = false
     Box(m, contentAlignment = Alignment.Center) { Text(t, color = col, fontWeight = FontWeight.Bold, fontSize = if (sm) 14.sp else 15.sp, textAlign = TextAlign.Center) }
 }
 @Composable
-fun LinkBtn(t: String, color: Color = C.muted, onClick: () -> Unit) {
+fun LinkBtn(t: String, color: Color = C.muted, onClick: () -> Unit) { UiState.ver;
     Box(Modifier.fillMaxWidth().heightIn(min = 40.dp).clickable { onClick() }, contentAlignment = Alignment.Center) { Text(t, color = color, fontSize = 14.sp, fontWeight = FontWeight.SemiBold) }
 }
 
 /** Segmento de pestañas (.seg). */
 @Composable
-fun Seg(items: List<Pair<String, String>>, sel: String, badge: Map<String, Int> = emptyMap(), onSel: (String) -> Unit) {
+fun Seg(items: List<Pair<String, String>>, sel: String, badge: Map<String, Int> = emptyMap(), onSel: (String) -> Unit) { UiState.ver;
     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(top = 3.dp, bottom = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         for ((k, l) in items) {
             val on = k == sel; val r = RoundedCornerShape(20.dp)
@@ -163,7 +163,7 @@ fun Seg(items: List<Pair<String, String>>, sel: String, badge: Map<String, Int> 
 }
 /** Pestañas grandes subrayadas (.utabs). */
 @Composable
-fun UTabs(items: List<Pair<String, String>>, sel: String, onSel: (String) -> Unit) {
+fun UTabs(items: List<Pair<String, String>>, sel: String, onSel: (String) -> Unit) { UiState.ver;
     Row(Modifier.fillMaxWidth().padding(top = 10.dp)) {
         for ((k, l) in items) {
             val on = k == sel
@@ -177,7 +177,7 @@ fun UTabs(items: List<Pair<String, String>>, sel: String, onSel: (String) -> Uni
 }
 
 @Composable
-fun Inp(v: String, onV: (String) -> Unit, modifier: Modifier = Modifier, ph: String = "", kb: KeyboardType = KeyboardType.Text, pass: Boolean = false, max: Int = 200, big: Boolean = false) {
+fun Inp(v: String, onV: (String) -> Unit, modifier: Modifier = Modifier, ph: String = "", kb: KeyboardType = KeyboardType.Text, pass: Boolean = false, max: Int = 200, big: Boolean = false) { UiState.ver;
     val r = RoundedCornerShape(14.dp)
     BasicTextField(v, { if (it.length <= max) onV(it) }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = kb),
         visualTransformation = if (pass) PasswordVisualTransformation() else VisualTransformation.None,
@@ -187,11 +187,11 @@ fun Inp(v: String, onV: (String) -> Unit, modifier: Modifier = Modifier, ph: Str
         decorationBox = { inner -> Box { if (v.isEmpty() && ph.isNotEmpty()) Text(ph, color = C.muted, fontSize = 17.sp); inner() } })
 }
 @Composable fun FieldLabel(t: String) = Text(t, color = C.muted, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 14.dp))
-@Composable fun ErrTxt(t: String) { if (t.isNotEmpty()) Text(t, color = C.bad, fontSize = 14.sp, modifier = Modifier.padding(top = 10.dp)) }
+@Composable fun ErrTxt(t: String) { UiState.ver; if (t.isNotEmpty()) Text(t, color = C.bad, fontSize = 14.sp, modifier = Modifier.padding(top = 10.dp)) }
 
 /** Interruptor (.sw). */
 @Composable
-fun Sw(on: Boolean, onChange: (Boolean) -> Unit) {
+fun Sw(on: Boolean, onChange: (Boolean) -> Unit) { UiState.ver;
     val r = RoundedCornerShape(16.dp)
     Box(Modifier.size(52.dp, 30.dp).clip(r).background(if (on) Brush.horizontalGradient(listOf(Color(0xFFFF9A1F), Color(0xFFFFD23F))) else SolidColor(C.surface2)).clickable { onChange(!on) }, contentAlignment = if (on) Alignment.CenterEnd else Alignment.CenterStart) {
         Box(Modifier.padding(3.dp).size(24.dp).clip(CircleShape).background(Color.White))
@@ -200,7 +200,7 @@ fun Sw(on: Boolean, onChange: (Boolean) -> Unit) {
 
 /** Fila genérica (.prow): icono a la izquierda, nombre/sub y parte derecha. */
 @Composable
-fun Prow(onClick: (() -> Unit)?, left: (@Composable () -> Unit)?, name: @Composable () -> Unit, sub: (@Composable () -> Unit)? = null, right: (@Composable () -> Unit)? = null, last: Boolean = false) {
+fun Prow(onClick: (() -> Unit)?, left: (@Composable () -> Unit)?, name: @Composable () -> Unit, sub: (@Composable () -> Unit)? = null, right: (@Composable () -> Unit)? = null, last: Boolean = false) { UiState.ver;
     Column {
         Row(Modifier.fillMaxWidth().heightIn(min = 60.dp).let { if (onClick != null) it.clickable { onClick() } else it }.padding(vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
             if (left != null) { left(); Spacer(Modifier.width(12.dp)) }
@@ -211,13 +211,13 @@ fun Prow(onClick: (() -> Unit)?, left: (@Composable () -> Unit)?, name: @Composa
     }
 }
 @Composable fun PName(t: String, color: Color = C.fg) = Text(t, fontWeight = FontWeight.SemiBold, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 15.sp)
-@Composable fun Kv(k: String, v: String, vColor: Color = C.fg) {
+@Composable fun Kv(k: String, v: String, vColor: Color = C.fg) { UiState.ver;
     Row(Modifier.fillMaxWidth().padding(vertical = 6.dp)) { Text(k, color = C.muted, modifier = Modifier.weight(1f), fontSize = 14.sp); Text(v, color = vColor, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, textAlign = TextAlign.End) }
 }
 
 // ---------- escudos y caras ----------
 @Composable
-fun Crest(code: String, size: Dp = 20.dp) {
+fun Crest(code: String, size: Dp = 20.dp) { UiState.ver;
     val logo = TLOGO[code] ?: 0L
     var ok by remember(code) { mutableStateOf(false) }
     Box(Modifier.size(size, size * 1.08f), contentAlignment = Alignment.Center) {
@@ -240,7 +240,7 @@ fun Crest(code: String, size: Dp = 20.dp) {
 
 /** Cara del jugador (.ph): camiseta del color del club, dorsal y foto real encima. size: "", "lg", "xl", "mk". */
 @Composable
-fun Ph(id: Int?, size: String = "", modifier: Modifier = Modifier) {
+fun Ph(id: Int?, size: String = "", modifier: Modifier = Modifier) { UiState.ver;
     val p = if (id != null && id < P.size) P[id] else null
     val (w, h, rad) = when (size) { "lg" -> Triple(68.dp, 80.dp, 15.dp); "xl" -> Triple(78.dp, 94.dp, 12.dp); "mk" -> Triple(104.dp, 124.dp, 18.dp); else -> Triple(40.dp, 48.dp, 8.dp) }
     val sh = if (size == "lg") RoundedCornerShape(topStart = rad, topEnd = rad) else RoundedCornerShape(rad)
@@ -275,7 +275,7 @@ fun dataUrlBitmap(s: String): androidx.compose.ui.graphics.ImageBitmap? {
 }
 /** Avatar de mánager (.av): foto o inicial sobre su color. */
 @Composable
-fun Mav(n: String, ph: String, size: Dp = 40.dp, ring: Boolean = false) {
+fun Mav(n: String, ph: String, size: Dp = 40.dp, ring: Boolean = false) { UiState.ver;
     val bmp = remember(ph) { dataUrlBitmap(ph) }
     var m = Modifier.size(size).clip(CircleShape).background(hslColor(hue(n).toFloat(), 0.42f, 0.36f))
     if (ring) m = m.border(2.dp, Color.White.copy(alpha = 0.85f), CircleShape)
@@ -287,7 +287,7 @@ fun Mav(n: String, ph: String, size: Dp = 40.dp, ring: Boolean = false) {
 
 /** Gráfico de valor de los últimos 15 días (spark). */
 @Composable
-fun Spark(arr: DoubleArray) {
+fun Spark(arr: DoubleArray) { UiState.ver;
     if (arr.size < 2) return
     val mn = arr.min(); val mx = arr.max(); val rg = if (mx - mn == 0.0) 1.0 else mx - mn
     val ln = C.hot; val ar = C.hot.copy(alpha = 0.18f); val gr = C.line
@@ -307,7 +307,7 @@ fun Spark(arr: DoubleArray) {
 
 /** Icono de la barra inferior (trazo, como en la web). */
 @Composable
-fun NavIcon(kind: Int, color: Color) {
+fun NavIcon(kind: Int, color: Color) { UiState.ver;
     Canvas(Modifier.size(24.dp)) {
         val s = size.width / 24f
         val st = Stroke(width = 1.8f * s, cap = StrokeCap.Round)

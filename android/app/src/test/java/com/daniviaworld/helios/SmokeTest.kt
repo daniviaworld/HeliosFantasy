@@ -2,6 +2,9 @@ package com.daniviaworld.helios
 
 import android.app.Application
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.assertCountEquals
 import androidx.test.core.app.ApplicationProvider
 import com.google.firebase.FirebaseApp
 import com.google.firebase.FirebaseOptions
@@ -57,14 +60,20 @@ class SmokeTest {
     }
 
     @Test fun pantallaCargando() {
-        S.authReady = true; S.user = User("me", "Yo", "yo@test.es")
-        val a = System.nanoTime()
+        // 1) sin sesión: pantalla de acceso
+        S.authReady = true; S.user = null; REAL = false
         rule.setContent { App() }
-        val th = Thread { Thread.sleep(20000); println("BLOQUEO: sigue sin terminar tras 20 s"); for ((t, st) in Thread.getAllStackTraces()) if (t.name.contains("main", true) || t.name.contains("Test worker")) { println("HILO " + t.name); st.take(40).forEach { println("   at " + it) } } }
-        th.isDaemon = true; th.start()
         rule.waitForIdle()
-        for (i in 0 until 5) { rule.mainClock.advanceTimeBy(1000); rule.waitForIdle() }
-        println("CARGANDO OK en " + (System.nanoTime() - a) / 1_000_000 + " ms")
+        rule.onAllNodesWithText("Entrar")[0].assertExists()
+        // 2) llega la sesión: debe pasar a "Cargando jugadores"
+        S.user = User("me", "Yo", "yo@test.es"); render(); rule.waitForIdle()
+        rule.onNodeWithText("Cargando jugadores de LaLiga…").assertExists()
+        // 3) llegan los jugadores y los puntos: la pantalla de carga debe desaparecer
+        val cat = catalog(); applyCatalog(cat); FIX = parseFix(fixtures()); PTS = points(cat); applyPoints()
+        S.leagues = emptyList(); S.tab = "leagues"; render(); rule.waitForIdle()
+        rule.onAllNodesWithText("Cargando jugadores de LaLiga…").assertCountEquals(0)
+        rule.onAllNodesWithText("Mis ligas")[0].assertExists()
+        println("CARGANDO OK: la pantalla cambia al llegar los datos")
     }
 
     @Test fun arrancaYRecorrePantallas() {

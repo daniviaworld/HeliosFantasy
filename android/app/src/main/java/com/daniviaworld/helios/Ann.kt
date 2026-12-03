@@ -146,7 +146,7 @@ fun AnnHost() {
 }
 
 @Composable
-private fun ABtn(t: String, bg: Color, fg: Color, bd: Color, modifier: Modifier, on: () -> Unit) {
+private fun ABtn(t: String, bg: Color, fg: Color, bd: Color, modifier: Modifier, on: () -> Unit) { UiState.ver;
     val r = RoundedCornerShape(6.dp)
     Box(modifier.clip(r).background(bg).border(2.dp, bd, r).clickable { on() }.padding(horizontal = 8.dp, vertical = 12.dp), contentAlignment = Alignment.Center) {
         Text(t, color = fg, fontWeight = FontWeight.Bold, fontSize = 14.sp, fontFamily = Body)
@@ -154,13 +154,13 @@ private fun ABtn(t: String, bg: Color, fg: Color, bd: Color, modifier: Modifier,
 }
 
 @Composable
-private fun DataImg(url: String, modifier: Modifier = Modifier) {
+private fun DataImg(url: String, modifier: Modifier = Modifier) { UiState.ver;
     val bmp = remember(url) { dataUrlBitmap(url) } ?: return
     Image(bmp, null, modifier.fillMaxWidth(), contentScale = ContentScale.FillWidth)
 }
 
 @Composable
-private fun AnnCard(A0: AnnE, soon: Boolean, shot: Boolean) {
+private fun AnnCard(A0: AnnE, soon: Boolean, shot: Boolean) { UiState.ver;
     val cl = A0.cmp == "cl"
     val (art, J) = annDocs(A0.cmp)
     val cu = J[A0.r.toString()] ?: emptyMap()
@@ -206,7 +206,7 @@ private fun AnnCard(A0: AnnE, soon: Boolean, shot: Boolean) {
 }
 
 @Composable
-private fun AnnGroup(cl: Boolean, title: String?, ties: List<Tie>) {
+private fun AnnGroup(cl: Boolean, title: String?, ties: List<Tie>) { UiState.ver;
     val r = RoundedCornerShape(8.dp)
     Column(Modifier.fillMaxWidth().clip(r).background(Color.White.copy(alpha = 0.07f)).border(1.dp, if (cl) Color(0x8C9FBCFF) else Color(0x73FFD34A), r).padding(start = 8.dp, end = 8.dp, top = 8.dp, bottom = if (title != null) 4.dp else 8.dp)) {
         if (title != null) Text(title, color = if (cl) Color(0xFFBCD6FF) else AGold, fontFamily = Heavy, fontWeight = FontWeight.Black, fontSize = 14.sp, letterSpacing = 0.4.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp))
@@ -216,20 +216,20 @@ private fun AnnGroup(cl: Boolean, title: String?, ties: List<Tie>) {
 }
 
 @Composable
-private fun AnnTieBox(content: @Composable ColumnScope.() -> Unit) {
+private fun AnnTieBox(content: @Composable ColumnScope.() -> Unit) { UiState.ver;
     Column(Modifier.padding(bottom = 5.dp).fillMaxWidth().clip(RoundedCornerShape(6.dp)).background(Color(0x99050D27)).padding(6.dp), horizontalAlignment = Alignment.CenterHorizontally, content = content)
 }
 
 @Composable
-private fun AVs(cl: Boolean, t: String) {
+private fun AVs(cl: Boolean, t: String) { UiState.ver;
     Text(t, color = ANavy, fontFamily = Heavy, fontWeight = FontWeight.Black, fontSize = 11.sp, modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(if (cl) Color(0xFFBCD6FF) else AGold).padding(horizontal = 7.dp, vertical = 4.dp))
 }
 
 @Composable
-private fun AnnTie(cl: Boolean, t: Tie) {
+private fun AnnTie(cl: Boolean, t: Tie) { UiState.ver;
     val me = S.user?.uid
     @Composable
-    fun Nm(u: String?, align: TextAlign, m: Modifier) {
+    fun Nm(u: String?, align: TextAlign, m: Modifier) { UiState.ver;
         val txt = if (u == TBD) "Por decidir" else if (u == null) "—" else copaName(u)
         Text(txt, color = if (u != null && u != TBD && u == me) (if (cl) Color(0xFF8FD8FF) else AGold) else Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp, lineHeight = 15.sp, textAlign = align, modifier = m)
     }
@@ -244,7 +244,7 @@ private fun AnnTie(cl: Boolean, t: Tie) {
 
 /** Cabecera por defecto de la Champions (.clad-h): cielo con estrellas y trofeo en el anillo. */
 @Composable
-private fun ClAdHead() {
+private fun ClAdHead() { UiState.ver;
     Box(Modifier.fillMaxWidth().background(Brush.radialGradient(listOf(Color(0xFF2B55D6), Color(0xFF0D2287), Color(0xFF040C40)), center = Offset(500f, 0f), radius = 900f))) {
         Canvas(Modifier.matchParentSize()) {
             for (i in 0 until 26) {
@@ -265,7 +265,7 @@ private fun ClAdHead() {
 
 /** Trofeo dibujado (cpTrophy / clTrophy de la web, viewBox 64). */
 @Composable
-fun Trophy(sizeDp: Int, cols: List<Color>) {
+fun Trophy(sizeDp: Int, cols: List<Color>) { UiState.ver;
     Canvas(Modifier.size(sizeDp.dp)) {
         scale(size.width / 64f, size.height / 64f, pivot = Offset.Zero) {
             val g = Brush.verticalGradient(cols, startY = 6f, endY = 56f)
@@ -370,7 +370,7 @@ private fun ColumnScope.AnnEditor() {
         annSaveDoc(annId(c, r), o, "Anuncio guardado")
     }
     @Composable
-    fun Sec(title: String, sub: String, up: String, onUp: () -> Unit, delT: String, showDel: Boolean, onDel: () -> Unit) {
+    fun Sec(title: String, sub: String, up: String, onUp: () -> Unit, delT: String, showDel: Boolean, onDel: () -> Unit) { UiState.ver;
         Box(Modifier.padding(top = 16.dp).fillMaxWidth().height(1.dp).background(C.line))
         Text(title, fontWeight = FontWeight.Bold, color = C.fg, modifier = Modifier.padding(top = 12.dp))
         if (sub.isNotEmpty()) Small(sub)

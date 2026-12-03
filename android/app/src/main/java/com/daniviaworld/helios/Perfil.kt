@@ -107,7 +107,7 @@ fun ViewPerfil() {
 }
 
 @Composable
-private fun SkinCard(k: String, o: Skin, modifier: Modifier) {
+private fun SkinCard(k: String, o: Skin, modifier: Modifier) { UiState.ver;
     val on = k == Th.skin; val r = RoundedCornerShape(16.dp); val p = o.prev
     Column(modifier.clip(r).background(C.surface).border(if (on) 2.dp else 1.dp, if (on) C.hot else C.line, r).clickable {
         Th.skin = k; Prefs.set("helios.skin", k); render(); toast("Tema: " + o.n)
@@ -125,7 +125,7 @@ private fun SkinCard(k: String, o: Skin, modifier: Modifier) {
 }
 
 @Composable
-fun ColumnScope.PrivacyText() {
+fun ColumnScope.PrivacyText() { UiState.ver;
     SheetTitle("Política de privacidad")
     Small("Actualizada el 27 de octubre de 2026")
     for ((h, t) in listOf(

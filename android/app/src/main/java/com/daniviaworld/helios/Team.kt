@@ -47,7 +47,7 @@ object Dg {
     }
 }
 @Composable
-private fun Modifier.dragSpot(spot: Spot, id: Int?, onTap: () -> Unit, onLong: (() -> Unit)?): Modifier {
+private fun Modifier.dragSpot(spot: Spot, id: Int?, onTap: () -> Unit, onLong: (() -> Unit)?): Modifier { UiState.ver;
     val hf = LocalHapticFeedback.current
     var origin by remember { mutableStateOf(Offset.Zero) }
     val k = Dg.key(spot)
@@ -73,7 +73,7 @@ private fun Modifier.dragSpot(spot: Spot, id: Int?, onTap: () -> Unit, onLong: (
 }
 /** Foto fantasma que sigue al dedo (se pinta en la raíz de la app). */
 @Composable
-fun DragGhost() {
+fun DragGhost() { UiState.ver;
     val id = Dg.srcId ?: return; if (!Dg.moved) return
     val d = LocalDensity.current
     Box(Modifier.offset { IntOffset((Dg.pos.x - with(d) { 34.dp.toPx() }).toInt(), (Dg.pos.y - with(d) { 50.dp.toPx() }).toInt()) }.shadow(12.dp, RoundedCornerShape(15.dp))) {
@@ -83,7 +83,7 @@ fun DragGhost() {
 
 // ---------- vista ----------
 @Composable
-fun ViewTeam() {
+fun ViewTeam() { UiState.ver;
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
         TStat("Plantilla", S.squad.size.toString() + "/26")
         if (liveCounts(S.rp, S.r0)) TStat("Jornada $CUR · en directo", myLive().toString() + " pts", C.hot)
@@ -98,16 +98,16 @@ fun ViewTeam() {
     }
 }
 @Composable
-private fun TStat(l: String, v: String, color: Color = C.fg, alignEnd: Boolean = false) {
+private fun TStat(l: String, v: String, color: Color = C.fg, alignEnd: Boolean = false) { UiState.ver;
     Column(horizontalAlignment = if (alignEnd) Alignment.End else Alignment.Start) { Small(l.uppercase(), size = 10.5.sp, weight = FontWeight.SemiBold); Big(v, 23.sp, color) }
 }
 @Composable
-fun EligWarn() {
+fun EligWarn() { UiState.ver;
     val w = eligWarnData() ?: return
     Panel(Modifier.padding(top = 10.dp), pad = true) { Text(w.first, fontWeight = FontWeight.Bold, color = C.accentText); Small(w.second, modifier = Modifier.padding(top = 6.dp)) }
 }
 @Composable
-fun AdvBanner(soon: Boolean) {
+fun AdvBanner(soon: Boolean) { UiState.ver;
     val b = advBanner(soon) ?: return
     val r = RoundedCornerShape(16.dp)
     Column(Modifier.padding(top = 10.dp).fillMaxWidth().clip(r).background(HeroBrush).border(1.dp, Color(0x73FFD23F), r).padding(14.dp)) {
@@ -117,7 +117,7 @@ fun AdvBanner(soon: Boolean) {
 }
 
 @Composable
-private fun TeamLineup() {
+private fun TeamLineup() { UiState.ver;
     if (lineupLocked()) Panel(Modifier.padding(top = 10.dp), pad = true) {
         Text("La jornada $CUR ya ha empezado.", fontWeight = FontWeight.Bold, color = C.fg)
         Small("Lo que cambies aquí es para la jornada " + (CUR + 1) + ". Tus puntos de la jornada " + CUR + " se cuentan con el once que tenías al empezar: míralo en la pestaña Puntos.", modifier = Modifier.padding(top = 6.dp))
@@ -159,7 +159,7 @@ fun saveLineup() {
     render()
 }
 @Composable
-private fun AvailWarn() {
+private fun AvailWarn() { UiState.ver;
     if (!REAL) return
     val out = ArrayList<Pair<String, String>>()
     for (pos in POS) for (id in S.lineup[pos]!!) { if (id == null) continue; val t = availTxt(id); if (t.isNotEmpty()) out.add(Pair(shortN(P[id].n), t)) }
@@ -172,7 +172,7 @@ private fun AvailWarn() {
     }
 }
 @Composable
-private fun BenchBox() {
+private fun BenchBox() { UiState.ver;
     Panel(Modifier.padding(top = 22.dp), pad = true) {
         Text("Banquillo", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = C.fg, modifier = Modifier.padding(bottom = 10.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceAround) {
@@ -190,7 +190,7 @@ private fun BenchBox() {
     }
 }
 @Composable
-fun FxFold() {
+fun FxFold() { UiState.ver;
     if (!REAL) return
     val r = RoundedCornerShape(16.dp)
     Column(Modifier.padding(top = 14.dp).fillMaxWidth().clip(r).background(C.surface).border(1.dp, C.line, r)) {
@@ -202,7 +202,7 @@ fun FxFold() {
     }
 }
 @Composable
-fun FxList() {
+fun FxList() { UiState.ver;
     val fx = FIX
     if (fx == null || fx.matches.isEmpty()) { Small("El calendario todavía no está disponible.", modifier = Modifier.padding(14.dp)); return }
     val core = coreFx(); val cur = core.filter { it.r == CUR }.sortedBy { it.d }
@@ -214,7 +214,7 @@ fun FxList() {
     if (late.isNotEmpty()) { Small("Partidos aplazados", weight = FontWeight.Bold, modifier = Modifier.padding(start = 14.dp, end = 14.dp, top = 12.dp)); for (m in late) MatchRow(m) }
 }
 @Composable
-fun MatchRow(m: Match) {
+fun MatchRow(m: Match) { UiState.ver;
     val live = m.st == "in"; val done = m.st == "post"
     Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
         Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) { m.h?.let { Crest(it, 24.dp) }; Text(m.h ?: m.hn, color = C.fg, fontWeight = FontWeight.SemiBold, fontSize = 14.sp) }
@@ -226,7 +226,7 @@ fun MatchRow(m: Match) {
 
 // ---------- plantilla ----------
 @Composable
-private fun TeamSquad() {
+private fun TeamSquad() { UiState.ver;
     val listed = S.listings.filter { it.seller == "Tú" }.map { it.id }.toSet()
     val ks = S.lo.keys.filter { pidOf(it.toLongOrNull()) != null }
     if (ks.isNotEmpty()) {
@@ -246,7 +246,7 @@ private fun TeamSquad() {
 
 // ---------- puntos ----------
 @Composable
-private fun TeamPts() {
+private fun TeamPts() { UiState.ver;
     val done = roundsDone().toMutableList(); if (liveOn() && !done.contains(CUR)) done.add(CUR)
     if (done.isEmpty()) { Panel(pad = true) { Text("Todavía no hay jornadas terminadas.", fontWeight = FontWeight.Bold, color = C.fg); Small("Cuando acabe una jornada verás aquí los puntos de cada jugador.", modifier = Modifier.padding(top = 6.dp)) }; return }
     val sel = if (S.ptsR != null && done.contains(S.ptsR!!)) S.ptsR!! else done.last(); val r0 = S.r0 ?: CUR
@@ -282,7 +282,7 @@ private fun TeamPts() {
 
 // ---------- hojas de la alineación ----------
 @Composable
-private fun PgTile(id: Int, tag: String = "", onClick: () -> Unit) {
+private fun PgTile(id: Int, tag: String = "", onClick: () -> Unit) { UiState.ver;
     val p = P[id]; val pt = p.f[4]
     Column(Modifier.width(76.dp).clickable { onClick() }, horizontalAlignment = Alignment.CenterHorizontally) {
         Slot(p.p, id, pt, false)
@@ -293,7 +293,7 @@ private fun PgTile(id: Int, tag: String = "", onClick: () -> Unit) {
 private fun PGrid(content: @Composable () -> Unit) = FlowRow(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) { content() }
 @Composable private fun PgH(t: String) = Text(t, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = C.fg, modifier = Modifier.padding(top = 16.dp))
 @Composable
-fun SHead(id: Int, extra: String = "") {
+fun SHead(id: Int, extra: String = "") { UiState.ver;
     val p = P[id]
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Ph(id, "xl")
@@ -361,7 +361,7 @@ fun sheetMove(pos: String, i: Int) = Ui.open {
     if (pos == "POR") { SheetTitle(p.n); Small("Un portero no puede jugar en el campo."); Btn("Cerrar", full = true) { Ui.close() }; return@open }
     SHead(id, if (pos != p.p) "· juega de " + lab(pos) else "")
     Small("Elige en qué línea juega. La formación del equipo se ajusta sola.", modifier = Modifier.padding(top = 4.dp))
-    @Composable fun row(to: String?, txt: String, why: String?, prim: Boolean) {
+    @Composable fun row(to: String?, txt: String, why: String?, prim: Boolean) { UiState.ver;
         val c = if (why != null) MoveCheck(false, why) else moveCheck(pos, to, id)
         if (c.ok) Btn(txt + " (formación " + c.label + ")", if (prim) "primary" else "", full = true) { doMove(pos, i, to!!) }
         else { Btn(txt, full = true, enabled = false) {}; Small(c.why, modifier = Modifier.padding(start = 2.dp, end = 2.dp, top = 6.dp)) }

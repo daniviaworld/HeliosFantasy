@@ -157,7 +157,7 @@ fun App() {
 }
 
 @Composable
-private fun Header() {
+private fun Header() { UiState.ver;
     Column(Modifier.fillMaxWidth().shadow(14.dp).background(TopBrush).statusBarsPadding()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
             if (S.lg.id != null) {
@@ -193,7 +193,7 @@ private fun Header() {
 }
 
 @Composable
-private fun NavBar(modifier: Modifier) {
+private fun NavBar(modifier: Modifier) { UiState.ver;
     val tabs = listOf(Triple("leagues", "Mis ligas", 0), Triple("liga", "Clasificación", 1), Triple("team", "Equipo", 2), Triple("market", "Mercado", 3), Triple("home", "Actividad", 4))
     val r = RoundedCornerShape(26.dp)
     Box(modifier.fillMaxWidth().navigationBarsPadding().padding(start = 10.dp, end = 10.dp, bottom = 10.dp), contentAlignment = Alignment.Center) {
@@ -214,7 +214,7 @@ private fun NavBar(modifier: Modifier) {
 }
 
 @Composable
-private fun ToastHost(modifier: Modifier, clock: Long) {
+private fun ToastHost(modifier: Modifier, clock: Long) { UiState.ver;
     val t = UiState.toast; val on = t.isNotEmpty() && now() - UiState.toastAt < 2600
     AnimatedVisibility(on, modifier.padding(horizontal = 16.dp), enter = fadeIn(), exit = fadeOut()) {
         val r = RoundedCornerShape(14.dp)
@@ -224,7 +224,7 @@ private fun ToastHost(modifier: Modifier, clock: Long) {
 }
 
 @Composable
-private fun LiveFx(modifier: Modifier, clock: Long) {
+private fun LiveFx(modifier: Modifier, clock: Long) { UiState.ver;
     val items = Ui.liveFx.filter { now() - it.first < 4500 }
     Column(modifier, horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(6.dp)) {
         for ((_, t) in items) {
@@ -235,7 +235,7 @@ private fun LiveFx(modifier: Modifier, clock: Long) {
 }
 
 @Composable
-private fun SheetHost() {
+private fun SheetHost() { UiState.ver;
     val c = Ui.sheet
     AnimatedVisibility(c != null, enter = fadeIn(), exit = fadeOut()) {
         Box(Modifier.fillMaxSize().background(C.scrim).clickable(remember { MutableInteractionSource() }, null) { Ui.close() })
@@ -256,7 +256,7 @@ private fun SheetHost() {
 private var lastSheet: (@Composable ColumnScope.() -> Unit)? = null
 
 @Composable
-private fun SignHost() {
+private fun SignHost() { UiState.ver;
     val id = Ui.signId ?: return
     LaunchedEffect(id) { delay(5000); if (Ui.signId == id) Ui.signNext() }
     val tr = tierOf(id); val col = tierCol[tr] ?: Color(0xFFF5C453)
@@ -275,7 +275,7 @@ private fun SignHost() {
 }
 
 @Composable
-private fun UpdaterDialog() {
+private fun UpdaterDialog() { UiState.ver;
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     if (Updater.newVersion.isNotEmpty() && !Updater.dismissed) {
@@ -290,6 +290,8 @@ private fun UpdaterDialog() {
 // ---------- vistas ----------
 @Composable
 private fun MainView(clock: Long) {
+    // lee el contador de render(): sin esto la vista central no se repinta al llegar los datos
+    @Suppress("UNUSED_VARIABLE") val v = UiState.ver
     val scroll = rememberScrollState()
     LaunchedEffect(S.tab, S.vm) { scroll.scrollTo(0) }
     val msg: String? = when {
@@ -318,7 +320,7 @@ private fun MainView(clock: Long) {
 }
 
 @Composable
-private fun ViewCat() {
+private fun ViewCat() { UiState.ver;
     if (Cloud.CATERR.isEmpty()) { Gap(24); Text("Cargando jugadores de LaLiga…", color = C.muted); return }
     val msg = if (Cloud.CATERR == "timeout") "Firebase no contesta. Comprueba tu conexión a internet y vuelve a intentarlo."
     else if (Cloud.CATERR == "empty") "Todavía no hay jugadores cargados en Firebase. Hay que ejecutar «Sincronizar jugadores» en GitHub (Actions) una vez."
@@ -336,7 +338,7 @@ private fun ViewCat() {
 private object AuthF { var mode by mutableStateOf("login"); var err by mutableStateOf(""); var busy by mutableStateOf(false); var mail by mutableStateOf(""); var name by mutableStateOf(""); var pass by mutableStateOf("") }
 
 @Composable
-private fun ViewAuth() {
+private fun ViewAuth() { UiState.ver;
     val reg = AuthF.mode == "register"
     Box(Modifier.fillMaxWidth().padding(top = 18.dp), contentAlignment = Alignment.Center) { Image(painterResource(R.drawable.logo), "Helios Fantasy DWT", Modifier.size(150.dp)) }
     Text("Tu LaLiga entre amigos", color = C.muted, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 14.dp))
@@ -396,7 +398,7 @@ fun inviteText() = "Únete a mi liga «" + S.lg.name + "» en Helios Fantasy DWT
 
 // ---------- mis ligas ----------
 @Composable
-private fun ViewLeagues() {
+private fun ViewLeagues() { UiState.ver;
     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { Image(painterResource(R.drawable.logo), "Helios Fantasy DWT", Modifier.size(132.dp)) }
     H2("Mis ligas")
     Small("Crea una liga con tus amigos o únete con un código.", modifier = Modifier.padding(top = 2.dp, bottom = 14.dp))
@@ -439,7 +441,7 @@ private fun ViewLeagues() {
         }
     }
 }
-@Composable fun Stat(v: String, l: String, color: Color = C.fg) {
+@Composable fun Stat(v: String, l: String, color: Color = C.fg) { UiState.ver;
     Column { Big(v, 20.sp, color); Small(l, size = 12.sp) }
 }
 
@@ -493,7 +495,7 @@ private fun sheetJoin() = Ui.open {
 
 /** Selector como el <select> de la web. */
 @Composable
-fun Pick(opts: List<Pair<String, String>>, sel: String, onSel: (String) -> Unit) {
+fun Pick(opts: List<Pair<String, String>>, sel: String, onSel: (String) -> Unit) { UiState.ver;
     var open by remember { mutableStateOf(false) }
     val r = RoundedCornerShape(14.dp)
     Box(Modifier.padding(top = 6.dp)) {

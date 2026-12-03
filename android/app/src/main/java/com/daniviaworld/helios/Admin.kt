@@ -25,7 +25,7 @@ import kotlinx.coroutines.tasks.await
 
 // ---------- piezas ----------
 @Composable
-fun SetRow(t: String, d: String, last: Boolean = false, right: @Composable () -> Unit) {
+fun SetRow(t: String, d: String, last: Boolean = false, right: @Composable () -> Unit) { UiState.ver;
     Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Column(Modifier.weight(1f)) { Text(t, fontWeight = FontWeight.Bold, color = C.fg, fontSize = 15.sp); if (d.isNotEmpty()) Small(d, modifier = Modifier.padding(top = 3.dp)) }
         right()
@@ -33,7 +33,7 @@ fun SetRow(t: String, d: String, last: Boolean = false, right: @Composable () ->
     if (!last) Hr()
 }
 @Composable
-fun MiniPick(opts: List<Pair<String, String>>, sel: String, enabled: Boolean = true, onSel: (String) -> Unit) {
+fun MiniPick(opts: List<Pair<String, String>>, sel: String, enabled: Boolean = true, onSel: (String) -> Unit) { UiState.ver;
     var open by remember { mutableStateOf(false) }
     val r = RoundedCornerShape(12.dp)
     Box {
@@ -405,7 +405,7 @@ private fun admReset() {
 
 // ---------- vista del administrador ----------
 @Composable
-private fun ViewAdm() {
+private fun ViewAdm() { UiState.ver;
     val sel = admSel(); val mg = admMgrs()
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Btn("‹ Ajustes", sm = true) { S.admOpen = false; render() }

@@ -35,7 +35,7 @@ import androidx.compose.ui.unit.sp
 val FcG = Color(0xFF1FAA59); val FcY = Color(0xFFE0B400); val FcR = Color(0xFFD6453D)
 
 @Composable
-fun FormChips(id: Int) {
+fun FormChips(id: Int) { UiState.ver;
     val last = roundsDone().takeLast(5); val j = P[id].jp
     Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         for (r in last) {
@@ -49,7 +49,7 @@ fun FormChips(id: Int) {
 
 /** Marca de baja: cruz roja (lesión) y tarjeta roja (sanción). */
 @Composable
-fun AvailBadge(id: Int) {
+fun AvailBadge(id: Int) { UiState.ver;
     val v = availOf(id) ?: return
     Row(Modifier.padding(start = 6.dp), horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.CenterVertically) {
         if (v.inj != null) Box(Modifier.size(16.dp).clip(CircleShape).background(Color(0xFFE5484D)), contentAlignment = Alignment.Center) { Text("+", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, lineHeight = 13.sp) }
@@ -58,14 +58,14 @@ fun AvailBadge(id: Int) {
 }
 
 @Composable
-fun Coin(v: Double) {
+fun Coin(v: Double) { UiState.ver;
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
         Box(Modifier.size(20.dp).clip(CircleShape).background(C.gold), contentAlignment = Alignment.Center) { Text("€", color = Color(0xFF1B1400), fontSize = 12.sp, fontWeight = FontWeight.ExtraBold) }
         Text(eur(v), color = C.accentText, fontWeight = FontWeight.Bold, fontSize = 16.sp)
     }
 }
 @Composable
-fun LockRow(t: String, locked: Boolean) {
+fun LockRow(t: String, locked: Boolean) { UiState.ver;
     val col = if (locked) C.hot else C.good
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
         Box(Modifier.size(20.dp).clip(CircleShape).background(col), contentAlignment = Alignment.Center) {
@@ -84,7 +84,7 @@ private val TriShape = GenericShape { s, _ -> moveTo(0f, 0f); lineTo(s.width, 0f
 
 /** Cromo del campo (slot de la web). pt != null: muestra puntos (vista de jornada). */
 @Composable
-fun Slot(pos: String, id: Int?, pt: Int? = null, capX: Boolean? = null, dim: Boolean = false, hl: Boolean = false, showRival: Boolean = true, onClick: (() -> Unit)? = null) {
+fun Slot(pos: String, id: Int?, pt: Int? = null, capX: Boolean? = null, dim: Boolean = false, hl: Boolean = false, showRival: Boolean = true, onClick: (() -> Unit)? = null) { UiState.ver;
     val show = pt != null
     val w = 68.dp
     Column(Modifier.width(w).let { if (onClick != null) it.clickable { onClick() } else it }, horizontalAlignment = Alignment.CenterHorizontally) {
@@ -121,7 +121,7 @@ fun Slot(pos: String, id: Int?, pt: Int? = null, capX: Boolean? = null, dim: Boo
 
 /** Campo verde con franjas. */
 @Composable
-fun Pitch(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+fun Pitch(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) { UiState.ver;
     val r = RoundedCornerShape(16.dp)
     Box(modifier.fillMaxWidth().clip(r)) {
         Canvas(Modifier.matchParentSize()) {
@@ -139,7 +139,7 @@ fun PitchRow(content: @Composable RowScope.() -> Unit) = Row(Modifier.fillMaxWid
 
 /** Burbujas de jornada (.jbar/.jb). */
 @Composable
-fun JBar(items: List<Triple<Int, String, Boolean>>, sel: Int, live: (Int) -> Boolean = { false }, modifier: Modifier = Modifier, onSel: (Int) -> Unit) {
+fun JBar(items: List<Triple<Int, String, Boolean>>, sel: Int, live: (Int) -> Boolean = { false }, modifier: Modifier = Modifier, onSel: (Int) -> Unit) { UiState.ver;
     Row(modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(start = 2.dp, end = 2.dp, top = 4.dp, bottom = 14.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         for ((r, v, on) in items) {
             val isSel = r == sel
@@ -156,14 +156,14 @@ fun JBar(items: List<Triple<Int, String, Boolean>>, sel: Int, live: (Int) -> Boo
 
 /** Fila de jugador (prow de la web). */
 @Composable
-fun PlayerRow(id: Int, right: @Composable () -> Unit, extra: (@Composable () -> Unit)? = null, last: Boolean = false, onClick: () -> Unit = { sheetPlayer(id) }) {
+fun PlayerRow(id: Int, right: @Composable () -> Unit, extra: (@Composable () -> Unit)? = null, last: Boolean = false, onClick: () -> Unit = { sheetPlayer(id) }) { UiState.ver;
     val p = P[id]
     Prow(onClick, { Ph(id) }, { Row(verticalAlignment = Alignment.CenterVertically) { PName(p.n, Modifier); AvailBadge(id) } },
         { Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) { Crest(p.t, 14.dp); Small(p.t, size = 12.5.sp); PosChip(p.p); extra?.invoke() } }, right, last)
 }
 @Composable fun PName(t: String, m: Modifier) = Text(t, fontWeight = FontWeight.SemiBold, color = C.fg, maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 15.sp, modifier = m.widthIn(max = 200.dp))
 @Composable
-fun ValRight(id: Int) {
+fun ValRight(id: Int) { UiState.ver;
     val c = dayChg(id)
     Text(fmt(VAL[id]), fontWeight = FontWeight.SemiBold, color = C.fg, fontSize = 15.sp)
     Text(pct(c), fontSize = 12.sp, color = if (c >= 0) C.good else C.bad, fontWeight = FontWeight.SemiBold)
@@ -171,7 +171,7 @@ fun ValRight(id: Int) {
 
 /** Tarjeta de plantilla (squadCard). rvm != null: jugador de un rival (con botones de oferta). */
 @Composable
-fun SquadCard(id: Int, listed: Boolean, rvm: Rv?) {
+fun SquadCard(id: Int, listed: Boolean, rvm: Rv?) { UiState.ver;
     val p = P[id]; val j = p.jp; val n = j.size; val avg = if (n > 0) p.pts.toDouble() / n else 0.0
     val pm = rvm?.pm ?: S.pm; val pu = protIn(pm, id); val locked = pu > now(); val clOn = rb("clause")
     val r = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)

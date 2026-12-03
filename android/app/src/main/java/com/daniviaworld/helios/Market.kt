@@ -54,7 +54,7 @@ private fun wk(days: Any?): Long { val d = numDn(days) ?: 7.0; return Math.round
 @Composable
 fun ListBox(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) = Panel(modifier.padding(top = 10.dp), content = content)
 @Composable
-fun Item(last: Boolean = false, content: @Composable ColumnScope.() -> Unit) {
+fun Item(last: Boolean = false, content: @Composable ColumnScope.() -> Unit) { UiState.ver;
     Column(Modifier.fillMaxWidth().padding(vertical = 12.dp), content = content)
     if (!last) Hr()
 }
@@ -79,7 +79,7 @@ fun favPing(id: Int, kind: String) {
     hnd.postDelayed({ try { Cloud.fns.getHttpsCallable("favPing").call(mapOf("lid" to lid, "a" to a, "kind" to kind)) } catch (e: Exception) {} }, if (kind == "listed") 3000L else 1500L)
 }
 @Composable
-fun FavBtn(id: Int, size: Dp = 34.dp, row: Boolean = false, modifier: Modifier = Modifier) {
+fun FavBtn(id: Int, size: Dp = 34.dp, row: Boolean = false, modifier: Modifier = Modifier) { UiState.ver;
     if (!REAL || id >= P.size) return
     val on = isFav(id)
     var m = modifier.size(size).clip(CircleShape)
@@ -90,7 +90,7 @@ fun FavBtn(id: Int, size: Dp = 34.dp, row: Boolean = false, modifier: Modifier =
     Box(m.clickable { favT(id) }, contentAlignment = Alignment.Center) { Star(col, on, size * 0.5f) }
 }
 @Composable
-fun Star(col: Color, fill: Boolean, size: Dp) {
+fun Star(col: Color, fill: Boolean, size: Dp) { UiState.ver;
     Canvas(Modifier.size(size)) {
         val s = this.size.width / 24f
         val pts = listOf(12f to 2.6f, 14.9f to 8.7f, 21.6f to 9.5f, 16.7f to 14.1f, 18f to 20.7f, 12f to 17.4f, 6f to 20.7f, 7.3f to 14.1f, 2.4f to 9.5f, 9.1f to 8.7f)
@@ -102,7 +102,7 @@ fun Star(col: Color, fill: Boolean, size: Dp) {
 
 // ---------- tarjeta de mercado ----------
 @Composable
-fun MarketBar(end: Long, nowT: Long) {
+fun MarketBar(end: Long, nowT: Long) { UiState.ver;
     val rem = end - nowT; val f = (rem / 86400000f).coerceIn(0f, 1f); val hot = rem < 3600000
     Box(Modifier.padding(top = 10.dp).fillMaxWidth().height(7.dp).clip(RoundedCornerShape(4.dp)).background(C.surface2)) {
         Box(Modifier.fillMaxWidth(f).fillMaxHeight().clip(RoundedCornerShape(4.dp)).background(
@@ -111,7 +111,7 @@ fun MarketBar(end: Long, nowT: Long) {
 }
 
 @Composable
-private fun MCard(l: Listing, nowT: Long) {
+private fun MCard(l: Listing, nowT: Long) { UiState.ver;
     val id = l.id; val p = P[id]; val mineL = l.seller == "Tú"; val comp = l.seller == "Ordenador"; val b = S.bids[id]; val c = dayChg(id)
     val min = if (comp) VAL[id] else (l.ask ?: VAL[id])
     val who = if (comp) "LaLiga" else if (mineL) "Tuyo, en venta" else if (rb("anon")) "Otro mánager" else l.seller
@@ -197,7 +197,7 @@ fun ViewMarket() {
 }
 
 @Composable
-private fun SearchView() {
+private fun SearchView() { UiState.ver;
     var q by remember { mutableStateOf(S.q) }
     Inp(q, { q = it; S.q = it }, Modifier.padding(top = 6.dp), ph = "Buscar jugador o equipo")
     val qq = sn(q.trim())
@@ -217,7 +217,7 @@ private fun SearchView() {
 }
 
 @Composable
-private fun FavView() {
+private fun FavView() { UiState.ver;
     val ids = S.pf.mapNotNull { pidOf(it) }
     if (ids.isEmpty()) {
         Panel(Modifier.padding(top = 12.dp), pad = true) {
@@ -241,7 +241,7 @@ private fun FavView() {
 }
 
 @Composable
-private fun HistView() {
+private fun HistView() { UiState.ver;
     val h = S.hist
     if (h.isEmpty()) { Text("Aún no tienes movimientos. Aquí verás tus fichajes, ventas y subidas de cláusula.", color = C.muted, modifier = Modifier.padding(top = 16.dp)); return }
     ListBox(Modifier.padding(top = 2.dp)) {
@@ -261,7 +261,7 @@ private fun HistView() {
 
 // ---------- mis operaciones ----------
 @Composable
-private fun OpsView(nowT: Long) {
+private fun OpsView(nowT: Long) { UiState.ver;
     val ot = if (S.otab == "sell") "sell" else "buy"; val nIn = inOffers().size
     val bidIds = S.bids.keys.filter { id -> S.listings.any { it.id == id } }
     val outN = outDeals().count { it["status"] == "pending" || it["status"] == "accepted" }; val nBuy = bidIds.size + outN
@@ -315,10 +315,10 @@ private fun OpsView(nowT: Long) {
 }
 
 @Composable
-private fun DealsView(part: String, nowT: Long) {
+private fun DealsView(part: String, nowT: Long) { UiState.ver;
     val inc = inOffers().sortedByDescending { numL(it["ts"]) ?: 0L }; val out = outDeals().sortedByDescending { numL(it["ts"]) ?: 0L }
     @Composable
-    fun row(d: Map<String, Any?>, mode: String, last: Boolean) {
+    fun row(d: Map<String, Any?>, mode: String, last: Boolean) { UiState.ver;
         val id = pidOf(d["a"]) ?: return
         val type = d["type"]; val status = d["status"]; val amount = numD(d["amount"])
         val left = if ((type == "offer" || type == "swap" || type == "loan") && status == "pending") " · caduca en " + leftTxt((numL(d["ts"]) ?: 0L) + offerTtl()) else ""
@@ -398,7 +398,7 @@ fun draftPick(a: Long) {
 }
 
 @Composable
-private fun DraftView() {
+private fun DraftView() { UiState.ver;
     val D = S.draft; val me = S.user?.uid
     if (D == null) {
         Panel(Modifier.padding(top = 12.dp), pad = true) {
@@ -496,7 +496,7 @@ private fun sellNow(id: Int) {
 
 // ---------- hojas ----------
 @Composable
-private fun MoneyIn(label: String, v: String, onV: (String) -> Unit) { FieldLabel(label); Inp(v, onV, kb = KeyboardType.Decimal) }
+private fun MoneyIn(label: String, v: String, onV: (String) -> Unit) { UiState.ver; FieldLabel(label); Inp(v, onV, kb = KeyboardType.Decimal) }
 
 fun sheetBid(id: Int) {
     val l = S.listings.firstOrNull { it.id == id } ?: return
@@ -760,7 +760,7 @@ private val FanPos = Color(0xFF22C55E); private val FanZero = Color(0xFFF5A524);
 private fun fanCol(v: Int?): Color? = if (v == null) null else if (v > 0) FanPos else if (v < 0) FanNeg else FanZero
 
 @Composable
-private fun FanSection(p: Pl) {
+private fun FanSection(p: Pl) { UiState.ver;
     var j by remember { mutableIntStateOf(CUR) }
     val R = fanRounds(p)
     val sc = rememberScrollState(); var did by remember { mutableStateOf(false) }
@@ -811,7 +811,7 @@ private fun FanSection(p: Pl) {
     }
 }
 @Composable
-private fun Breakdown(p: Pl, st: IntArray?) {
+private fun Breakdown(p: Pl, st: IntArray?) { UiState.ver;
     val pos = p.p; val g = when (pos) { "POR", "DEF" -> 6; "MED" -> 5; "DEL" -> 4; else -> 0 }
     fun s(i: Int) = st?.getOrElse(i) { 0 } ?: 0
     val min = s(0); val cs = st != null && s(8) != 0 && min > 60 && (pos == "POR" || pos == "DEF")

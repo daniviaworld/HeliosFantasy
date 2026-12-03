@@ -40,7 +40,7 @@ fun ViewHome() {
 // ---------- feed ----------
 private val FeedCol = mapOf("cl" to Color(0xFFFF5470), "mk" to Color(0xFF22D3EE), "jr" to Color(0xFF19E38A), "ad" to Color(0xFFC084FC), "ms" to Color(0xFFFFD23F), "op" to Color(0xFFFFB224))
 @Composable
-private fun FeedIcon(k: String) {
+private fun FeedIcon(k: String) { UiState.ver;
     Canvas(Modifier.size(17.dp)) {
         val s = size.width / 24f; val st = Stroke(width = 2f * s, cap = StrokeCap.Round, join = StrokeJoin.Round); val c = Color(0xFF14102A)
         fun P(vararg pts: Pair<Float, Float>, close: Boolean = false) = Path().apply { pts.forEachIndexed { i, (x, y) -> if (i == 0) moveTo(x * s, y * s) else lineTo(x * s, y * s) }; if (close) close() }
@@ -57,7 +57,7 @@ private fun FeedIcon(k: String) {
 private fun FeedDate(t: String) = Text(t, fontWeight = FontWeight.Bold, fontSize = 13.sp, color = C.muted, modifier = Modifier.padding(top = 16.dp, bottom = 8.dp, start = 2.dp))
 
 @Composable
-private fun ViewFeed() {
+private fun ViewFeed() { UiState.ver;
     val a = S.act.sortedByDescending { it.ts }
     if (a.isEmpty()) {
         Panel(Modifier.padding(top = 14.dp), pad = true) {
@@ -97,7 +97,7 @@ private fun clText(wk: String, recs: List<Map<String, Any?>>): String =
     "CLAUSULAZOS " + weekLbl(wk) + "\n" + recs.joinToString("\n") { "-" + (it["buyerName"] ?: "Mánager") + " a " + (it["sellerName"] ?: "Mánager") + "\n" + (it["pname"] ?: "Jugador") } + "\n"
 
 @Composable
-private fun ViewClauses() {
+private fun ViewClauses() { UiState.ver;
     if (!rb("clause")) {
         Panel(Modifier.padding(top = 14.dp), pad = true) {
             Text("Los clausulazos están desactivados en esta liga.", fontWeight = FontWeight.Bold, color = C.fg)
@@ -154,7 +154,7 @@ private fun ViewClauses() {
     }
 }
 @Composable
-private fun RowScope.ClCount(v: String, l: String) {
+private fun RowScope.ClCount(v: String, l: String) { UiState.ver;
     Column(Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).background(C.surface2).padding(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Text(v, fontFamily = Display, fontWeight = FontWeight.ExtraBold, fontStyle = FontStyle.Italic, fontSize = 26.sp, color = C.fg)
         Small(l, weight = FontWeight.SemiBold, modifier = Modifier.padding(top = 3.dp))
@@ -163,7 +163,7 @@ private fun RowScope.ClCount(v: String, l: String) {
 
 // ---------- 11 ideal ----------
 @Composable
-private fun ViewIdeal() {
+private fun ViewIdeal() { UiState.ver;
     val rs = IDEAL.keys.mapNotNull { it.toIntOrNull() }.sorted()
     if (rs.isEmpty()) {
         Panel(Modifier.padding(top = 14.dp), pad = true) {
@@ -194,7 +194,7 @@ private fun ViewIdeal() {
 
 // ---------- resumen ----------
 @Composable
-private fun ViewSummary() {
+private fun ViewSummary() { UiState.ver;
     val nowT = rememberNow()
     val rk = ranking().indexOfFirst { it.me } + 1
     val lr = RoundedCornerShape(14.dp)

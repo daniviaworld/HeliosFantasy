@@ -203,10 +203,10 @@ private fun NpText(t: String, size: Int = 14, w: FontWeight = FontWeight.Normal,
     Text(t, color = col, fontSize = size.sp, lineHeight = (size * lh).sp, fontWeight = w, fontStyle = if (italic) FontStyle.Italic else FontStyle.Normal, fontFamily = if (serif) Serif else Body, modifier = modifier, textAlign = align)
 
 @Composable
-private fun Rule(top: Int = 12, thick: Int = 1) { Box(Modifier.padding(top = top.dp).fillMaxWidth().height(thick.dp).background(Ink)) }
+private fun Rule(top: Int = 12, thick: Int = 1) { UiState.ver; Box(Modifier.padding(top = top.dp).fillMaxWidth().height(thick.dp).background(Ink)) }
 
 @Composable
-private fun ColumnScope.NpBody(d: NpData, shot: Boolean, onShare: () -> Unit) {
+private fun ColumnScope.NpBody(d: NpData, shot: Boolean, onShare: () -> Unit) { UiState.ver;
     val r = d.r
     if (!shot) Box(Modifier.fillMaxWidth()) {
         Text("×", color = Ink, fontSize = 22.sp, fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.TopEnd).offset(x = 8.dp, y = (-8).dp).size(34.dp).clickable { Ui.newsR = null }.wrapContentSize())
@@ -296,7 +296,7 @@ private fun ColumnScope.NpBody(d: NpData, shot: Boolean, onShare: () -> Unit) {
 }
 
 @Composable
-private fun NpLi(a: String, b: String) {
+private fun NpLi(a: String, b: String) { UiState.ver;
     Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), horizontalArrangement = Arrangement.SpaceBetween) {
         NpText(a, 14, FontWeight.SemiBold, serif = false, lh = 1.4f, modifier = Modifier.weight(1f)); NpText(b, 14, FontWeight.SemiBold, serif = false, lh = 1.4f)
     }
@@ -304,7 +304,7 @@ private fun NpLi(a: String, b: String) {
 }
 
 @Composable
-private fun NpBtn(t: String, bg: Color, fg: Color, bd: Color, modifier: Modifier, on: () -> Unit) {
+private fun NpBtn(t: String, bg: Color, fg: Color, bd: Color, modifier: Modifier, on: () -> Unit) { UiState.ver;
     Box(modifier.clip(RoundedCornerShape(2.dp)).background(bg).border(2.dp, bd, RoundedCornerShape(2.dp)).clickable { on() }.padding(horizontal = 8.dp, vertical = 12.dp), contentAlignment = Alignment.Center) {
         Text(t, color = fg, fontWeight = FontWeight.Bold, fontSize = 14.sp, fontFamily = Body)
     }
@@ -312,11 +312,11 @@ private fun NpBtn(t: String, bg: Color, fg: Color, bd: Color, modifier: Modifier
 
 /** Eliminatoria en papel (.np-cup .ctie). */
 @Composable
-private fun NpTie(t: Tie, first: Boolean) {
+private fun NpTie(t: Tie, first: Boolean) { UiState.ver;
     val win = Color(0xFFA8231F); val fg = Color(0xFF1A2238); val line = Color(0xFFC9C2AD)
     if (!first) Box(Modifier.fillMaxWidth().height(1.dp).background(line))
     @Composable
-    fun Nm(u: String?, w: Boolean, end: Boolean, m: Modifier) {
+    fun Nm(u: String?, w: Boolean, end: Boolean, m: Modifier) { UiState.ver;
         val txt = if (u == TBD) "Por decidir" else if (u == null) "Pasa directo" else copaName(u)
         Text(txt, modifier = m, textAlign = if (end) TextAlign.End else TextAlign.Start, maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 14.sp, fontFamily = Body,
             fontWeight = if (w) FontWeight.ExtraBold else FontWeight.SemiBold, color = if (w) win else fg)

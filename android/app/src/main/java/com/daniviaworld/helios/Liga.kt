@@ -38,26 +38,26 @@ fun sheetMgr(n: String) {
 }
 
 @Composable
-fun FndTag() {
+fun FndTag() { UiState.ver;
     Row(Modifier.clip(RoundedCornerShape(999.dp)).background(GoldBrush).padding(start = 6.dp, end = 8.dp, top = 3.dp, bottom = 3.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         Crown(12.dp, Color(0xFF2A1B00)); Text("Fundador", color = Color(0xFF2A1B00), fontSize = 10.5.sp, fontWeight = FontWeight.ExtraBold)
     }
 }
 @Composable
-fun Crown(size: androidx.compose.ui.unit.Dp, color: Color) {
+fun Crown(size: androidx.compose.ui.unit.Dp, color: Color) { UiState.ver;
     Canvas(Modifier.size(size)) {
         val s = this.size.width / 24f
         drawPath(Path().apply { moveTo(3 * s, 18 * s); lineTo(2 * s, 7 * s); lineTo(7.5f * s, 11.5f * s); lineTo(12 * s, 4 * s); lineTo(16.5f * s, 11.5f * s); lineTo(22 * s, 7 * s); lineTo(21 * s, 18 * s); close() }, color)
     }
 }
 @Composable
-fun CupTags(uid: String) {
+fun CupTags(uid: String) { UiState.ver;
     if (clOf(uid) != null) Text("⭐ Campeón de Champions", fontSize = 10.5.sp, fontWeight = FontWeight.Bold, color = Color(0xFFBFD4FF), modifier = Modifier.clip(RoundedCornerShape(999.dp)).background(Color(0xFF1B2A7A)).padding(horizontal = 7.dp, vertical = 2.dp))
     if (cupOf(uid) != null) Text("🏆 Campeón de Copa", fontSize = 10.5.sp, fontWeight = FontWeight.Bold, color = Color(0xFF2A1B00), modifier = Modifier.clip(RoundedCornerShape(999.dp)).background(GoldBrush).padding(horizontal = 7.dp, vertical = 2.dp))
 }
 
 @Composable
-private fun Carnet() {
+private fun Carnet() { UiState.ver;
     val u = S.user ?: return; if (!REAL) return
     val r = ranking(true); val i = r.indexOfFirst { it.me }; if (i < 0) return; val me = r[i]
     val fc = favCol(S.fav)?.map { cssColor(it) }
@@ -98,7 +98,7 @@ private fun Modifier.graphicsLayerAlpha(a: Float) = this.alpha(a)
 /** Número que sube de 0 al valor la primera vez que se ve (countUp de la web). */
 private val CU_SEEN = HashMap<String, Int>()
 @Composable
-fun countUp(to: Int, key: String): Int {
+fun countUp(to: Int, key: String): Int { UiState.ver;
     val first = remember(key, to) { CU_SEEN[key] != to }
     var go by remember(key, to) { mutableStateOf(!first) }
     LaunchedEffect(key, to) { CU_SEEN[key] = to; go = true }
@@ -107,7 +107,7 @@ fun countUp(to: Int, key: String): Int {
 }
 
 @Composable
-private fun Trend(pm: List<Rv>?, m: Rv, pos: Int) {
+private fun Trend(pm: List<Rv>?, m: Rv, pos: Int) { UiState.ver;
     if (pm == null) return; val pp = pm.indexOf(m) + 1; if (pp == 0) return; val d = pp - pos
     if (d > 0) Text("▲ $d", color = C.good, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.padding(top = 4.dp))
     else if (d < 0) Text("▼ " + (-d), color = C.bad, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.padding(top = 4.dp))
@@ -115,7 +115,7 @@ private fun Trend(pm: List<Rv>?, m: Rv, pos: Int) {
 private fun kv(m: Rv, k: String): Double = sortKey(m, k)
 
 @Composable
-private fun Podium(r: List<Rv>, k: String, pm: List<Rv>?) {
+private fun Podium(r: List<Rv>, k: String, pm: List<Rv>?) { UiState.ver;
     Row(Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Bottom) {
         for (ix in listOf(1, 0, 2)) {
             val m = r[ix]; val pl = ix + 1; val fnd = if (m.me) m.fnd else isFounder(m.uid)
@@ -144,7 +144,7 @@ private fun Podium(r: List<Rv>, k: String, pm: List<Rv>?) {
 }
 
 @Composable
-private fun RkBar() {
+private fun RkBar() { UiState.ver;
     val sel = rkSel()
     val items = rkOpts().takeLast(38).reversed().map { r ->
         val v = if (r == CUR && liveOn() && S.rp[r] == null) myLive() else (S.rp[r] ?: 0)
@@ -169,7 +169,7 @@ private fun raceData(): RaceD? {
 private object Race { var timerOn by mutableStateOf(false) }
 
 @Composable
-private fun RaceBox() {
+private fun RaceBox() { UiState.ver;
     val D = raceData() ?: return
     if (!(S.raceR != null && D.rounds.contains(S.raceR!!))) S.raceR = D.rounds.last()
     var rr by remember { mutableStateOf(S.raceR!!) }
@@ -232,7 +232,7 @@ private fun RaceBox() {
 
 // ---------- tarjetas de Copa y Champions ----------
 @Composable
-fun CopaCards() {
+fun CopaCards() { UiState.ver;
     if (!REAL) return
     for ((k, title, go) in listOf(Triple("copa", "Copa de la liga", "Ver cuadro"), Triple("cl", "Champions", "Entrar"))) {
         val c = withCmp(k) { copaCfg() } ?: continue
@@ -253,7 +253,7 @@ fun CopaCards() {
 }
 
 @Composable
-fun ViewLiga() {
+fun ViewLiga() { UiState.ver;
     if (S.sort == "cash") S.sort = "tot"
     val k = S.sort; val r = ranking()
     val raceOn = S.race && raceData() != null
@@ -308,7 +308,7 @@ fun ViewLiga() {
 
 // ---------- vista de un rival ----------
 @Composable
-fun ViewRival() {
+fun ViewRival() { UiState.ver;
     val m = S.rv.firstOrNull { it.n == S.vm }
     if (m == null) { S.vm = null; ViewLiga(); return }
     val ids = m.sq.mapNotNull { fromA(it) }.filter { it < P.size }
@@ -363,7 +363,7 @@ fun ViewRival() {
 
 /** Sala de trofeos. */
 @Composable
-fun MedShelf(uid: String) {
+fun MedShelf(uid: String) { UiState.ver;
     val m = medOf(uid); val tot = m.g + m.s + m.b
     Section("Sala de trofeos") {
         Panel(pad = true) {
