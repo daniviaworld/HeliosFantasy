@@ -64,7 +64,7 @@ jobs:
           fi
           ls -la salida
       - name: Publicar release (para Downloader y autoactualización)
-        if: steps.sign.outputs.firmado == 'si'
+        if: steps.sign.outputs.firmado == 'si' && github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: app-v${{ steps.apk.outputs.ver }}
