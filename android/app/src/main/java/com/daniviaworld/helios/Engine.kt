@@ -742,7 +742,17 @@ fun toast(m: String) { UiState.toast = m; UiState.toastAt = now() }
 fun render() {
     if (S.lg.id != null && !Cloud.loadingLeague) { cleanRoles(); copaSeal() }
     UiState.ver++
+    clubRefresh()
     Cloud.queueSave()
     try { newsCheck() } catch (e: Exception) {}
 }
 fun softRender() { render(); Ui.signCheck(); Ui.liveCheck() }
+
+/** clubSync de la web: el tema "Mi equipo" sigue al equipo favorito. */
+private var clubKey: String? = null
+fun clubRefresh() {
+    val k = if (REAL) S.fav else ""
+    if (k == clubKey) return; clubKey = k
+    val fc = if (k.isNotEmpty()) favCol(k) else null
+    Th.club = fc?.let { clubSkin(cssColor(it[0]), cssColor(it[1]), TEAMN[k] ?: k) }
+}

@@ -27,6 +27,7 @@ object Prefs {
     fun init(c: Context) { sp = c.getSharedPreferences("helios", Context.MODE_PRIVATE) }
     fun get(k: String): String? = sp?.getString(k, null)
     fun set(k: String, v: String) { sp?.edit()?.putString(k, v)?.apply() }
+    fun remove(k: String) { sp?.edit()?.remove(k)?.apply() }
     fun del(k: String) { sp?.edit()?.remove(k)?.apply() }
     private fun pfKey() = "helios.pf." + (S.user?.uid ?: "")
     fun pfLoad(d: Map<String, Any?>?) {

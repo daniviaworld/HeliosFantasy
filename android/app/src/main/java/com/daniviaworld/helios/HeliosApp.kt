@@ -17,7 +17,7 @@ class HeliosApp : Application() {
             .build()
         if (FirebaseApp.getApps(this).isEmpty()) FirebaseApp.initializeApp(this, opts)
         Prefs.init(this)
-        Th.mode = Prefs.get("helios.theme") ?: "dark"
+        Th.mode = Prefs.get("helios.theme") ?: "dark"; Th.skin = Prefs.get("helios.skin")?.takeIf { SKINS.containsKey(it) } ?: "helios"
         Cloud.startAuth()
     }
 }

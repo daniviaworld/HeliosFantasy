@@ -5,9 +5,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 
-@Composable fun ViewPerfil() { Text("Perfil") }
 @Composable fun ViewCopa() { Text("Copa") }
-@Composable fun ColumnScope.PrivacyText() { Text("Privacidad") }
 @Composable fun NewsHost() {}
 @Composable fun AnnHost() {}
 @Composable fun CplFloat(modifier: Modifier) {}
