@@ -5,7 +5,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 
-@Composable fun ViewSet() { Text("Ajustes") }
 @Composable fun ViewPerfil() { Text("Perfil") }
 @Composable fun ViewCopa() { Text("Copa") }
 @Composable fun ColumnScope.PrivacyText() { Text("Privacidad") }
@@ -15,3 +14,4 @@ import androidx.compose.ui.Modifier
 fun annShow(r: Int, auto: Boolean, soon: Boolean, k: String) {}
 fun annNext(k: String): Int = 0
 fun annSoon(k: String): Int = 0
+@Composable fun CopaAdmin() {}
