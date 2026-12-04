@@ -1235,6 +1235,21 @@ body.cl-on{background:#030a2e!important}
 .slot:has(.ph.t-s) .sn{border-top-color:#CBD4EA}
 .slot:has(.ph.t-e) .sn{border-top-color:#7EF0FF}
 @keyframes tiersh{0%,55%{transform:translateX(-70%)}100%{transform:translateX(70%)}}
+/* plantilla: la carta lleva el marco de su categoría (bronce, plata, oro, élite) */
+.sqw{position:relative;isolation:isolate;border-radius:21px}
+.sqw:has(.sqc .ph.t-b){--tc:#C98A5B;--tk:#2B1505;--tf:linear-gradient(150deg,#F6D9BD 0%,#CF9061 28%,#7A4524 56%,#E3AB80 78%,#A8693A 100%)}
+.sqw:has(.sqc .ph.t-s){--tc:#C7D0E6;--tk:#1A2033;--tf:linear-gradient(150deg,#FFFFFF 0%,#CBD4EA 28%,#7D88A6 56%,#EAF0FA 78%,#9AA6C4 100%)}
+.sqw:has(.sqc .ph.t-g){--tc:#F5C453;--tk:#2A1A00;--tf:linear-gradient(150deg,#FFF4C6 0%,#F5C02E 28%,#B97B0B 56%,#F8D868 78%,#C98B12 100%)}
+.sqw:has(.sqc .ph.t-e){--tc:#7EF0FF;--tk:#1E0F45;--tf:linear-gradient(135deg,#7EF0FF 0%,#B58CFF 26%,#FF8AD8 50%,#FFE27A 74%,#7EF0FF 100%)}
+.sqw:has(.sqc .ph[class*=" t-"])::before{content:"";position:absolute;inset:-2px;border-radius:22px;z-index:-1;pointer-events:none;background:var(--tf);box-shadow:0 0 0 .6px rgba(0,0,0,.45),0 8px 20px rgba(0,0,0,.35),0 0 18px color-mix(in srgb,var(--tc) 28%,transparent)}
+.sqw:has(.sqc .ph[class*=" t-"]) .sqc{border-color:transparent;background-image:linear-gradient(118deg,color-mix(in srgb,var(--tc) 20%,transparent),transparent 58%)}
+.sqw:has(.sqc .ph[class*=" t-"]) .sqact{border-color:transparent}
+.sqc .ph.xl[class*=" t-"]{box-shadow:0 0 0 2px var(--tc),0 6px 14px rgba(0,0,0,.4),inset 0 -34px 26px -22px color-mix(in srgb,var(--tc) 55%,transparent)}
+.sqw:has(.sqc .ph[class*=" t-"]) .sqc .sr::before{display:block;margin-bottom:4px;padding:3px 7px;border-radius:8px;background:var(--tf);color:var(--tk);font:800 9px/1 var(--font-body);letter-spacing:.12em;box-shadow:0 1px 3px rgba(0,0,0,.35)}
+.sqw:has(.sqc .ph.t-b) .sqc .sr::before{content:"BRONCE"}
+.sqw:has(.sqc .ph.t-s) .sqc .sr::before{content:"PLATA"}
+.sqw:has(.sqc .ph.t-g) .sqc .sr::before{content:"ORO"}
+.sqw:has(.sqc .ph.t-e) .sqc .sr::before{content:"ÉLITE"}
 @media (prefers-reduced-motion:reduce){.ph.t-e::after{animation:none!important}}
 /* carrera de clasificación */
 .race{position:relative;margin-top:6px}

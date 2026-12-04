@@ -241,7 +241,7 @@ private fun TeamSquad() { UiState.ver;
     val listed = S.listings.filter { it.seller == "Tú" }.map { it.id }.toSet()
     val ks = S.lo.keys.filter { pidOf(it.toLongOrNull()) != null }
     if (ks.isNotEmpty()) {
-        Text("Cedidos a otros (" + ks.size + ")", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = C.fg, modifier = Modifier.padding(top = 16.dp))
+        H3("Cedidos a otros (" + ks.size + ")", bottomPad = 0)
         Panel(Modifier.padding(top = 8.dp)) {
             ks.forEachIndexed { n, a -> val i = pidOf(a.toLongOrNull())!!; val e = mapOf0(S.lo[a])
                 PlayerRow(i, { Small("vuelve el " + fmtD(numL(e["u"]) ?: 0L)) }, { Tag("A " + admName(e["t"]?.toString())) }, last = n == ks.size - 1) }
@@ -250,7 +250,7 @@ private fun TeamSquad() { UiState.ver;
     for (pos in POS + "ENT") {
         val ids = S.squad.filter { P[it].p == pos }.sortedByDescending { P[it].pts }
         if (ids.isEmpty()) continue
-        Text(POSN[pos] + (if (pos == "ENT") "es" else "s") + " (" + ids.size + ")", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = C.fg, modifier = Modifier.padding(top = 16.dp))
+        H3(POSN[pos] + (if (pos == "ENT") "es" else "s") + " (" + ids.size + ")", bottomPad = 0)
         for (id in ids) SquadCard(id, listed.contains(id), null)
     }
 }

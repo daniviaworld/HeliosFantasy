@@ -280,9 +280,20 @@ fun SquadCard(id: Int, listed: Boolean, rvm: Rv?) { UiState.ver;
     val p = P[id]; val j = p.jp; val n = j.size; val avg = if (n > 0) p.pts.toDouble() / n else 0.0
     val pm = rvm?.pm ?: S.pm; val pu = protIn(pm, id); val locked = pu > now(); val clOn = rb("clause")
     val r = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)
-    Column(Modifier.padding(top = 10.dp)) {
-        Row(Modifier.fillMaxWidth().clip(r).background(C.surface).border(1.dp, C.line, r).clickable { sheetPlayer(id) }.padding(10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Ph(id, "xl")
+    // carta con el marco de su categoría (igual que .sqw:has(.ph.t-*) en la web)
+    val tr = tierOf(id); val tc = tierCol[tr]
+    val frame = if (tc == null) null else FrameTier[tr] ?: FrameGold
+    val tint = if (tc == null) null else Brush.linearGradient(0f to tc.copy(alpha = .20f), .58f to Color.Transparent, start = Offset.Zero, end = Offset(900f, 380f))
+    val edge = if (frame != null) Color.Transparent else C.line
+    Column(Modifier.padding(top = 10.dp).let { m -> if (frame == null) m else m.drawBehind {
+        val e = 2.dp.toPx(); val rr = 22.dp.toPx()
+        for (i in 1..6) drawRoundRect(tc!!.copy(alpha = .045f), Offset(-e - i * 2f, -e - i * 2f + 3f), androidx.compose.ui.geometry.Size(size.width + 2 * e + i * 4f, size.height + 2 * e + i * 4f), androidx.compose.ui.geometry.CornerRadius(rr + i * 2f))
+        val ang = Math.toRadians(if (tr == "e") 45.0 else 60.0); val d = Math.hypot(size.width.toDouble(), size.height.toDouble()).toFloat() / 2
+        val c = center; val dx = (Math.cos(ang) * d).toFloat(); val dy = (Math.sin(ang) * d * size.height / size.width).toFloat()
+        drawRoundRect(Brush.linearGradient(*frame.toTypedArray(), start = Offset(c.x - dx, c.y - dy), end = Offset(c.x + dx, c.y + dy)), Offset(-e, -e), androidx.compose.ui.geometry.Size(size.width + 2 * e, size.height + 2 * e), androidx.compose.ui.geometry.CornerRadius(rr))
+    } }) {
+        Row(Modifier.fillMaxWidth().clip(r).background(C.surface).let { if (tint != null) it.background(tint) else it }.border(1.dp, edge, r).clickable { sheetPlayer(id) }.padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            Ph(id, "xl", if (tc == null) Modifier else Modifier.drawBehind { val e = 2.dp.toPx(); drawRoundRect(tc, Offset(-e, -e), androidx.compose.ui.geometry.Size(size.width + 2 * e, size.height + 2 * e), androidx.compose.ui.geometry.CornerRadius(14.dp.toPx())) })
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) { Text(p.n, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = C.fg, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, false)); AvailBadge(id) }
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -302,21 +313,29 @@ fun SquadCard(id: Int, listed: Boolean, rvm: Rv?) { UiState.ver;
                 FormChips(id)
             }
             Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Small("PUNTOS", size = 10.sp, weight = FontWeight.Bold); Big(p.pts.toString(), 22.sp)
+                if (frame != null) {
+                    val ink = when (tr) { "b" -> Color(0xFF2B1505); "s" -> Color(0xFF1A2033); "e" -> Color(0xFF1E0F45); else -> Color(0xFF2A1A00) }
+                    val nm = when (tr) { "b" -> "BRONCE"; "s" -> "PLATA"; "e" -> "ÉLITE"; else -> "ORO" }
+                    Text(nm, color = ink, fontSize = 9.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.1.sp, lineHeight = 9.sp, modifier = Modifier.padding(bottom = 4.dp).shadow(2.dp, RoundedCornerShape(8.dp)).clip(RoundedCornerShape(8.dp)).background(Brush.linearGradient(*frame.toTypedArray())).padding(horizontal = 7.dp, vertical = 3.dp))
+                }
+                Small("PUNTOS", size = 10.sp, weight = FontWeight.Bold); Big(p.pts.toString(), 26.sp)
                 Small("MEDIA", size = 10.sp, weight = FontWeight.Bold); Text(if (n > 0) num(avg, 2) else "–", color = C.fg, fontSize = 14.sp)
             }
         }
-        val rb = RoundedCornerShape(bottomStart = 14.dp, bottomEnd = 14.dp)
-        Row(Modifier.fillMaxWidth().clip(rb).background(C.surface).border(1.dp, C.line, rb).padding(horizontal = 10.dp, vertical = 8.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End), verticalAlignment = Alignment.CenterVertically) {
+        val rb = RoundedCornerShape(bottomStart = 20.dp, bottomEnd = 20.dp)
+        // .sqact: botones a todo el ancho, en rejilla de dos columnas como en la web
+        Column(Modifier.fillMaxWidth().clip(rb).background(C.surface).border(1.dp, edge, rb).padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (rvm != null) {
-                Btn("Hacer oferta", sm = true) { sheetOffer(id) }
-                Btn("Intercambio", sm = true) { sheetSwap(id) }
-                Btn("Cesión", sm = true) { sheetLoan(id) }
-                if (clOn) Btn(if (locked) "Protegido · " + leftTxt(pu) else "Pagar cláusula", "primary", sm = true, enabled = !locked) { sheetClause(id) }
+                val bs = ArrayList<@Composable RowScope.() -> Unit>()
+                bs.add { Btn("Hacer oferta", sm = true, modifier = Modifier.weight(1f)) { sheetOffer(id) } }
+                bs.add { Btn("Intercambio", sm = true, modifier = Modifier.weight(1f)) { sheetSwap(id) } }
+                bs.add { Btn("Cesión", sm = true, modifier = Modifier.weight(1f)) { sheetLoan(id) } }
+                if (clOn) bs.add { Btn(if (locked) "Protegido · " + leftTxt(pu) else "Pagar cláusula", "primary", sm = true, enabled = !locked, modifier = Modifier.weight(1f)) { sheetClause(id) } }
+                for (row in bs.chunked(2)) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) { for (b in row) b() }
             } else {
                 val li = loanIn(id)
                 if (li != null) Small("Cedido por " + admName(li["f"]?.toString()) + " hasta el " + fmtD(numL(li["u"]) ?: 0L), modifier = Modifier.padding(vertical = 6.dp, horizontal = 2.dp))
-                else Btn("Acciones", sm = true) { sheetOwnAct(id) }
+                else Btn("Acciones", sm = true, modifier = Modifier.fillMaxWidth()) { sheetOwnAct(id) }
             }
         }
     }

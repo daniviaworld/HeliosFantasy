@@ -123,6 +123,7 @@ class DesignShots {
             return
         }
         for (tab in listOf("liga", "team", "market", "home", "set", "perfil", "copa", "cl", "leagues")) { S.tab = tab; S.vm = null; render(); shot(tab) }
+        S.tab = "team"; S.ttab = "squad"; render(); shot("plantilla"); S.ttab = "lineup"
         S.tab = "liga"; S.sort = "j"; render(); shot("liga-jornada")
         S.sort = "val"; render(); shot("liga-valor")
         S.sort = "tot"; render()

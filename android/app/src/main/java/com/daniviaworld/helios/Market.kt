@@ -61,8 +61,8 @@ fun Item(last: Boolean = false, content: @Composable ColumnScope.() -> Unit) { U
     if (!last) Hr()
 }
 /** h3 de la web: Barlow 700 15px con barrita de color a la izquierda (azul en la Champions). */
-@Composable fun H3(t: String, top: Int = 16, cl: Boolean = false, color: Color = C.fg) { UiState.ver
-    Row(Modifier.padding(top = top.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+@Composable fun H3(t: String, top: Int = 16, cl: Boolean = false, color: Color = C.fg, bottomPad: Int = 10) { UiState.ver
+    Row(Modifier.padding(top = top.dp, bottom = bottomPad.dp), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(4.dp, 17.dp).clip(RoundedCornerShape(2.dp)).background(if (cl) Brush.verticalGradient(listOf(Color(0xFF8FD8FF), Color(0xFF2A52D0))) else SunBrush))
         Spacer(Modifier.width(9.dp))
         Text(t, fontWeight = FontWeight.Bold, fontSize = 15.sp, lineHeight = 17.sp, color = color)

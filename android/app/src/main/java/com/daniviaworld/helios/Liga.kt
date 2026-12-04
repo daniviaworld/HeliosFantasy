@@ -405,7 +405,7 @@ fun ViewRival() { UiState.ver;
             for (pos in POS + "ENT") {
                 val g = ids.filter { P[it].p == pos }.sortedByDescending { P[it].pts }
                 if (g.isEmpty()) continue; any = true
-                Text(POSN[pos] + (if (pos == "ENT") "es" else "s") + " (" + g.size + ")", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = C.fg, modifier = Modifier.padding(top = 16.dp))
+                H3(POSN[pos] + (if (pos == "ENT") "es" else "s") + " (" + g.size + ")", bottomPad = 0)
                 for (id in g) SquadCard(id, listed.contains(id), m)
             }
             if (!any) Panel(pad = true) { Text("Todavía no tiene jugadores.", fontWeight = FontWeight.Bold, color = C.fg) }
