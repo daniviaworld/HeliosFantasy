@@ -266,16 +266,19 @@ fun Crest(code: String, size: Dp = 20.dp) { UiState.ver;
 
 /** Cara del jugador (.ph): camiseta del color del club, dorsal y foto real encima. size: "", "lg", "xl", "mk". */
 @Composable
-fun Ph(id: Int?, size: String = "", modifier: Modifier = Modifier) { UiState.ver;
+fun Ph(id: Int?, size: String = "", modifier: Modifier = Modifier, pc: Boolean = false) { UiState.ver;
     val p = if (id != null && id < P.size) P[id] else null
     val (w, h, rad) = when (size) { "lg" -> Triple(68.dp, 80.dp, 15.dp); "xl" -> Triple(78.dp, 94.dp, 12.dp); "mk" -> Triple(104.dp, 124.dp, 18.dp); "sg" -> Triple(96.dp, 96.dp, 8.dp); "mc" -> Triple(84.dp, 100.dp, 12.dp); else -> Triple(40.dp, 48.dp, 8.dp) }
     val sh = if (size == "lg") RoundedCornerShape(topStart = rad, topEnd = rad) else RoundedCornerShape(rad)
     val hh = hue(p?.t ?: "X").toFloat()
     val tr = if (id != null) tierOf(id) else ""
-    var m = modifier.size(w, h).clip(sh).background(Brush.linearGradient(listOf(hslColor(hh, 0.55f, 0.34f), hslColor(hh, 0.62f, 0.16f))))
-    val big = size == "lg" || size == "xl"
-    // web: .ph[class*=" t-"] aro interior de 2px; en .lg/.xl en su lugar sombra interior y brillo inferior del color de la categoría
-    if (tr.isNotEmpty() && size != "" && !big) m = m.border(2.dp, tierCol[tr]!!, sh)
+    val big = size == "lg" || size == "xl" || pc
+    val glow = tierCol[tr]?.takeIf { size == "" || size == "sg" }
+    // fotos pequeñas: brillo del color de la categoría (0 2px 8px)
+    var m = modifier.let { if (glow == null) it else it.drawBehind { for (i in 1..4) drawRoundRect(glow.copy(alpha = .07f), Offset(-i * 1.5f, -i * 1.5f + 2.dp.toPx()), androidx.compose.ui.geometry.Size(this.size.width + i * 3f, this.size.height + i * 3f), androidx.compose.ui.geometry.CornerRadius(rad.toPx() + i * 1.5f)) } }
+        .size(w, h).clip(sh).background(Brush.linearGradient(listOf(hslColor(hh, 0.55f, 0.34f), hslColor(hh, 0.62f, 0.16f))))
+    // web: .ph[class*=" t-"] aro interior de 2px; en .lg/.xl (y la foto de la ficha) en su lugar sombra interior y brillo inferior del color de la categoría
+    if (tr.isNotEmpty() && !big) m = m.border(2.dp, tierCol[tr]!!, sh)
     Box(m, contentAlignment = Alignment.BottomCenter) {
         val shirt = hslColor(hh, 0.68f, 0.5f)
         if (big) Canvas(Modifier.fillMaxSize()) {

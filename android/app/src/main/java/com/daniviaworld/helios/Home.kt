@@ -13,6 +13,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -80,12 +81,20 @@ private fun ViewFeed() { UiState.ver;
                     Box(Modifier.padding(top = 20.dp).size(34.dp).shadow(6.dp, CircleShape).clip(CircleShape).background(FeedCol[ik]!!).border(4.dp, C.bg, CircleShape), contentAlignment = Alignment.Center) { FeedIcon(ik) }
                 }
                 val r = RoundedCornerShape(16.dp)
-                Column(Modifier.weight(1f).padding(top = 8.dp).clip(r).background(C.surface).border(if (it.mine) 1.5.dp else 1.dp, if (it.mine) C.hot else C.line, r).padding(horizontal = 14.dp, vertical = 12.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(title, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = C.fg, modifier = Modifier.weight(1f))
-                        Text(hhmm(it.ts), fontWeight = FontWeight.SemiBold, fontSize = 13.sp, color = C.muted)
+                // movimientos con jugador: su foto a la derecha y el color de su categoría (.feedc.hasp en la web)
+                val pi = it.a?.let { a -> fromA(a) }?.takeIf { i -> i < P.size }
+                val tc = pi?.let { i -> tierCol[tierOf(i)] }
+                Row(Modifier.weight(1f).padding(top = 8.dp).clip(r).background(C.surface)
+                    .let { m -> if (tc != null) m.background(Brush.linearGradient(0f to tc.copy(alpha = .16f), .55f to Color.Transparent, start = Offset.Zero, end = Offset(900f, 380f))) else m }
+                    .border(if (it.mine) 1.5.dp else 1.dp, if (it.mine) C.hot else C.line, r).padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Column(Modifier.weight(1f)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(title, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = C.fg, modifier = Modifier.weight(1f))
+                            Text(hhmm(it.ts), fontWeight = FontWeight.SemiBold, fontSize = 13.sp, color = C.muted)
+                        }
+                        Text(it.x, fontSize = 15.sp, lineHeight = 21.sp, color = C.fg, modifier = Modifier.padding(top = 5.dp))
                     }
-                    Text(it.x, fontSize = 15.sp, lineHeight = 21.sp, color = C.fg, modifier = Modifier.padding(top = 5.dp))
+                    if (pi != null) Box(Modifier.clickable { sheetPlayer(pi) }) { Ph(pi) }
                 }
             }
         }

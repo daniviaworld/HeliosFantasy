@@ -130,7 +130,7 @@ class DesignShots {
         Ui.newsR = Fake.DONE; render(); shot("gaceta"); Ui.newsR = null
         annShow(annList("copa").first { it.r > LAST }.r, false, false, "copa"); render(); shot("anuncio-copa"); Ui.annOpen = null
         annShow(annList("cl").first { it.r > LAST }.r, false, false, "cl"); render(); shot("anuncio-cl"); Ui.annOpen = null
-        sheetPlayer(S.squad.first { P[it].p != "ENT" }); render(); shot("ficha"); Ui.close()
+        run { val fid = S.squad.filter { P[it].p != "ENT" }.maxByOrNull { VAL[it] }!!; File(dir, "ficha.txt").writeText(fid.toString()); sheetPlayer(fid); render(); shot("ficha"); Ui.close() }
         println("CAPTURAS EN " + dir.absolutePath)
     }
 }

@@ -874,7 +874,13 @@ private fun PlayerSheet(id: Int, ctx: Pair<String, Int>?, ro: Boolean) {
         .border(1.dp, Color.White.copy(alpha = 0.16f), sh)) {
         Box(Modifier.align(Alignment.CenterEnd).offset(x = 20.dp).rotate(-8f).alpha(0.14f)) { Crest(p.t, 170.dp) }
         Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            Ph(id, "mk", Modifier.border(2.5.dp, Color.White.copy(alpha = 0.85f), RoundedCornerShape(18.dp)))
+            // foto con marco metálico y etiqueta de categoría (.pc-l en la web); sin categoría, aro blanco
+            val ptr = tierOf(id)
+            if (tierFrame(ptr) == null) Ph(id, "mk", Modifier.border(2.5.dp, Color.White.copy(alpha = 0.85f), RoundedCornerShape(18.dp)))
+            else Box(contentAlignment = Alignment.BottomCenter) {
+                Ph(id, "mk", Modifier.tierFrameBehind(ptr, 4.dp, 21.dp, .45f), pc = true)
+                TierPill(ptr, big = true, modifier = Modifier.offset(y = 11.dp))
+            }
             Column(Modifier.weight(1f).padding(end = 26.dp)) {
                 PosChip(p.p)
                 Text(p.n.uppercase(), fontFamily = Display, fontWeight = FontWeight.ExtraBold, fontStyle = FontStyle.Italic, fontSize = 28.sp, lineHeight = 29.sp, color = Color.White, modifier = Modifier.padding(top = 6.dp, bottom = 4.dp))
@@ -882,8 +888,10 @@ private fun PlayerSheet(id: Int, ctx: Pair<String, Int>?, ro: Boolean) {
                 val at = availTxt(id)
                 if (at.isNotEmpty()) Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) { AvailBadge(id); Text(" $at", color = Color.White, fontSize = 13.sp) }
                 Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    for ((v, k) in listOf(fmt(VAL[id]) to "Valor", (if (J.isNotEmpty()) tot.toString() else "–") to "Puntos", (if (J.isNotEmpty()) num(avg, 1) else "–") to "Media")) {
-                        Column(Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).background(Color(0x66050926)).padding(vertical = 7.dp, horizontal = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    for ((ix, vk) in listOf(fmt(VAL[id]) to "Valor", (if (J.isNotEmpty()) tot.toString() else "–") to "Puntos", (if (J.isNotEmpty()) num(avg, 1) else "–") to "Media").withIndex()) {
+                        val (v, k) = vk
+                        // como la rejilla de la web: la columna del valor crece para que la cifra quepa entera
+                        Column((if (ix == 0) Modifier.widthIn(min = 60.dp) else Modifier.weight(1f)).clip(RoundedCornerShape(12.dp)).background(Color(0x66050926)).padding(vertical = 7.dp, horizontal = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                             Text(v, color = Color.White, fontFamily = Display, fontWeight = FontWeight.ExtraBold, fontStyle = FontStyle.Italic, fontSize = 15.sp, maxLines = 1)
                             Text(k, color = Color.White.copy(alpha = 0.7f), fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
                         }

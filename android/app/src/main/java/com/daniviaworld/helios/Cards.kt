@@ -100,6 +100,29 @@ private val FrameTier = mapOf(
     "s" to listOf(0f to Color(0xFFFFFFFF), .28f to Color(0xFFCBD4EA), .56f to Color(0xFF7D88A6), .78f to Color(0xFFEAF0FA), 1f to Color(0xFF9AA6C4)),
     "e" to listOf(0f to Color(0xFF7EF0FF), .26f to Color(0xFFB58CFF), .5f to Color(0xFFFF8AD8), .74f to Color(0xFFFFE27A), 1f to Color(0xFF7EF0FF)))
 private val FrameIdeal = listOf(0f to Color(0xFFFFFBD9), .4f to Color(0xFFFFD23F), .7f to Color(0xFFF29F05), 1f to Color(0xFFFFE27A))
+/** Datos de la categoría (bronce, plata, oro, élite) para marcos y etiquetas, como --tf/--tk/--tc en la web. */
+fun tierFrame(tr: String): List<Pair<Float, Color>>? = if (tierCol[tr] == null) null else FrameTier[tr] ?: FrameGold
+fun tierInk(tr: String) = when (tr) { "b" -> Color(0xFF2B1505); "s" -> Color(0xFF1A2033); "e" -> Color(0xFF1E0F45); else -> Color(0xFF2A1A00) }
+fun tierName(tr: String) = when (tr) { "b" -> "BRONCE"; "s" -> "PLATA"; "e" -> "ÉLITE"; else -> "ORO" }
+/** Etiqueta de categoría con fondo metálico. */
+@Composable
+fun TierPill(tr: String, big: Boolean = false, modifier: Modifier = Modifier) {
+    val f = tierFrame(tr) ?: return
+    Text(tierName(tr), color = tierInk(tr), fontSize = if (big) 10.sp else 9.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = if (big) 1.2.sp else 1.1.sp, lineHeight = if (big) 10.sp else 9.sp, maxLines = 1,
+        modifier = modifier.shadow(if (big) 4.dp else 2.dp, RoundedCornerShape(if (big) 9.dp else 8.dp)).clip(RoundedCornerShape(if (big) 9.dp else 8.dp)).background(Brush.linearGradient(*f.toTypedArray())).padding(horizontal = if (big) 9.dp else 7.dp, vertical = 3.dp))
+}
+/** Marco metálico detrás de un elemento (inset negativo), como ::before con background:var(--tf). */
+fun Modifier.tierFrameBehind(tr: String, out: Dp, radius: Dp, glowA: Float = .28f): Modifier {
+    val f = tierFrame(tr) ?: return this; val tc = tierCol[tr]!!
+    return this.drawBehind {
+        val e = out.toPx(); val rr = radius.toPx()
+        for (i in 1..6) drawRoundRect(tc.copy(alpha = glowA / 6f), Offset(-e - i * 2f, -e - i * 2f + 3f), androidx.compose.ui.geometry.Size(size.width + 2 * e + i * 4f, size.height + 2 * e + i * 4f), androidx.compose.ui.geometry.CornerRadius(rr + i * 2f))
+        val ang = Math.toRadians(if (tr == "e") 45.0 else 60.0); val d = Math.hypot(size.width.toDouble(), size.height.toDouble()).toFloat() / 2
+        val c = center; val dx = (Math.cos(ang) * d).toFloat(); val dy = (Math.sin(ang) * d).toFloat()
+        drawRoundRect(Brush.linearGradient(*f.toTypedArray(), start = Offset(c.x - dx, c.y - dy), end = Offset(c.x + dx, c.y + dy)), Offset(-e, -e), androidx.compose.ui.geometry.Size(size.width + 2 * e, size.height + 2 * e), androidx.compose.ui.geometry.CornerRadius(rr))
+        drawRoundRect(Color.Black.copy(alpha = .45f), Offset(-e, -e), androidx.compose.ui.geometry.Size(size.width + 2 * e, size.height + 2 * e), androidx.compose.ui.geometry.CornerRadius(rr), style = Stroke(.6.dp.toPx()))
+    }
+}
 private val SnTop = mapOf("b" to Color(0xFFCF9061), "s" to Color(0xFFCBD4EA), "e" to Color(0xFF7EF0FF))
 
 /** Cromo del campo (slot de la web). pt != null: muestra puntos (vista de jornada). */
@@ -313,11 +336,7 @@ fun SquadCard(id: Int, listed: Boolean, rvm: Rv?) { UiState.ver;
                 FormChips(id)
             }
             Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                if (frame != null) {
-                    val ink = when (tr) { "b" -> Color(0xFF2B1505); "s" -> Color(0xFF1A2033); "e" -> Color(0xFF1E0F45); else -> Color(0xFF2A1A00) }
-                    val nm = when (tr) { "b" -> "BRONCE"; "s" -> "PLATA"; "e" -> "ÉLITE"; else -> "ORO" }
-                    Text(nm, color = ink, fontSize = 9.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.1.sp, lineHeight = 9.sp, modifier = Modifier.padding(bottom = 4.dp).shadow(2.dp, RoundedCornerShape(8.dp)).clip(RoundedCornerShape(8.dp)).background(Brush.linearGradient(*frame.toTypedArray())).padding(horizontal = 7.dp, vertical = 3.dp))
-                }
+                if (frame != null) TierPill(tr, modifier = Modifier.padding(bottom = 4.dp))
                 Small("PUNTOS", size = 10.sp, weight = FontWeight.Bold); Big(p.pts.toString(), 26.sp)
                 Small("MEDIA", size = 10.sp, weight = FontWeight.Bold); Text(if (n > 0) num(avg, 2) else "–", color = C.fg, fontSize = 14.sp)
             }

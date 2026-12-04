@@ -1237,10 +1237,10 @@ body.cl-on{background:#030a2e!important}
 @keyframes tiersh{0%,55%{transform:translateX(-70%)}100%{transform:translateX(70%)}}
 /* plantilla: la carta lleva el marco de su categoría (bronce, plata, oro, élite) */
 .sqw{position:relative;isolation:isolate;border-radius:21px}
-.sqw:has(.sqc .ph.t-b){--tc:#C98A5B;--tk:#2B1505;--tf:linear-gradient(150deg,#F6D9BD 0%,#CF9061 28%,#7A4524 56%,#E3AB80 78%,#A8693A 100%)}
-.sqw:has(.sqc .ph.t-s){--tc:#C7D0E6;--tk:#1A2033;--tf:linear-gradient(150deg,#FFFFFF 0%,#CBD4EA 28%,#7D88A6 56%,#EAF0FA 78%,#9AA6C4 100%)}
-.sqw:has(.sqc .ph.t-g){--tc:#F5C453;--tk:#2A1A00;--tf:linear-gradient(150deg,#FFF4C6 0%,#F5C02E 28%,#B97B0B 56%,#F8D868 78%,#C98B12 100%)}
-.sqw:has(.sqc .ph.t-e){--tc:#7EF0FF;--tk:#1E0F45;--tf:linear-gradient(135deg,#7EF0FF 0%,#B58CFF 26%,#FF8AD8 50%,#FFE27A 74%,#7EF0FF 100%)}
+:is(.sqw,.pc-l,.feedc):has(.ph.t-b){--tc:#C98A5B;--tk:#2B1505;--tf:linear-gradient(150deg,#F6D9BD 0%,#CF9061 28%,#7A4524 56%,#E3AB80 78%,#A8693A 100%)}
+:is(.sqw,.pc-l,.feedc):has(.ph.t-s){--tc:#C7D0E6;--tk:#1A2033;--tf:linear-gradient(150deg,#FFFFFF 0%,#CBD4EA 28%,#7D88A6 56%,#EAF0FA 78%,#9AA6C4 100%)}
+:is(.sqw,.pc-l,.feedc):has(.ph.t-g){--tc:#F5C453;--tk:#2A1A00;--tf:linear-gradient(150deg,#FFF4C6 0%,#F5C02E 28%,#B97B0B 56%,#F8D868 78%,#C98B12 100%)}
+:is(.sqw,.pc-l,.feedc):has(.ph.t-e){--tc:#7EF0FF;--tk:#1E0F45;--tf:linear-gradient(135deg,#7EF0FF 0%,#B58CFF 26%,#FF8AD8 50%,#FFE27A 74%,#7EF0FF 100%)}
 .sqw:has(.sqc .ph[class*=" t-"])::before{content:"";position:absolute;inset:-2px;border-radius:22px;z-index:-1;pointer-events:none;background:var(--tf);box-shadow:0 0 0 .6px rgba(0,0,0,.45),0 8px 20px rgba(0,0,0,.35),0 0 18px color-mix(in srgb,var(--tc) 28%,transparent)}
 .sqw:has(.sqc .ph[class*=" t-"]) .sqc{border-color:transparent;background-image:linear-gradient(118deg,color-mix(in srgb,var(--tc) 20%,transparent),transparent 58%)}
 .sqw:has(.sqc .ph[class*=" t-"]) .sqact{border-color:transparent}
@@ -1250,6 +1250,22 @@ body.cl-on{background:#030a2e!important}
 .sqw:has(.sqc .ph.t-s) .sqc .sr::before{content:"PLATA"}
 .sqw:has(.sqc .ph.t-g) .sqc .sr::before{content:"ORO"}
 .sqw:has(.sqc .ph.t-e) .sqc .sr::before{content:"ÉLITE"}
+/* ficha del jugador: foto con marco metálico y etiqueta de categoría */
+.pc-l{position:relative;isolation:isolate;flex:none}
+.pc-l:has(.ph[class*=" t-"])::before{content:"";position:absolute;inset:-4px;border-radius:21px;z-index:-1;pointer-events:none;background:var(--tf);box-shadow:0 0 0 .6px rgba(0,0,0,.5),0 0 22px color-mix(in srgb,var(--tc) 45%,transparent),0 10px 24px rgba(0,0,0,.45)}
+.pc-l .ph.mk[class*=" t-"]{box-shadow:inset 0 -40px 30px -24px color-mix(in srgb,var(--tc) 55%,transparent)}
+.pc-l:has(.ph[class*=" t-"])::after{position:absolute;left:50%;bottom:-11px;transform:translateX(-50%);z-index:2;padding:4px 9px;border-radius:9px;background:var(--tf);color:var(--tk);font:800 10px/1 var(--font-body);letter-spacing:.12em;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.45)}
+.pc-l:has(.ph.t-b)::after{content:"BRONCE"}
+.pc-l:has(.ph.t-s)::after{content:"PLATA"}
+.pc-l:has(.ph.t-g)::after{content:"ORO"}
+.pc-l:has(.ph.t-e)::after{content:"ÉLITE"}
+/* fotos pequeñas (listas, buscador, favoritos...): aro de categoría con brillo */
+.ph[class*=" t-"]:not(.lg):not(.xl):not(.mk){box-shadow:inset 0 0 0 2px var(--tc),0 2px 8px color-mix(in srgb,var(--tc) 35%,transparent)}
+/* actividad: movimientos con jugador llevan su foto y el color de su categoría */
+.feedc.hasp{display:flex;gap:12px;align-items:center}
+.feedc.hasp>.fdb{flex:1;min-width:0}
+.fdav{flex:none;background:none;border:0;padding:0;cursor:pointer}
+.feedc.hasp:has(.ph[class*=" t-"]){background-image:linear-gradient(118deg,color-mix(in srgb,var(--tc) 16%,transparent),transparent 55%)}
 @media (prefers-reduced-motion:reduce){.ph.t-e::after{animation:none!important}}
 /* carrera de clasificación */
 .race{position:relative;margin-top:6px}
@@ -2294,7 +2310,8 @@ function viewFeed(){
     if(dl!==last){out+='<div class="feeddate">'+dl+'</div>';last=dl}
     var clause=/cláusula/i.test(it.x||''),title=it.k==='admin'?'Administrador':it.k==='msg'?'Mensaje':clause?'Clausulazo':it.k==='jornada'?'Mercado':it.k==='mercado'?'Tu puja':'Operación de mercado';
     var ik=it.k==='admin'?'ad':it.k==='msg'?'ms':clause?'cl':it.k==='jornada'?'jr':it.k==='mercado'?'mk':'op';
-    out+='<div class="tli k-'+ik+'"><span class="tdot"><svg viewBox="0 0 24 24" aria-hidden="true">'+FEEDI[ik]+'</svg></span><div class="feedc'+(it.mine?' mine':'')+'"><div class="feedh"><b>'+title+'</b><time>'+p(hh.getHours())+':'+p(hh.getMinutes())+'</time></div><div class="feedx">'+esc(it.x)+'</div></div></div>';
+    var pi=it.a!=null?pidOf(+it.a):null;if(pi!=null&&!P[pi])pi=null;
+    out+='<div class="tli k-'+ik+'"><span class="tdot"><svg viewBox="0 0 24 24" aria-hidden="true">'+FEEDI[ik]+'</svg></span><div class="feedc'+(it.mine?' mine':'')+(pi!=null?' hasp':'')+'"><div class="fdb"><div class="feedh"><b>'+title+'</b><time>'+p(hh.getHours())+':'+p(hh.getMinutes())+'</time></div><div class="feedx">'+esc(it.x)+'</div></div>'+(pi!=null?'<button class="fdav" data-a="player" data-id="'+pi+'" aria-label="Ver '+esc(P[pi].n)+'">'+avatar(pi,'')+'</button>':'')+'</div></div>';
   });
   return out+'</div>';
 }
