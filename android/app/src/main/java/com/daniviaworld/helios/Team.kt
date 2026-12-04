@@ -86,7 +86,7 @@ fun DragGhost() { UiState.ver;
 fun ViewTeam() { UiState.ver;
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
         TStat("Plantilla", S.squad.size.toString() + "/26")
-        if (liveCounts(S.rp, S.r0)) TStat("Jornada $CUR · en directo", myLive().toString() + " pts", C.hot)
+        if (liveCounts(S.rp, S.r0)) TStat("Jornada $CUR · en directo", myLive().toString() + " pts", Color(0xFF2ECC71))
         else if (lineupLocked()) TStat("Jornada $CUR", "En juego")
         else TStat("Jornada " + (if (CUR != 0) CUR else 9) + " · cierra en", if (S.deadline > 0) cd(S.deadline - now()) else "–")
         TStat("Valor equipo", fmt(teamValue()), alignEnd = true)
@@ -125,7 +125,7 @@ private fun TeamLineup() { UiState.ver;
     val forms = ArrayList<Pair<String, String>>()
     if (FORM[S.formation] == null) forms.add("__" to S.formation + " personalizada")
     for (f in FORM.keys) forms.add(f to f)
-    Seg(forms, if (FORM[S.formation] == null) "__" else S.formation) { if (it != "__") { applyFormation(it); render() } }
+    Seg(forms, if (FORM[S.formation] == null) "__" else S.formation, fit = "grid4") { if (it != "__") { applyFormation(it); render() } }
     Pitch(Modifier.padding(top = 10.dp)) {
         for (pos in listOf("DEL", "MED", "DEF", "POR")) PitchRow {
             S.lineup[pos]!!.forEachIndexed { i, id ->

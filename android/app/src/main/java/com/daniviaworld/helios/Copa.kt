@@ -250,7 +250,7 @@ fun medCheck() {
 private var sealing = false
 fun copaSeal() {
     try {
-        if (sealing || !REAL || !S.lg.admin || FIX == null) return
+        if (sealing || !REAL || !S.lg.admin || FIX == null || !S.mLoaded || !S.rsLoaded || S.rv.isEmpty()) return
         for (k in listOf("copa", "cl")) withCmp(k) {
             val c = copaCfg() ?: return@withCmp
             if (c["champ"] != null) return@withCmp

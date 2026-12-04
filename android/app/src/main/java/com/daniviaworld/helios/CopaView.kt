@@ -1,5 +1,8 @@
 package com.daniviaworld.helios
 
+import androidx.compose.ui.draw.shadow
+import androidx.compose.foundation.shape.CircleShape
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -42,7 +45,7 @@ fun ViewCopa() {
     val cl = CMP == "cl"; val sk = CopaSkin(cl)
     val c = copaCfg(); val br = copaBracket()
     if (cl) {
-        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Brush.verticalGradient(listOf(Color(0xFF0B1A6E), Color(0xFF040C40), Color(0xFF02061F)))).padding(horizontal = 10.dp, vertical = 6.dp)) {
+        Column(Modifier.fillMaxWidth()) {
             ClHero(if (c != null && br != null) S.lg.name + " · " + listOf0(c["uids"]).size + " mánagers" + (if (br.legs == 2) " · ida y vuelta" else "") else S.lg.name)
             CopaBody(c, br, sk)
             Gap(14)
@@ -59,9 +62,13 @@ private fun ClHero(sub: String) { UiState.ver;
     Column(Modifier.padding(top = 4.dp).fillMaxWidth().clip(RoundedCornerShape(20.dp))
         .background(Brush.radialGradient(listOf(Color(0xFF2B55D6), Color(0xFF0D2287), Color(0xFF040C40)), radius = 900f))
         .border(1.dp, Color(0x6696B9FF), RoundedCornerShape(20.dp)).padding(start = 14.dp, end = 14.dp, top = 26.dp, bottom = 20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Text("⭐", fontSize = 44.sp)
+        Box(Modifier.size(92.dp).shadow(18.dp, CircleShape, ambientColor = Color(0xFF82B4FF), spotColor = Color(0xFF82B4FF)).clip(CircleShape)
+            .background(Brush.radialGradient(listOf(Color(0x59BED7FF), Color(0x0D78AAFF)))).border(2.dp, Color(0x73BED7FF), CircleShape), contentAlignment = Alignment.Center) {
+            Trophy(62, listOf(Color.White, Color(0xFFC7D9FF), Color(0xFF6F8FD8)))
+        }
         Text("HELIOS FANTASY DWT", color = Color(0xFFA9C4FF), fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 3.sp, modifier = Modifier.padding(top = 6.dp))
-        Text("CHAMPIONS", color = Color.White, fontFamily = Display, fontWeight = FontWeight.ExtraBold, fontSize = 40.sp, letterSpacing = 6.sp, modifier = Modifier.padding(top = 6.dp, bottom = 4.dp))
+        Text("CHAMPIONS", fontFamily = Display, fontWeight = FontWeight.ExtraBold, fontSize = 40.sp, letterSpacing = 6.4.sp, modifier = Modifier.padding(top = 6.dp, bottom = 4.dp),
+            style = androidx.compose.ui.text.TextStyle(brush = Brush.verticalGradient(0.2f to Color.White, 1f to Color(0xFF9FBCFF))))
         Text(sub, color = Color(0xFFC9DBFF), fontSize = 13.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
     }
 }
@@ -82,12 +89,24 @@ private fun CopaBody(c: Map<String, Any?>?, br: Bracket?, sk: CopaSkin) { UiStat
     if (br == null) { MeBox(sk, (if (cl) "La Champions" else "La Copa") + " está activada, pero aún no se ha sorteado.", if (S.lg.admin) "Elige las jornadas y haz el sorteo en Ajustes de la liga." else "El administrador la sorteará pronto y verás aquí el cuadro."); CopaHow(c, sk, br); return }
     val me = S.user?.uid; val m = copaMine(br)
     if (br.champ != null) {
-        val r = RoundedCornerShape(18.dp)
-        Column(Modifier.padding(top = 12.dp).fillMaxWidth().clip(r).background(Brush.radialGradient(listOf(Color(0xFFFFE27A), Color(0xFFD99A0B), Color(0xFF8A5A00)), radius = 900f)).padding(18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(if (cl) "⭐" else "🏆", fontSize = 34.sp)
-            Text(if (cl) "Campeón de Champions" else "Campeón de la Copa", color = Color(0xFF2A1A00), fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-            Text(copaName(br.champ) + (if (br.champ == me) " (tú)" else ""), color = Color(0xFF2A1A00), fontFamily = Display, fontWeight = FontWeight.ExtraBold, fontSize = 26.sp, modifier = Modifier.padding(vertical = 4.dp))
-            Text("Premio: +" + fmt(copaPrize(c)) + " para empezar la próxima temporada y " + (if (cl) "el distintivo ⭐ Campeón de Champions" else "distintivo de campeón"), color = Color(0xFF2A1A00), fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
+        if (cl) {
+            val r = RoundedCornerShape(18.dp)
+            Column(Modifier.padding(top = 12.dp).fillMaxWidth().clip(r).background(Brush.radialGradient(listOf(Color(0xFFFFE27A), Color(0xFFD99A0B), Color(0xFF8A5A00)), radius = 900f)).padding(18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Trophy(60, listOf(Color.White, Color(0xFFC7D9FF), Color(0xFF6F8FD8)))
+                Text("CAMPEÓN DE CHAMPIONS", color = Color(0xFF2A1A00), fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.9.sp, modifier = Modifier.padding(top = 4.dp))
+                Text(copaName(br.champ) + (if (br.champ == me) " (tú)" else ""), color = Color(0xFF2A1A00), fontFamily = Display, fontWeight = FontWeight.ExtraBold, fontSize = 26.sp, modifier = Modifier.padding(vertical = 4.dp))
+                Text("Premio: +" + fmt(copaPrize(c)) + " para empezar la próxima temporada y el distintivo ⭐ Campeón de Champions", color = Color(0xFF2A1A00), fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
+            }
+        } else {
+            val r = RoundedCornerShape(16.dp)
+            Row(Modifier.padding(top = 12.dp).fillMaxWidth().clip(r).background(C.surface).border(1.dp, C.line, r).padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text("🏆", fontSize = 34.sp)
+                Column(Modifier.weight(1f)) {
+                    Small("Campeón de la Copa")
+                    Text(copaName(br.champ) + (if (br.champ == me) " (tú)" else ""), color = C.fg, fontWeight = FontWeight.Bold, fontSize = 20.sp)
+                    Small("Premio: +" + fmt(copaPrize(c)) + " para empezar la próxima temporada y distintivo de campeón")
+                }
+            }
         }
     } else if (m != null) when (m.st) {
         "grp" -> MeBox(sk, "Fase de grupos: vas " + m.pos + "º en el grupo " + m.g!!.name + ".", "Pasan los dos primeros.")
@@ -109,7 +128,8 @@ private fun CopaBody(c: Map<String, Any?>?, br: Bracket?, sk: CopaSkin) { UiStat
     if (cl) { PhTitle(sk, "Cuadro final"); ClBracket(br); PhTitle(sk, "Partidos") }
     for (R in br.rounds) {
         Row(Modifier.padding(top = 16.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(R.stage + " · " + copaJ(R), fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = 18.sp, color = if (cl) ClHd else C.fg)
+            Box(Modifier.size(4.dp, 17.dp).clip(RoundedCornerShape(2.dp)).background(if (cl) Brush.verticalGradient(listOf(Color(0xFF8FD8FF), Color(0xFF2A52D0))) else SunBrush)); Spacer(Modifier.width(9.dp))
+            Text(R.stage + " · " + copaJ(R), fontWeight = FontWeight.Bold, fontSize = 15.sp, color = if (cl) ClHd else C.fg)
             val (bg, fg) = when (R.state) { "live" -> Pair(C.hot, C.hotInk); "done" -> Pair(C.surface2, C.fg); else -> Pair(C.surface2, C.muted) }
             Text(if (R.state == "done") "Terminada" else if (R.state == "live") "En juego" else "Pendiente", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = fg, modifier = Modifier.padding(start = 6.dp).clip(RoundedCornerShape(99.dp)).background(bg).padding(horizontal = 8.dp, vertical = 2.dp))
         }
@@ -167,7 +187,7 @@ private fun CopaGroups(br: Bracket, sk: CopaSkin) { UiState.ver;
     val G = br.groups ?: return; val me = S.user?.uid
     val n = G.groups.sumOf { it.uids.size }
     for (g in G.groups) {
-        Text("Grupo " + g.name, fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = 18.sp, color = if (sk.cl) ClHd else C.fg, modifier = Modifier.padding(top = 14.dp, bottom = 8.dp))
+        H3("Grupo " + g.name, 14, sk.cl, if (sk.cl) ClHd else C.fg)
         CPanel(sk) {
             Column(Modifier.padding(horizontal = 2.dp, vertical = 4.dp)) {
                 @Composable
@@ -325,7 +345,7 @@ private fun CopaAdminOne(k: String) { UiState.ver;
             Column(Modifier.padding(vertical = 12.dp)) {
                 Text("Tipo de $Cn", fontWeight = FontWeight.Bold, color = C.fg)
                 Small((if (copaFmt(c) == "groups") (if (n >= 12) "Con $n mánagers: 4 grupos y los dos primeros pasan a cuartos." else if (n >= 6) "Con $n mánagers: 2 grupos (todos contra todos) y los dos primeros de cada uno pasan a semifinales." else "Con $n mánagers: un solo grupo y pasan a la fase final " + copaQ(n) + ".") else "Eliminatoria directa: pierdes y estás fuera.") + " Los grupos dan muchos más partidos a todos.", modifier = Modifier.padding(top = 3.dp, bottom = 6.dp))
-                Seg(listOf("groups" to "Grupos + eliminatoria", "ko" to "Eliminatoria directa"), copaFmt(c)) { f ->
+                Seg(listOf("groups" to "Grupos + eliminatoria", "ko" to "Eliminatoria directa"), copaFmt(c), fit = "fit") { f ->
                     val m = cfgMut(k) ?: return@Seg; m["fmt"] = f; m["rounds"] = listOf0(m["rounds"]).take(withCmp(k) { copaTotal(n, m) }); Cloud.rulesChanged(); render()
                 }
             }
@@ -333,7 +353,7 @@ private fun CopaAdminOne(k: String) { UiState.ver;
             Column(Modifier.padding(vertical = 12.dp)) {
                 Text("Formato de las eliminatorias", fontWeight = FontWeight.Bold, color = C.fg)
                 Small("Con ida y vuelta hay el doble de partidos: cada cruce se juega en dos jornadas y se suman los puntos.", modifier = Modifier.padding(top = 3.dp, bottom = 6.dp))
-                Seg(listOf("1" to "Un partido", "2" to "Ida y vuelta"), legs.toString()) { v ->
+                Seg(listOf("1" to "Un partido", "2" to "Ida y vuelta"), legs.toString(), fit = "fit") { v ->
                     val m = cfgMut(k) ?: return@Seg; m["legs"] = if (v == "2") 2L else 1L; m["rounds"] = listOf0(m["rounds"]).take(withCmp(k) { copaTotal(n, m) }); Cloud.rulesChanged(); render()
                 }
             }

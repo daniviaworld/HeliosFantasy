@@ -1,5 +1,7 @@
 package com.daniviaworld.helios
 
+import androidx.compose.foundation.layout.fillMaxHeight
+
 import android.os.Handler
 import android.os.Looper
 import androidx.compose.foundation.Canvas
@@ -58,7 +60,14 @@ fun Item(last: Boolean = false, content: @Composable ColumnScope.() -> Unit) { U
     Column(Modifier.fillMaxWidth().padding(vertical = 12.dp), content = content)
     if (!last) Hr()
 }
-@Composable fun H3(t: String, top: Int = 16) = Text(t, fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = 19.sp, color = C.fg, modifier = Modifier.padding(top = top.dp, bottom = 8.dp))
+/** h3 de la web: Barlow 700 15px con barrita de color a la izquierda (azul en la Champions). */
+@Composable fun H3(t: String, top: Int = 16, cl: Boolean = false, color: Color = C.fg) { UiState.ver
+    Row(Modifier.padding(top = top.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(4.dp, 17.dp).clip(RoundedCornerShape(2.dp)).background(if (cl) Brush.verticalGradient(listOf(Color(0xFF8FD8FF), Color(0xFF2A52D0))) else SunBrush))
+        Spacer(Modifier.width(9.dp))
+        Text(t, fontWeight = FontWeight.Bold, fontSize = 15.sp, lineHeight = 17.sp, color = color)
+    }
+}
 @Composable fun Muted(t: String, top: Int = 0) = Small(t, modifier = Modifier.padding(top = top.dp, start = 2.dp, end = 2.dp))
 
 // ---------- favoritos ----------
@@ -116,33 +125,35 @@ private fun MCard(l: Listing, nowT: Long) { UiState.ver;
     val min = if (comp) VAL[id] else (l.ask ?: VAL[id])
     val who = if (comp) "LaLiga" else if (mineL) "Tuyo, en venta" else if (rb("anon")) "Otro mánager" else l.seller
     val fcm = favCol(p.t)?.map { cssColor(it) }
-    val sh = RoundedCornerShape(14.dp)
+    val sh = RoundedCornerShape(18.dp)
     var m = Modifier.padding(top = 10.dp).fillMaxWidth().clip(sh).background(C.surface)
     if (fcm != null) m = m.background(Brush.horizontalGradient(listOf(fcm[0].copy(alpha = 0.22f), fcm[1].copy(alpha = 0.10f), Color.Transparent)))
     if (C.dark) m = m.background(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.045f), Color.Transparent)))
     Box(m.border(1.dp, C.line, sh)) {
         if (fcm != null) Box(Modifier.align(Alignment.CenterEnd).offset(x = 10.dp).rotate(-8f).alpha(0.1f)) { Crest(p.t, 110.dp) }
+        Box(Modifier.matchParentSize()) { Box(Modifier.width(3.dp).fillMaxHeight().background(Brush.verticalGradient(listOf(Cyan, Cyan.copy(alpha = 0.35f))))) }
         Row(Modifier.padding(10.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Box(Modifier.size(84.dp, 100.dp).clickable { sheetPlayer(id) }) {
                 Ph(id, "xl", Modifier.align(Alignment.Center))
-                Box(Modifier.align(Alignment.BottomEnd)) { Crest(p.t, 22.dp) }
+                Box(Modifier.align(Alignment.TopEnd).padding(top = 4.dp, end = 4.dp)) { Crest(p.t, 22.dp) }
             }
             Column(Modifier.weight(1f).heightIn(min = 100.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     PosChip(p.p)
                     Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
-                        Text(p.n, fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = 20.sp, color = C.fg, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, false)); AvailBadge(id)
+                        Text(p.n, fontFamily = Display, fontWeight = FontWeight.ExtraBold, fontStyle = FontStyle.Italic, fontSize = 22.sp, color = C.fg, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, false)); AvailBadge(id)
                     }
-                    Row(verticalAlignment = Alignment.Bottom) { Small("PTS ", size = 11.sp, weight = FontWeight.SemiBold); Text(p.pts.toString(), fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = 22.sp, color = C.fg) }
+                    Row(verticalAlignment = Alignment.Bottom) { Small("PTS ", size = 11.sp, weight = FontWeight.SemiBold); Text(p.pts.toString(), fontFamily = Display, fontWeight = FontWeight.ExtraBold, fontStyle = FontStyle.Italic, fontSize = 24.sp, color = C.fg) }
                 }
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Small("Valor", size = 14.sp, weight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                        Text("€ ", color = C.accentText, fontSize = 14.sp, fontWeight = FontWeight.Bold); Text(eur(VAL[id]), color = C.accentText, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                        Box(Modifier.size(20.dp).clip(CircleShape).background(Brush.verticalGradient(listOf(Color(0xFFFFE27A), Color(0xFFF2A20F)))), contentAlignment = Alignment.Center) { Text("€", color = Color(0xFF3A2400), fontSize = 12.sp, fontWeight = FontWeight.ExtraBold) }
+                        Spacer(Modifier.width(6.dp)); Text(eur(VAL[id]), color = C.accentText, fontWeight = FontWeight.Bold, fontSize = 16.sp)
                     }
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Small("Puja mínima", size = 14.sp, weight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                        Text(eur(min), color = C.fg, fontWeight = FontWeight.ExtraBold, fontSize = 18.sp)
+                        Text(eur(min), color = C.fg, fontWeight = FontWeight.Medium, fontSize = 19.sp)
                     }
                     Text(pct(c) + " hoy", fontSize = 12.sp, color = if (c >= 0) C.good else C.bad, textAlign = TextAlign.End, modifier = Modifier.fillMaxWidth())
                 }
@@ -176,7 +187,7 @@ fun ViewMarket() {
     if (tabs.none { it.first == S.mtab }) S.mtab = "market"
     H2("Mercado de fichajes")
     Gap(12)
-    Seg(tabs, S.mtab) { S.mtab = it; render() }
+    Seg(tabs, S.mtab, fit = "fit") { S.mtab = it; render() }
     when (S.mtab) {
         "market" -> {
             Panel(Modifier.padding(top = 12.dp), pad = true) {
@@ -266,7 +277,7 @@ private fun OpsView(nowT: Long) { UiState.ver;
     val bidIds = S.bids.keys.filter { id -> S.listings.any { it.id == id } }
     val outN = outDeals().count { it["status"] == "pending" || it["status"] == "accepted" }; val nBuy = bidIds.size + outN
     Gap(10)
-    Seg(listOf("buy" to "Compra" + (if (nBuy > 0) " ($nBuy)" else ""), "sell" to "Venta" + (if (nIn > 0) " ($nIn)" else "")), ot) { S.otab = it; render() }
+    Seg(listOf("buy" to "Compra" + (if (nBuy > 0) " ($nBuy)" else ""), "sell" to "Venta" + (if (nIn > 0) " ($nIn)" else "")), ot, fit = "fit") { S.otab = it; render() }
     if (ot == "buy") {
         H3("Ofertas de compra · " + nBuy + " jugador" + (if (nBuy == 1) "" else "es"))
         if (bidIds.isNotEmpty()) ListBox(Modifier.padding(top = 0.dp)) {

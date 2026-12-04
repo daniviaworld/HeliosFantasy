@@ -1,0 +1,100 @@
+package com.daniviaworld.helios
+
+import android.app.Application
+import android.graphics.Bitmap
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onRoot
+import androidx.test.core.app.ApplicationProvider
+import com.google.firebase.FirebaseApp
+import com.google.firebase.FirebaseOptions
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import java.io.File
+import java.io.FileOutputStream
+
+/**
+ * Genera una liga de prueba (la guarda en dataset.json para la web) y saca una captura de cada pantalla de la app.
+ * Se ejecuta a mano: DS_DIR=/ruta gradle testDebugUnitTest --tests '*DesignShots*'
+ */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(application = Application::class, sdk = [33], qualifiers = "w390dp-h2400dp-xhdpi")
+class DesignShots {
+    @get:Rule val rule = createAndroidComposeRule<androidx.activity.ComponentActivity>()
+    private val dir = File(System.getenv("DS_DIR") ?: "build/design")
+
+    @Before fun setUp() {
+        val ctx = ApplicationProvider.getApplicationContext<Application>()
+        if (FirebaseApp.getApps(ctx).isEmpty()) FirebaseApp.initializeApp(ctx, FirebaseOptions.Builder().setApiKey("x").setApplicationId("1:1:android:1").setProjectId("test-helios").build())
+        Prefs.init(ctx); Ui.ctx = ctx
+    }
+
+    private fun shot(name: String) {
+        rule.waitForIdle()
+        val v = rule.activity.window.decorView
+        val b = Bitmap.createBitmap(v.width, v.height, Bitmap.Config.ARGB_8888)
+        v.draw(android.graphics.Canvas(b))
+        FileOutputStream(File(dir, "app-$name.png")).use { b.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
+    @Test fun capturas() {
+        if (System.getenv("DS_DIR") == null) return
+        dir.mkdirs()
+        val cat = Fake.catalog(); val fx = Fake.fixtures(); val pts = Fake.points(cat); val live = Fake.live(); val rules = Fake.rules()
+        // ---- documentos de Firestore ----
+        applyCatalog(cat); FIX = parseFix(fx); PTS = pts; LIVE = live; applyPoints()
+        S.authReady = true; S.user = User("me", "Dani", "dani@test.es")
+        val lgDoc = mapOf("name" to "Liga Helios", "adminUid" to "me", "code" to "HELIOS-7K2P", "memberUids" to (listOf("me") + (1..7).map { "u$it" }), "rules" to rules)
+        S.leagues = listOf(LeagueRef("L1", "Liga Helios", true, "HELIOS-7K2P", 8)); S.lg = S.leagues[0]
+        Cloud.leagueInit(mergeRules(rules)); S.fav = "BET"
+        val names = listOf("Javi", "Lucía", "Marcos", "Sara", "Pablo", "Irene", "Rubén")
+        val favs = listOf("RMA", "ATM", "", "SEV", "BAR", "VAL", "ATH")
+        val members = LinkedHashMap<String, Map<String, Any?>>()
+        for (i in 1..7) {
+            val p = LinkedHashMap(Cloud.genMember(100.0, false)); p["uid"] = "u$i"; p["name"] = names[i - 1]; p["fav"] = favs[i - 1]
+            val rp = (1..Fake.DONE).associate { it.toString() to (38L + ((i * 11 + it * 7) % 35)) }; p["rp"] = rp; p["tot"] = rp.values.sum(); p["r0"] = 1L
+            p["j"] = rp[Fake.DONE.toString()]; members["u$i"] = p
+        }
+        S.rv = members.map { (u, x) -> Cloud.rvOf(u, x) }
+        S.rsLoaded = true; S.mLoaded = true; S.r0 = 1
+        settleRounds(); S.saved = true
+        members["me"] = payload()
+        val free = P.map { it.a }.filter { a -> members.values.none { m -> listOf0(m["squad"]).any { numL(it) == a } } }
+        val mkt = mapOf("end" to (Fake.now + 9 * 3600000L), "round" to 5L, "values" to emptyMap<String, Any?>(), "listings" to free.filter { it > 0 }.take(16) + free.filter { it < 0 }.take(2))
+        S.mkt = mkt; applyMarket()
+        val news = listOf(
+            mapOf("k" to "fichaje", "ts" to Fake.now - 3600000, "x" to names[1] + " ficha a " + P[30].n + " por 4.250.000 €", "a" to P[30].a),
+            mapOf("k" to "clausula", "ts" to Fake.now - 7200000, "x" to names[3] + " paga la cláusula de " + P[55].n + " (8.100.000 €)", "a" to P[55].a),
+            mapOf("k" to "jornada", "ts" to Fake.now - 86400000, "x" to "Jornada " + Fake.DONE + " cerrada. Gana " + names[4] + "."))
+        S.news = news.map { NewsIt(it["k"] as String, it["ts"] as Long, it["x"] as String, false, it["a"] as Long?) } + NewsIt("jornada", -1, "Bienvenido a «Liga Helios». Código de la liga: HELIOS-7K2P.")
+        S.act = S.news.filter { it.ts > 0 }
+        // dataset para la web
+        val ds = linkedMapOf<String, Any?>("now" to Fake.now, "user" to mapOf("uid" to "me", "displayName" to "Dani", "email" to "dani@test.es"),
+            "docs" to linkedMapOf<String, Any?>("catalog/main" to cat, "catalog/fixtures" to fx, "points/season" to pts, "points/live" to live,
+                "leagues/L1" to lgDoc, "leagues/L1/market/state" to mkt) .apply {
+                    for ((u, m) in members) put("leagues/L1/members/$u", m)
+                    news.forEachIndexed { i, n -> put("leagues/L1/news/n$i", n) }
+                })
+        File(dir, "dataset.json").writeText(toJson(ds))
+        // ---- capturas ----
+        Cloud.loadingLeague = false
+        newsMark(LAST); for (k in listOf("copa", "cl")) { Prefs.set(annKey(k), "99"); Prefs.set(annKey(k) + ".s", "99") }
+        rule.setContent { App() }
+        for (tab in listOf("liga", "team", "market", "home", "set", "perfil", "copa", "cl", "leagues")) { S.tab = tab; S.vm = null; render(); shot(tab) }
+        S.tab = "liga"; S.sort = "j"; render(); shot("liga-jornada")
+        S.sort = "val"; render(); shot("liga-valor")
+        S.sort = "tot"; render()
+        Ui.newsR = Fake.DONE; render(); shot("gaceta"); Ui.newsR = null
+        annShow(annList("copa").first { it.r > LAST }.r, false, false, "copa"); render(); shot("anuncio-copa"); Ui.annOpen = null
+        annShow(annList("cl").first { it.r > LAST }.r, false, false, "cl"); render(); shot("anuncio-cl"); Ui.annOpen = null
+        sheetPlayer(S.squad.first { P[it].p != "ENT" }); render(); shot("ficha"); Ui.close()
+        println("CAPTURAS EN " + dir.absolutePath)
+    }
+}

@@ -133,11 +133,11 @@ fun Btn(t: String, kind: String = "", sm: Boolean = false, full: Boolean = false
         "primary" -> m.background(PrimaryBrush)
         "gold" -> m.background(GoldBrush)
         "ghost" -> m.background(Color.White.copy(alpha = 0.07f)).border(1.dp, Color.White.copy(alpha = 0.3f), r)
-        "danger" -> m.background(C.surface).border(1.dp, C.bad.copy(alpha = 0.6f), r)
-        else -> m.background(if (C.dark) Color.White.copy(alpha = 0.05f) else C.surface).border(1.dp, C.line, r)
+        "danger" -> if (Th.skin == "helios") segOff(m, r) else m.background(C.surface).border(1.dp, C.bad.copy(alpha = 0.6f), r)
+        else -> segOff(m, r)
     }
     m = m.alpha(if (enabled) 1f else 0.55f).clickable(enabled = enabled) { onClick() }.padding(horizontal = if (sm) 12.dp else 16.dp)
-    val col = when (kind) { "primary" -> Color(0xFF26060B); "gold" -> Color(0xFF1B1400); "ghost" -> HeadFg; "danger" -> C.bad; else -> C.fg }
+    val col = when (kind) { "primary" -> Color(0xFF26060B); "gold" -> Color(0xFF1B1400); "ghost" -> HeadFg; "danger" -> C.bad; else -> segFg() }
     Box(m, contentAlignment = Alignment.Center) { Text(t, color = col, fontWeight = FontWeight.Bold, fontSize = if (sm) 14.sp else 15.sp, textAlign = TextAlign.Center) }
 }
 @Composable
@@ -145,22 +145,42 @@ fun LinkBtn(t: String, color: Color = C.muted, onClick: () -> Unit) { UiState.ve
     Box(Modifier.fillMaxWidth().heightIn(min = 40.dp).clickable { onClick() }, contentAlignment = Alignment.Center) { Text(t, color = color, fontSize = 14.sp, fontWeight = FontWeight.SemiBold) }
 }
 
-/** Segmento de pestañas (.seg). */
+/** Segmento de pestañas (.seg). fit: "" se desplaza; "fit" reparte el ancho (.seg.fit); "n4" columnas iguales (.seg.fit.n4); "grid4" rejilla de 4 (Formación). */
 @Composable
-fun Seg(items: List<Pair<String, String>>, sel: String, badge: Map<String, Int> = emptyMap(), onSel: (String) -> Unit) { UiState.ver;
-    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(top = 3.dp, bottom = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        for ((k, l) in items) {
-            val on = k == sel; val r = RoundedCornerShape(20.dp)
-            var m = Modifier.heightIn(min = 40.dp).clip(r)
-            m = if (on) m.background(SunBrush) else m.background(C.surface).border(1.dp, C.line, r)
-            Row(m.clickable { onSel(k) }.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(l, color = if (on) Color(0xFF26060B) else C.muted, fontWeight = FontWeight.Bold, fontSize = 14.sp, modifier = Modifier.padding(vertical = 10.dp))
-                val b = badge[k] ?: 0
-                if (b > 0) { Spacer(Modifier.width(6.dp)); Text(b.toString(), color = Color(0xFF02222B), fontSize = 10.sp, fontWeight = FontWeight.Bold, modifier = Modifier.clip(CircleShape).background(Cyan).padding(horizontal = 5.dp, vertical = 1.dp)) }
+fun Seg(items: List<Pair<String, String>>, sel: String, badge: Map<String, Int> = emptyMap(), fit: String = "", onSel: (String) -> Unit) { UiState.ver;
+    val small = fit == "n4" || (fit == "fit" && items.size >= 5)
+    @Composable fun Pill(k: String, l: String, m0: Modifier) {
+        val on = k == sel; val r = RoundedCornerShape(20.dp)
+        var m = m0.heightIn(min = if (fit == "n4") 42.dp else if (fit == "grid4") 36.dp else 40.dp).clip(r)
+        m = if (on) m.background(SunBrush) else segOff(m, r)
+        Row(m.clickable { onSel(k) }.padding(horizontal = if (fit == "") 8.dp else if (fit == "fit") 5.dp else 2.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
+            Text(l, color = if (on) Color(0xFF26060B) else segFg(), fontWeight = FontWeight.Bold, fontSize = if (small) 12.5.sp else 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false,
+                modifier = Modifier.padding(vertical = 10.dp).weight(1f, fill = false))
+            val b = badge[k] ?: 0
+            if (b > 0) { Spacer(Modifier.width(6.dp)); Text(b.toString(), color = Color(0xFF02222B), fontSize = 10.sp, fontWeight = FontWeight.Bold, modifier = Modifier.clip(CircleShape).background(Cyan).padding(horizontal = 5.dp, vertical = 1.dp)) }
+        }
+    }
+    when (fit) {
+        "" -> Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(top = 3.dp, bottom = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            for ((k, l) in items) Pill(k, l, Modifier)
+        }
+        "grid4" -> Column(Modifier.fillMaxWidth().padding(top = 3.dp, bottom = 6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            for (row in items.chunked(4)) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                for ((k, l) in row) Pill(k, l, Modifier.weight(1f))
+                repeat(4 - row.size) { Spacer(Modifier.weight(1f)) }
             }
+        }
+        else -> Row(Modifier.fillMaxWidth().padding(top = 3.dp, bottom = 6.dp), horizontalArrangement = Arrangement.spacedBy(if (fit == "n4") 5.dp else 6.dp)) {
+            for ((k, l) in items) Pill(k, l, Modifier.weight(if (fit == "n4") 1f else (0.6f + l.length / 8f)))
         }
     }
 }
+/** Botón sin pulsar de la piel Helios: azul con relieve (.btn / .seg button). */
+fun segOff(m: Modifier, r: androidx.compose.ui.graphics.Shape): Modifier =
+    if (Th.skin != "helios") m.background(C.surface).border(1.dp, C.line, r)
+    else if (C.dark) m.background(Brush.linearGradient(listOf(Color(0xFF2B4799), Color(0xFF16275F)))).border(1.dp, Color(0x7396B9FF), r)
+    else m.background(Brush.linearGradient(listOf(Color(0xFFF1F5FF), Color(0xFFD6E2FF)))).border(1.dp, Color(0xFF9DB6F2), r)
+fun segFg(): Color = if (Th.skin != "helios") C.muted else if (C.dark) Color(0xFFEAF1FF) else Color(0xFF17316F)
 /** Pestañas grandes subrayadas (.utabs). */
 @Composable
 fun UTabs(items: List<Pair<String, String>>, sel: String, onSel: (String) -> Unit) { UiState.ver;

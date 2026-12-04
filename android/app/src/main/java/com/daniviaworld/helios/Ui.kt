@@ -1,5 +1,7 @@
 package com.daniviaworld.helios
 
+import androidx.compose.ui.draw.drawBehind
+
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -159,12 +161,12 @@ fun App() {
 @Composable
 private fun Header() { UiState.ver;
     Column(Modifier.fillMaxWidth().shadow(14.dp).background(TopBrush).statusBarsPadding()) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             if (S.lg.id != null) {
-                Box(Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).border(1.dp, Color.White.copy(alpha = 0.28f), RoundedCornerShape(12.dp)).background(Color.White.copy(alpha = 0.06f)).clickable { sheetMenu() }, contentAlignment = Alignment.Center) {
-                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) { repeat(3) { Box(Modifier.size(18.dp, 2.dp).background(HeadFg)) } }
+                Box(Modifier.size(36.dp).clip(RoundedCornerShape(10.dp)).clickable { sheetMenu() }, contentAlignment = Alignment.Center) {
+                    Column(verticalArrangement = Arrangement.spacedBy(4.5.dp)) { repeat(3) { Box(Modifier.size(20.dp, 2.2.dp).clip(RoundedCornerShape(1.dp)).background(HeadFg)) } }
                 }
-                Spacer(Modifier.width(10.dp))
+                Spacer(Modifier.width(8.dp))
             }
             Row(Modifier.weight(1f).clickable { Ui.tab("leagues") }, verticalAlignment = Alignment.CenterVertically) {
                 Image(painterResource(R.drawable.logo), null, Modifier.size(38.dp).clip(RoundedCornerShape(11.dp)).border(1.5.dp, Color(0x99FFD23F), RoundedCornerShape(11.dp)))
@@ -399,7 +401,9 @@ fun inviteText() = "Únete a mi liga «" + S.lg.name + "» en Helios Fantasy DWT
 // ---------- mis ligas ----------
 @Composable
 private fun ViewLeagues() { UiState.ver;
-    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { Image(painterResource(R.drawable.logo), "Helios Fantasy DWT", Modifier.size(132.dp)) }
+    Box(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 6.dp), contentAlignment = Alignment.Center) {
+        Image(painterResource(R.drawable.logo), "Helios Fantasy DWT", Modifier.size(150.dp).shadow(24.dp, RoundedCornerShape(34.dp), ambientColor = Color(0xFFFF9A1F), spotColor = Color(0xFFFF9A1F)).clip(RoundedCornerShape(34.dp)).border(1.5.dp, Color(0x66FFD23F), RoundedCornerShape(34.dp)))
+    }
     H2("Mis ligas")
     Small("Crea una liga con tus amigos o únete con un código.", modifier = Modifier.padding(top = 2.dp, bottom = 14.dp))
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -411,7 +415,9 @@ private fun ViewLeagues() { UiState.ver;
             for (l in S.leagues) {
                 val cur = l.id == S.lg.id
                 val r = RoundedCornerShape(20.dp)
-                Column(Modifier.fillMaxWidth().padding(bottom = 12.dp).clip(r).background(C.surface).border(if (cur) 2.dp else 1.dp, if (cur) C.hot else C.line, r).clickable { Cloud.cloudEnter(l.id!!) }.padding(16.dp)) {
+                Column(Modifier.fillMaxWidth().padding(bottom = 12.dp).clip(r).background(C.surface).border(1.dp, C.line, r)
+                    .let { if (cur) it.drawBehind { drawRect(SunBrush, size = androidx.compose.ui.geometry.Size(size.width, 4.dp.toPx())) } else it }
+                    .clickable { Cloud.cloudEnter(l.id!!) }.padding(16.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(l.name, fontFamily = Display, fontWeight = FontWeight.ExtraBold, fontStyle = FontStyle.Italic, fontSize = 22.sp, color = C.fg, modifier = Modifier.weight(1f, false))
                         if (l.admin) Tag("Admin", "ok"); if (cur) Tag("Actual")

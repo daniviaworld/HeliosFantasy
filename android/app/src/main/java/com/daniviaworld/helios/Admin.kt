@@ -71,7 +71,7 @@ fun ViewSet() {
     H3("Invitar amigos")
     Panel(pad = true) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Column(Modifier.weight(1f)) { Small("Código de la liga"); Text(S.lg.code, fontFamily = Display, fontWeight = FontWeight.ExtraBold, fontSize = 30.sp, letterSpacing = 3.sp, color = C.fg) }
+            Column(Modifier.weight(1f)) { Small("Código de la liga"); Text(S.lg.code, fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = 24.sp, letterSpacing = 2.9.sp, style = androidx.compose.ui.text.TextStyle(brush = SunBrush)) }
             Btn("Copiar", sm = true) { Ui.copy(S.lg.code, "Código copiado") }
         }
     }

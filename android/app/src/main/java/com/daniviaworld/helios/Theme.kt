@@ -15,6 +15,8 @@ import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.sp
 
 /** Paleta de la web (variables CSS del tema oscuro y claro de index.html). */
 class Pal(
@@ -112,14 +114,19 @@ val GreenOk get() = C.good
 val Display = FontFamily(
     Font(R.font.cond_700_italic, FontWeight.Bold, FontStyle.Italic),
     Font(R.font.cond_800_italic, FontWeight.ExtraBold, FontStyle.Italic),
-    Font(R.font.cond_700_italic, FontWeight.Normal, FontStyle.Normal),
-    Font(R.font.cond_800_italic, FontWeight.SemiBold, FontStyle.Normal)
+    Font(R.font.cond_700_italic, FontWeight.Normal, FontStyle.Italic),
+    Font(R.font.cond_700_italic, FontWeight.SemiBold, FontStyle.Italic),
+    Font(R.font.cond_600, FontWeight.SemiBold, FontStyle.Normal),
+    Font(R.font.cond_700, FontWeight.Bold, FontStyle.Normal),
+    Font(R.font.cond_700, FontWeight.Normal, FontStyle.Normal),
+    Font(R.font.cond_800, FontWeight.ExtraBold, FontStyle.Normal)
 )
 val Body = FontFamily(
     Font(R.font.body_400, FontWeight.Normal),
     Font(R.font.body_500, FontWeight.Medium),
     Font(R.font.body_600, FontWeight.SemiBold),
-    Font(R.font.body_700, FontWeight.Bold)
+    Font(R.font.body_700, FontWeight.Bold),
+    Font(R.font.body_800, FontWeight.ExtraBold)
 )
 
 @Composable
@@ -129,6 +136,6 @@ fun HeliosTheme(content: @Composable () -> Unit) { UiState.ver;
         colorScheme = if (p.dark) darkColorScheme(primary = p.hot, onPrimary = p.hotInk, background = p.bg, onBackground = p.fg, surface = p.surface, onSurface = p.fg, secondary = p.accent)
         else lightColorScheme(primary = p.hot, onPrimary = p.hotInk, background = p.bg, onBackground = p.fg, surface = p.surface, onSurface = p.fg, secondary = p.accent)
     ) {
-        ProvideTextStyle(TextStyle(fontFamily = Body, color = p.fg)) { content() }
+        androidx.compose.runtime.CompositionLocalProvider(androidx.compose.material3.LocalTextStyle provides TextStyle(fontFamily = Body, color = p.fg, fontSize = 16.sp, letterSpacing = 0.sp, lineHeight = 1.3.em)) { content() }
     }
 }

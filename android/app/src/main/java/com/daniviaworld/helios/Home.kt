@@ -32,7 +32,7 @@ fun ViewHome() {
     val tabs = ArrayList(listOf("feed" to "Actividad", "ideal" to "11 ideal", "sum" to "Resumen"))
     if (rb("clause")) tabs.add(1, "cl" to "Clausulazos")
     if (tabs.none { it.first == S.atab }) S.atab = "feed"
-    Seg(tabs, S.atab) { S.atab = it; render() }
+    Seg(tabs, S.atab, fit = "fit") { S.atab = it; render() }
     if (S.atab != "sum") AdvBanner(true)
     when (S.atab) { "feed" -> ViewFeed(); "cl" -> ViewClauses(); "ideal" -> ViewIdeal(); else -> ViewSummary() }
 }
@@ -224,7 +224,7 @@ private fun ViewSummary() { UiState.ver;
         modifier = Modifier.padding(top = 14.dp).fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(Color(0x1FC2342A)).padding(horizontal = 14.dp, vertical = 11.dp))
     Panel(Modifier.padding(top = 14.dp)) {
         Kv("Saldo", fmt(S.cash)); Kv("Valor del equipo", fmt(teamValue())); Kv("Posición en la liga", "$rk.º de " + (S.rv.size + 1))
-        if (liveCounts(S.rp, S.r0)) Kv("Jornada $CUR · en directo", myLive().toString() + " pts", C.hot) else Kv("Puntos última jornada", (S.rp[LAST] ?: 0).toString())
+        if (liveCounts(S.rp, S.r0)) Kv("Jornada $CUR · en directo", myLive().toString() + " pts", Color(0xFF2ECC71)) else Kv("Puntos última jornada", (S.rp[LAST] ?: 0).toString())
     }
     H3("Próximos partidos")
     Panel { FxList() }

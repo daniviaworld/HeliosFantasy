@@ -3651,7 +3651,7 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape'&&$('#news'))
 var sealing=false;
 function copaSeal(){
   try{
-    if(sealing||!REAL||!CLOUD||!S.lg||!S.lg.admin||!FIX)return;
+    if(sealing||!REAL||!CLOUD||!S.lg||!S.lg.admin||!FIX||!S.mLoaded||!S.rsLoaded||!S.rv.length)return;
     ['copa','cl'].forEach(function(k){withCmp(k,function(){
       var c=copaCfg();if(!c||c.champ)return;
       var br=copaBracket();if(!br||!br.champ)return;

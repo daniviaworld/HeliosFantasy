@@ -30,6 +30,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.foundation.Image
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -55,6 +56,7 @@ private val NpRed = Color(0xFFD6283F)
 private val NpGold = Color(0xFFC9971C)
 private val Ink2 = Color(0xFF35415F)
 private val Serif = FontFamily.Serif
+private val Playfair = FontFamily(Font(R.font.serif_700, FontWeight.Bold), Font(R.font.serif_900, FontWeight.Black), Font(R.font.serif_700_italic, FontWeight.Bold, FontStyle.Italic))
 
 fun newsPick(a: List<String>, seed: Int): String = a[Math.abs(seed) % a.size]
 
@@ -200,7 +202,7 @@ fun NewsHost() {
 
 @Composable
 private fun NpText(t: String, size: Int = 14, w: FontWeight = FontWeight.Normal, col: Color = Ink, italic: Boolean = false, serif: Boolean = true, lh: Float = 1.45f, modifier: Modifier = Modifier, align: TextAlign? = null) =
-    Text(t, color = col, fontSize = size.sp, lineHeight = (size * lh).sp, fontWeight = w, fontStyle = if (italic) FontStyle.Italic else FontStyle.Normal, fontFamily = if (serif) Serif else Body, modifier = modifier, textAlign = align)
+    Text(t, color = col, fontSize = size.sp, lineHeight = (size * lh).sp, fontWeight = w, fontStyle = if (italic) FontStyle.Italic else FontStyle.Normal, fontFamily = if (!serif) Body else if (w == FontWeight.Black || (w == FontWeight.Bold && size >= 15)) Playfair else Serif, modifier = modifier, textAlign = align)
 
 @Composable
 private fun Rule(top: Int = 12, thick: Int = 1) { UiState.ver; Box(Modifier.padding(top = top.dp).fillMaxWidth().height(thick.dp).background(Ink)) }
@@ -216,7 +218,7 @@ private fun ColumnScope.NpBody(d: NpData, shot: Boolean, onShare: () -> Unit) { 
     Row(Modifier.fillMaxWidth().padding(vertical = 5.dp), horizontalArrangement = Arrangement.SpaceBetween) {
         val d0 = ZonedDateTime.now(ZoneId.of("Europe/Madrid")).format(DateTimeFormatter.ofPattern("d 'de' MMMM 'de' yyyy", Locale("es", "ES")))
         for ((i, t) in listOf(S.lg.name.ifEmpty { "Liga" }, "Edición especial · Jornada $r", d0).withIndex())
-            NpText(t, 11, FontWeight.SemiBold, serif = false, lh = 1.25f, modifier = Modifier.weight(1f), align = when (i) { 0 -> TextAlign.Start; 1 -> TextAlign.Center; else -> TextAlign.End })
+            NpText(t, 11, FontWeight.SemiBold, serif = false, lh = 1.25f, modifier = Modifier.weight(1f + t.length / 10f), align = when (i) { 0 -> TextAlign.Start; 1 -> TextAlign.Center; else -> TextAlign.End })
     }
     Box(Modifier.fillMaxWidth().height(1.dp).background(Ink))
     NpText(d.head, 31, FontWeight.Black, lh = 1.04f, modifier = Modifier.padding(top = 14.dp, bottom = 8.dp))
@@ -233,7 +235,7 @@ private fun ColumnScope.NpBody(d: NpData, shot: Boolean, onShare: () -> Unit) { 
             NpText(d.w.n + ", protagonista de la jornada", 11, italic = true, col = Ink2, lh = 1.25f, modifier = Modifier.padding(top = 4.dp))
         }
         Column(Modifier.weight(1f)) {
-            for (p in d.story) Text(p, color = Ink, fontSize = 14.sp, lineHeight = 20.sp, fontFamily = Serif, modifier = Modifier.padding(bottom = 8.dp))
+            for (p in d.story) Text(p, color = Ink, fontSize = 13.5.sp, lineHeight = 19.5.sp, fontFamily = Serif, modifier = Modifier.padding(bottom = 8.dp))
         }
     }
     if (d.box2 != null || d.boxT != null) {

@@ -1,5 +1,15 @@
 package com.daniviaworld.helios
 
+import androidx.compose.foundation.layout.wrapContentSize
+
+import androidx.compose.foundation.layout.offset
+
+import androidx.compose.foundation.layout.size
+
+import androidx.compose.ui.draw.drawBehind
+
+import androidx.compose.ui.draw.rotate
+
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -83,9 +93,9 @@ private fun Carnet() { UiState.ver;
             Row(Modifier.padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 val jl = if (me.live) CUR else LAST
                 for ((v, l) in listOf(Pair(countUp(me.tot, "cn-tot-" + S.lg.id).toString(), "Puntos"), Pair(me.j.toString(), if (jl != 0) "Pts J$jl" else "Jornada"), Pair(fmt(me.v), "Valor"), Pair(fmt(S.cash), "Saldo")))
-                    Column(Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).background(Color(0x61050926)).padding(vertical = 9.dp, horizontal = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Column(Modifier.weight(2.5f + maxOf(v.length, (l.length * 0.8f).toInt())).clip(RoundedCornerShape(14.dp)).background(Color(0x61050926)).padding(vertical = 9.dp, horizontal = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(v, fontFamily = Display, fontWeight = FontWeight.ExtraBold, fontStyle = FontStyle.Italic, fontSize = 17.sp, color = Color.White, maxLines = 1)
-                        Text(l, color = Color.White.copy(alpha = 0.7f), fontSize = 10.5.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 3.dp))
+                        Text(l, color = Color.White.copy(alpha = 0.7f), fontSize = 10.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false, modifier = Modifier.padding(top = 3.dp))
                     }
             }
         }
@@ -242,12 +252,47 @@ fun CopaCards() { UiState.ver;
             else if (br.champ != null) "Campeón: " + copaName(br.champ)
             else { val m = copaMine(br); when { m == null -> "Mira el cuadro"; m.st == "grp" -> "Grupo " + m.g!!.name + " · vas " + m.pos + "º"; m.st == "outg" -> "Eliminado en la fase de grupos"; m.st == "out" -> "Eliminado en " + m.R!!.stage.lowercase(); m.st == "champ" -> "¡Eres el campeón!"; k == "cl" && m.st != "next" -> "Sigue el cuadro"; else -> m.R!!.stage + " · " + copaJ(m.R) } }
         }
-        val sh = RoundedCornerShape(20.dp)
-        Row(Modifier.fillMaxWidth().padding(bottom = 10.dp).clip(sh).background(if (k == "cl") Brush.linearGradient(listOf(Color(0xFF0A1A5C), Color(0xFF1B0F4A))) else HeroBrush).border(1.dp, if (k == "cl") Color(0x668FB4FF) else Color(0x73FFD23F), sh)
-            .clickable { S.vm = null; S.tab = k; render() }.padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(if (k == "cl") "⭐" else "🏆", fontSize = 26.sp)
-            Column(Modifier.weight(1f)) { Text(title, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp); Text(txt, color = Color.White.copy(alpha = 0.75f), fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) }
-            Text(go, color = if (k == "cl") Color(0xFFBFD4FF) else Color(0xFFFFD23F), fontWeight = FontWeight.Bold, fontSize = 14.sp)
+        if (k == "cl") ClCard(title, txt, go) else CopaCard(title, txt, go)
+    }
+}
+
+/** .copacard de la web: tarjeta dorada con copa de fondo. */
+@Composable
+private fun CopaCard(title: String, txt: String, go: String) { UiState.ver;
+    val sh = RoundedCornerShape(20.dp); val ink = Color(0xFF241900); val gold = Color(0xFFF6C945)
+    Box(Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 10.dp).shadow(14.dp, sh, ambientColor = gold, spotColor = gold).clip(sh)
+        .background(Brush.linearGradient(listOf(gold, Color(0xFFFB9140)), start = androidx.compose.ui.geometry.Offset(0f, 0f), end = androidx.compose.ui.geometry.Offset(900f, 420f)))
+        .clickable { S.vm = null; S.tab = "copa"; render() }) {
+        Text("🏆", fontSize = 78.sp, modifier = Modifier.align(Alignment.BottomEnd).offset(x = 8.dp, y = 26.dp).rotate(-14f).graphicsAlpha(0.16f))
+        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Box(Modifier.size(52.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.38f)).border(2.dp, Color.White.copy(alpha = 0.55f), CircleShape), contentAlignment = Alignment.Center) { Text("🏆", fontSize = 28.sp) }
+            Column(Modifier.weight(1f)) {
+                Text(title.uppercase(), color = ink, fontFamily = Display, fontWeight = FontWeight.ExtraBold, fontSize = 21.sp, lineHeight = 22.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(txt, color = ink.copy(alpha = 0.85f), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            Text(go, color = gold, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, modifier = Modifier.clip(RoundedCornerShape(99.dp)).background(ink).padding(horizontal = 14.dp, vertical = 8.dp))
+        }
+    }
+}
+
+/** .clcard de la web: tarjeta azul noche con el trofeo plateado. */
+@Composable
+private fun ClCard(title: String, txt: String, go: String) { UiState.ver;
+    val sh = RoundedCornerShape(18.dp)
+    Box(Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 10.dp).shadow(12.dp, sh, ambientColor = Color(0xFF143CC8), spotColor = Color(0xFF143CC8)).clip(sh)
+        .background(Color(0xFF050C3A))
+        .drawBehind { drawRect(Brush.radialGradient(0f to Color(0xFF2A52D0), 0.45f to Color(0xFF0C1F78), 1f to Color(0xFF050C3A), center = androidx.compose.ui.geometry.Offset(size.width * 0.85f, 0f), radius = size.width * 1.0f)) }
+        .border(1.dp, Color(0xFF5F86E6), sh).clickable { S.vm = null; S.tab = "cl"; render() }) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Box(Modifier.size(52.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.12f)).border(1.dp, Color(0x80BED7FF), CircleShape), contentAlignment = Alignment.Center) {
+                Trophy(34, listOf(Color.White, Color(0xFFC7D9FF), Color(0xFF6F8FD8)))
+            }
+            Column(Modifier.weight(1f)) {
+                Text(title.uppercase(), fontFamily = Display, fontWeight = FontWeight.ExtraBold, fontSize = 21.sp, lineHeight = 22.sp, letterSpacing = 2.9.sp, maxLines = 1,
+                    style = androidx.compose.ui.text.TextStyle(brush = Brush.verticalGradient(listOf(Color.White, Color(0xFFAAC4FF)))))
+                Text(txt, color = Color(0xFFC9DBFF), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            Text(go, color = Color(0xFF0A1A66), fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, modifier = Modifier.clip(RoundedCornerShape(99.dp)).background(Color.White).padding(horizontal = 14.dp, vertical = 8.dp))
         }
     }
 }
@@ -264,7 +309,7 @@ fun ViewLiga() { UiState.ver;
     CopaCards()
     val segs = mutableListOf("tot" to "Puntos", "j" to ("Jornada " + (if (rkSel() == CUR && liveOn()) "$CUR ●" else (if (rkSel() != 0) rkSel().toString() else "–"))), "val" to "Valor")
     if (raceData() != null) segs.add("race" to "Carrera")
-    Seg(segs, if (raceOn) "race" else k) { x -> if (x == "race") { S.race = true; S.raceR = null; Race.timerOn = false } else { S.sort = x; S.race = false; Race.timerOn = false }; render() }
+    Seg(segs, if (raceOn) "race" else k, fit = "n4") { x -> if (x == "race") { S.race = true; S.raceR = null; Race.timerOn = false } else { S.sort = x; S.race = false; Race.timerOn = false }; render() }
     if (raceOn) { RaceBox() }
     else {
         if (REAL && k == "j" && rkOpts().isNotEmpty()) RkBar()
@@ -281,12 +326,14 @@ fun ViewLiga() { UiState.ver;
                 val adminUid = Cloud.LD[S.lg.id]?.get("adminUid")
                 val mk = if (m.me) S.lg.admin else (adminUid != null && m.uid == adminUid)
                 val fc = favCol(m.fav)?.map { cssColor(it) }
-                Box(Modifier.fillMaxWidth().let { if (m.me) it.background(Brush.horizontalGradient(listOf(Cyan.copy(alpha = 0.17f), Color.Transparent))) else it }) {
-                    if (fc != null) Box(Modifier.align(Alignment.CenterEnd).offset(x = 10.dp).graphicsAlpha(0.13f)) { Crest(m.fav, 92.dp) }
+                val rsh = RoundedCornerShape(16.dp)
+                Box(Modifier.fillMaxWidth().let { if (fc != null) it.padding(vertical = 2.dp).clip(rsh).background(Brush.horizontalGradient(0f to fc[0].copy(alpha = 0.30f), 0.62f to fc.getOrElse(1) { fc[0] }.copy(alpha = 0.15f), 1f to Color.Transparent)).padding(horizontal = 8.dp) else it }
+                    .let { if (m.me) it.background(Brush.horizontalGradient(listOf(Cyan.copy(alpha = 0.17f), Color.Transparent))) else it }) {
+                    if (fc != null) Box(Modifier.matchParentSize()) { Box(Modifier.align(Alignment.CenterEnd).wrapContentSize(unbounded = true).offset(x = 14.dp).rotate(-8f).graphicsAlpha(0.13f)) { Crest(m.fav, 92.dp) } }
                     if (m.me) Box(Modifier.align(Alignment.CenterStart).width(3.dp).height(60.dp).background(Cyan))
                     Prow({ sheetMgr(m.n) }, {
-                        Text((i + 1).toString(), fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = 18.sp, color = C.muted, modifier = Modifier.width(22.dp), textAlign = TextAlign.Center)
-                        Spacer(Modifier.width(8.dp)); Mav(m.n, m.ph)
+                        Box(Modifier.size(32.dp).clip(CircleShape).background(C.surface2), contentAlignment = Alignment.Center) { Text((i + 1).toString(), fontFamily = Display, fontWeight = FontWeight.ExtraBold, fontStyle = FontStyle.Italic, fontSize = 17.sp, color = C.muted) }
+                        Spacer(Modifier.width(12.dp)); Mav(m.n, m.ph)
                     }, {
                         FlowRow(verticalArrangement = Arrangement.Center, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             PName(m.n, Modifier)
@@ -294,7 +341,7 @@ fun ViewLiga() { UiState.ver;
                             if (fnd) FndTag()
                             if (mk && !fnd) Text("Creador", color = C.muted, fontSize = 10.sp, fontWeight = FontWeight.Bold, modifier = Modifier.border(1.dp, C.line, RoundedCornerShape(999.dp)).padding(horizontal = 7.dp, vertical = 2.dp))
                         }
-                    }, { Small(sub, size = 12.5.sp) }, { Text(main, fontWeight = FontWeight.SemiBold, color = C.fg); Trend(pm, m, i + 1) }, last = idx == rows.size - 1)
+                    }, { Text(sub, color = C.muted, fontSize = 12.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) }, { Text(main, fontFamily = Display, fontWeight = FontWeight.ExtraBold, fontStyle = FontStyle.Italic, fontSize = 23.sp, color = C.fg, maxLines = 1); Trend(pm, m, i + 1) }, last = idx == rows.size - 1 || fc != null)
                 }
             }
         }
@@ -369,15 +416,15 @@ fun MedShelf(uid: String) { UiState.ver;
         Panel(pad = true) {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 for ((e, n, l) in listOf(Triple("🥇", m.g, "Oro"), Triple("🥈", m.s, "Plata"), Triple("🥉", m.b, "Bronce")))
-                    Column(Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).background(C.surface2).graphicsAlpha(if (n > 0) 1f else 0.45f).padding(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(e, fontSize = 24.sp); Big(n.toString(), 20.sp); Small(l, size = 11.sp)
+                    Column(Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).background(Color.White.copy(alpha = 0.05f)).graphicsAlpha(if (n > 0) 1f else 0.5f).padding(vertical = 14.dp, horizontal = 10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(e, fontSize = 26.sp); Text(n.toString(), fontWeight = FontWeight.ExtraBold, fontSize = 22.sp, color = C.fg, modifier = Modifier.padding(top = 4.dp)); Small(l, size = 13.sp, color = C.fg.copy(alpha = 0.8f), modifier = Modifier.padding(top = 4.dp))
                     }
             }
             Gap(10)
             val tro = listOf(listOf("🔥", "Racha", "3 jornadas seguidas en el podio", m.run >= 3), listOf("⭐", "Jornada de 70", "Una jornada de 70 puntos o más", m.big > 0), listOf("👑", "Rey de la liga", "5 victorias de jornada", m.g >= 5),
                 listOf("🏆", "Campeón de Copa", "Gana la Copa de la liga", m.cup > 0), listOf("⭐", "Campeón de Champions", "Gana la Champions de la liga", m.cl > 0))
-            for (t in tro) Row(Modifier.fillMaxWidth().padding(vertical = 4.dp).graphicsAlpha(if (t[3] as Boolean) 1f else 0.4f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(t[0] as String, fontSize = 20.sp); Column { Text(t[1] as String, fontWeight = FontWeight.Bold, color = C.fg, fontSize = 14.sp); Small(t[2] as String, size = 12.sp) }
+            for (t in tro) Row(Modifier.fillMaxWidth().padding(top = 8.dp).clip(RoundedCornerShape(14.dp)).background(Color.White.copy(alpha = 0.05f)).graphicsAlpha(if (t[3] as Boolean) 1f else 0.45f).padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(t[0] as String, fontSize = 22.sp); Column { Text(t[1] as String, fontWeight = FontWeight.Bold, color = C.fg, fontSize = 14.sp); Small(t[2] as String, size = 12.sp) }
             }
             Small(if (tot > 0) "Mejor jornada: " + m.best + " pts. Se ganan solas: podio de cada jornada terminada." else "Aún sin medallas. Se ganan al acabar cada jornada, con el podio.", modifier = Modifier.padding(top = 10.dp))
         }
