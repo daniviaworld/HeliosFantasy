@@ -36,7 +36,8 @@ data class Rv(
     val sq: List<Long>, val sell: Map<String, Double>, val lu: Map<String, List<Long?>>?,
     val co: Long?, val cp: Long?, val rp: Map<Int, Int>, val adv: Map<Int, Int>, val r0: Int?,
     val pm: Map<String, Any?>, val ph: String, val fav: String, val cup: String?, val cl: String?,
-    val live: Boolean = false, val me: Boolean = false, val fnd: Boolean = false, val cash: Double = 0.0
+    val live: Boolean = false, val me: Boolean = false, val fnd: Boolean = false, val cash: Double = 0.0,
+    val pd: Map<String, String> = emptyMap()
 )
 
 /** Una alineación: once por línea (ids a), entrenador, capitán, banquillo ordenado y posiciones. */
@@ -126,6 +127,9 @@ object S {
     var fav = ""
     var pf: MutableList<Long> = ArrayList()
     var pfT = 0L
+    // quiniela: {jornada: uid apostado} y fecha del último cambio (campos opcionales pd/pdT del mánager)
+    var pd: MutableMap<String, String> = LinkedHashMap()
+    var pdT = 0L
     var dr = false
     var deadline = 0L
     var rsnap: Map<Int, Map<String, Elig>> = emptyMap()
@@ -502,9 +506,11 @@ fun payload(): LinkedHashMap<String, Any?> {
     o["cup"] = if (REAL) myCup() else null; o["cl"] = if (REAL) myCl() else null
     o["pf"] = S.pf.toList(); o["pfT"] = S.pfT; o["dr"] = S.dr; o["ln"] = norm(S.ln); o["lo"] = norm(S.lo)
     o["val"] = jsNum(fix2(teamValue())); o["pl"] = S.squad.size.toLong()
+    o["pd"] = LinkedHashMap<String, Any?>(S.pd); o["pdT"] = S.pdT
     return o
 }
 private fun intMap(m: Map<Int, Int>): LinkedHashMap<String, Any?> { val o = LinkedHashMap<String, Any?>(); for ((k, v) in m) o[k.toString()] = v.toLong(); return o }
+fun pdMap(x: Any?): MutableMap<String, String> { val o = LinkedHashMap<String, String>(); for ((k, v) in mapOf0(x)) if (v is String) o[k] = v; return o }
 fun intKeys(x: Any?): LinkedHashMap<Int, Int> { val o = LinkedHashMap<Int, Int>(); for ((k, v) in mapOf0(x)) k.toIntOrNull()?.let { o[it] = numI(v) }; return o }
 
 @Suppress("UNCHECKED_CAST")
@@ -532,6 +538,7 @@ fun applyMember(d: Map<String, Any?>): Boolean {
     S.ln = norm(mapOf0(d["ln"])) as Map<String, Any?>; S.lo = norm(mapOf0(d["lo"])) as Map<String, Any?>
     S.ph = (d["ph"] as? String) ?: ""; S.fav = (d["fav"] as? String) ?: ""
     Prefs.pfLoad(d)
+    S.pd = pdMap(d["pd"]); S.pdT = numL(d["pdT"]) ?: 0L
     if (S.ph.isEmpty() && S.user != null) S.ph = Prefs.get("helios.ph." + S.user!!.uid) ?: ""
     S.listings = S.listings.filter { it.seller != "Tú" }.toMutableList()
     for ((a, v) in mapOf0(d["selling"])) { val i = fromA(numL(a)); if (i != null && sq.contains(i)) S.listings.add(0, Listing(i, "Tú", null, numD(v))) }

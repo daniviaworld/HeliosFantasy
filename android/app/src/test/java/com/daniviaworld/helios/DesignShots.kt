@@ -133,6 +133,8 @@ class DesignShots {
         annShow(annList("copa").first { it.r > LAST }.r, false, false, "copa"); render(); shot("anuncio-copa"); Ui.annOpen = null
         annShow(annList("cl").first { it.r > LAST }.r, false, false, "cl"); render(); shot("anuncio-cl"); Ui.annOpen = null
         run { val fid = S.squad.filter { P[it].p != "ENT" }.maxByOrNull { VAL[it] }!!; File(dir, "ficha.txt").writeText(fid.toString()); sheetPlayer(fid); render(); shot("ficha"); rule.onNodeWithText("↻").performClick(); render(); shot("flip"); Ui.close() }
+        S.tab = "liga"; S.vm = S.rv[0].n; S.vt = "vs"; render(); shot("vs"); S.vm = null; S.vt = "squad"
+        S.tab = "home"; S.atab = "sum"; render(); shot("sum")
         S.tab = "home"; S.atab = "feed"; S.act = emptyList(); render(); shot("empty")
         println("CAPTURAS EN " + dir.absolutePath)
     }

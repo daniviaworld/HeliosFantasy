@@ -19,6 +19,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -127,7 +128,7 @@ private val SnTop = mapOf("b" to Color(0xFFCF9061), "s" to Color(0xFFCBD4EA), "e
 
 /** Cromo del campo (slot de la web). pt != null: muestra puntos (vista de jornada). */
 @Composable
-fun Slot(pos: String, id: Int?, pt: Int? = null, capX: Boolean? = null, dim: Boolean = false, hl: Boolean = false, showRival: Boolean = true, onClick: (() -> Unit)? = null) { UiState.ver;
+fun Slot(pos: String, id: Int?, pt: Int? = null, capX: Boolean? = null, dim: Boolean = false, hl: Boolean = false, showRival: Boolean = true, lp: Pair<Int, Long>? = null, onClick: (() -> Unit)? = null) { UiState.ver;
     val show = pt != null
     val w = 68.dp
     val tr = if (id != null) tierOf(id) else ""
@@ -152,7 +153,12 @@ fun Slot(pos: String, id: Int?, pt: Int? = null, capX: Boolean? = null, dim: Boo
             }
         } else {
             val p = P[id]
-            Box(Modifier.size(68.dp, 80.dp)) {
+            val lpf = if (lp != null) pulseF(lp.second) else 1f
+            val lpc = if (lp != null && lp.first > 0) Color(0xFF19E38A) else Color(0xFFFF5470)
+            Box(Modifier.size(68.dp, 80.dp).let { m -> if (lp == null || lpf >= 1f) m else m.graphicsLayer { val k = lpScale(lpf); scaleX = k; scaleY = k }.drawBehind {
+                val g = lpGlow(lpf); val r = 15.dp.toPx()
+                for (i in 1..7) drawRoundRect(lpc.copy(alpha = g * .13f), Offset(-i * 1.7f, -i * 1.7f), androidx.compose.ui.geometry.Size(size.width + i * 3.4f, size.height + i * 3.4f), androidx.compose.ui.geometry.CornerRadius(r + i * 1.7f))
+            } }) {
                 Ph(id, "lg", Modifier.let { if (dim) it.background(Color.Transparent) else it })
                 // .tile::after (oscurece la parte baja) y .slot .tile::before (reflejo de la carta)
                 Canvas(Modifier.matchParentSize().clip(RoundedCornerShape(topStart = 15.dp, topEnd = 15.dp))) {
@@ -191,6 +197,29 @@ fun Slot(pos: String, id: Int?, pt: Int? = null, capX: Boolean? = null, dim: Boo
         }
     }
 }
+
+// ---------- latido de puntos en directo (lpWrap en la web) ----------
+private class LpSt(var v: Int, var d: Int, var t: Long)
+private val LPT = HashMap<String, LpSt>()
+/** Si los puntos en directo de un jugador cambian, devuelve (dirección, instante del cambio) durante 1,6 s. */
+fun lpOf(id: Int, v: Int): Pair<Int, Long>? {
+    val k = "${S.lg.id}|$CUR|$id"; val now = System.currentTimeMillis()
+    val o = LPT[k] ?: run { LPT[k] = LpSt(v, 0, 0L); return null }
+    if (o.v != v) { o.d = if (v > o.v) 1 else -1; o.v = v; o.t = now }
+    return if (now - o.t < 1600) o.d to o.t else null
+}
+@Composable
+private fun pulseF(t0: Long): Float {
+    val tick = androidx.compose.runtime.remember(t0) { androidx.compose.runtime.mutableLongStateOf(0L) }
+    @Suppress("UNUSED_VARIABLE") val tk = tick.longValue
+    if (Fx.on) androidx.compose.runtime.LaunchedEffect(t0) {
+        while (System.currentTimeMillis() - t0 < 1600) androidx.compose.runtime.withFrameMillis { tick.longValue = it }
+        tick.longValue = -1L
+    }
+    return if (!Fx.on) 1f else ((System.currentTimeMillis() - t0) / 1600f).coerceIn(0f, 1f)
+}
+private fun lpScale(f: Float) = when { f < .15f -> 1f + .08f * easeOutF(f / .15f); f < .4f -> 1.08f - .08f * easeOutF((f - .15f) / .25f); else -> 1f }
+private fun lpGlow(f: Float) = when { f < .15f -> .95f * easeOutF(f / .15f); f < .6f -> .95f - .25f * easeOutF((f - .15f) / .45f); else -> .7f * (1f - easeOutF((f - .6f) / .4f)) }
 
 /** Campo (.pitch de la web): acabado de estadio en Helios; franjas del tema en el resto. */
 @Composable

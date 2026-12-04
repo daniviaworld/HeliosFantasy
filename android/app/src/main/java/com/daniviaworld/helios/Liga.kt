@@ -40,6 +40,8 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
@@ -109,6 +111,11 @@ private fun Carnet() { UiState.ver;
 fun lerpC(a: Color, b: Color, t: Float) = Color(a.red * t + b.red * (1 - t), a.green * t + b.green * (1 - t), a.blue * t + b.blue * (1 - t))
 fun Modifier.graphicsAlpha(a: Float) = this.then(Modifier.graphicsLayerAlpha(a))
 private fun Modifier.graphicsLayerAlpha(a: Float) = this.alpha(a)
+/** Apagado como .off en la web: opacidad y escala de grises (filter: grayscale(1)). */
+fun Modifier.offGray(off: Boolean, a: Float = .45f): Modifier = if (!off) this else this.alpha(a).drawWithContent {
+    val p = androidx.compose.ui.graphics.Paint().apply { colorFilter = androidx.compose.ui.graphics.ColorFilter.colorMatrix(androidx.compose.ui.graphics.ColorMatrix().apply { setToSaturation(0f) }) }
+    drawIntoCanvas { c -> c.saveLayer(androidx.compose.ui.geometry.Rect(Offset.Zero, size), p); drawContent(); c.restore() }
+}
 
 /** Número que sube de 0 al valor la primera vez que se ve (countUp de la web). */
 private val CU_SEEN = HashMap<String, Int>()
@@ -406,10 +413,11 @@ fun ViewRival() { UiState.ver;
             Small("PUNTOS", size = 10.5.sp, weight = FontWeight.Bold)
         }
     }
-    UTabs(listOf("squad" to "Plantilla", "pts" to "Puntos"), S.vt) { S.vt = it; render() }
-    if (REAL) MedShelf(m.uid)
+    UTabs(listOf("squad" to "Plantilla", "pts" to "Puntos") + (if (REAL && m.uid.isNotEmpty()) listOf("vs" to "Cara a cara") else emptyList()), S.vt) { S.vt = it; render() }
+    if (REAL && S.vt != "vs") MedShelf(m.uid)
     Column(Modifier.padding(top = 14.dp)) {
-        if (S.vt == "pts") {
+        if (S.vt == "vs" && REAL && m.uid.isNotEmpty()) VsView(m)
+        else if (S.vt == "pts") {
             val done = roundsDone().toMutableList(); if (liveOn() && !done.contains(CUR)) done.add(CUR)
             if (done.isEmpty()) EmptyPanel("Todavía no hay jornadas terminadas.", top = 0)
             else {
@@ -449,21 +457,176 @@ fun ViewRival() { UiState.ver;
 @Composable
 fun MedShelf(uid: String) { UiState.ver;
     val m = medOf(uid); val tot = m.g + m.s + m.b
-    Section("Sala de trofeos") {
+    val T = trophies(m); val won = T.count { it.ok }
+    Column(Modifier.fillMaxWidth()) {
+        Row(Modifier.fillMaxWidth().padding(top = 22.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(4.dp, 17.dp).clip(RoundedCornerShape(2.dp)).background(SunBrush))
+            Spacer(Modifier.width(9.dp))
+            Text("Sala de trofeos", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = C.fg)
+            Text("$won/${T.size}", fontWeight = FontWeight.Bold, fontSize = 12.sp, lineHeight = 12.sp, color = Color(0xFFFFD23F),
+                modifier = Modifier.padding(start = 6.dp).clip(RoundedCornerShape(9.dp)).background(Color(0x29FFD23F)).padding(horizontal = 8.dp, vertical = 3.dp))
+        }
         Panel(pad = true) {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 for ((e, n, l) in listOf(Triple("🥇", m.g, "Oro"), Triple("🥈", m.s, "Plata"), Triple("🥉", m.b, "Bronce")))
-                    Column(Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).background(Color.White.copy(alpha = 0.05f)).graphicsAlpha(if (n > 0) 1f else 0.5f).padding(vertical = 14.dp, horizontal = 10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Column(Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).background(Color.White.copy(alpha = 0.05f)).offGray(n == 0).padding(vertical = 14.dp, horizontal = 10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(e, fontSize = 26.sp); Text(n.toString(), fontWeight = FontWeight.ExtraBold, fontSize = 22.sp, color = C.fg, modifier = Modifier.padding(top = 4.dp)); Small(l, size = 13.sp, color = C.fg.copy(alpha = 0.8f), modifier = Modifier.padding(top = 4.dp))
                     }
             }
-            Gap(10)
-            val tro = listOf(listOf("🔥", "Racha", "3 jornadas seguidas en el podio", m.run >= 3), listOf("⭐", "Jornada de 70", "Una jornada de 70 puntos o más", m.big > 0), listOf("👑", "Rey de la liga", "5 victorias de jornada", m.g >= 5),
-                listOf("🏆", "Campeón de Copa", "Gana la Copa de la liga", m.cup > 0), listOf("⭐", "Campeón de Champions", "Gana la Champions de la liga", m.cl > 0))
-            for (t in tro) Row(Modifier.fillMaxWidth().padding(top = 8.dp).clip(RoundedCornerShape(14.dp)).background(Color.White.copy(alpha = 0.05f)).graphicsAlpha(if (t[3] as Boolean) 1f else 0.45f).padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(t[0] as String, fontSize = 22.sp); Column { Text(t[1] as String, fontWeight = FontWeight.Bold, color = C.fg, fontSize = 14.sp); Small(t[2] as String, size = 12.sp) }
+            // logros en dos columnas: los conseguidos primero; el resto, en gris
+            val ord = T.filter { it.ok } + T.filter { !it.ok }
+            for (row in ord.chunked(2)) Row(Modifier.fillMaxWidth().padding(top = 6.dp).height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                for (t in row) Row(Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(12.dp)).background(Color.White.copy(alpha = 0.05f)).offGray(!t.ok).padding(horizontal = 9.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                    Text(t.e, fontSize = 20.sp, lineHeight = 24.sp, modifier = Modifier.width(26.dp))
+                    Column { Text(t.n, fontWeight = FontWeight.Bold, color = C.fg, fontSize = 13.sp, lineHeight = 16.sp); Small(t.d, size = 11.sp, modifier = Modifier.padding(top = 1.dp)) }
+                }
+                if (row.size == 1) Spacer(Modifier.weight(1f))
             }
             Small(if (tot > 0) "Mejor jornada: " + m.best + " pts. Se ganan solas: podio de cada jornada terminada." else "Aún sin medallas. Se ganan al acabar cada jornada, con el podio.", modifier = Modifier.padding(top = 10.dp))
+        }
+    }
+}
+
+/** Gráfica de tu puesto en la general al acabar cada jornada (posChart de la web, mismo dibujo en una caja de 320×132). */
+@Composable
+fun PosChart(uid: String) { UiState.ver;
+    val q = medOf(uid).pos; if (q.size < 2) return
+    val N = q.maxOf { it.third }; val last = q.last(); val best = q.minOf { it.second }
+    Section("Tu posición jornada a jornada") {
+        Panel(pad = true) {
+            val lineC = C.line; val mutedC = C.muted; val surf = C.surface
+            val tm = androidx.compose.ui.text.rememberTextMeasurer()
+            val st = androidx.compose.ui.text.TextStyle(fontSize = 10.sp, fontWeight = FontWeight.Bold, color = mutedC)
+            Canvas(Modifier.fillMaxWidth().aspectRatio(320f / 132f)) {
+                val k = size.width / 320f; val W = 320f; val H = 132f; val L = 30f; val R = 14f; val Tp = 12f; val B = 24f
+                fun X(i: Int) = (L + (W - L - R) * (i.toFloat() / (q.size - 1))) * k
+                fun Y(p: Int) = (Tp + (H - Tp - B) * (if (N <= 1) 0f else (p - 1f) / (N - 1f))) * k
+                for (r in 1..N) { if (N > 10 && r != 1 && r != N && r % 2 == 1) continue; drawLine(lineC, Offset(L * k, Y(r)), Offset((W - R) * k, Y(r)), 1f * k) }
+                fun label(t: String, x: Float, y: Float, align: Int) { val lay = tm.measure(t, st.copy(fontSize = (10f * k / density).sp)); val ox = when (align) { 0 -> x - lay.size.width / 2f; 1 -> x - lay.size.width; else -> x }; drawText(lay, topLeft = Offset(ox, y - lay.size.height * .78f)) }
+                label("1.º", (L - 8) * k, Y(1) + 4 * k, 1); if (N > 1) label("$N.º", (L - 8) * k, Y(N) + 4 * k, 1)
+                val path = androidx.compose.ui.graphics.Path(); q.forEachIndexed { i, x -> if (i == 0) path.moveTo(X(i), Y(x.second)) else path.lineTo(X(i), Y(x.second)) }
+                drawPath(path, Brush.horizontalGradient(listOf(Color(0xFFFFD23F), Color(0xFFFF8A3D)), X(0), X(q.size - 1)), style = androidx.compose.ui.graphics.drawscope.Stroke(3f * k, cap = androidx.compose.ui.graphics.StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round))
+                q.forEachIndexed { i, x -> val lst = i == q.size - 1; val rr = (if (lst) 5.5f else 3.5f) * k; val c = Offset(X(i), Y(x.second))
+                    drawCircle(if (x.second == 1) Color(0xFFFFE27A) else Color(0xFFFFB224), rr, c)
+                    drawCircle(if (lst) Color.White else surf, rr, c, style = androidx.compose.ui.graphics.drawscope.Stroke((if (lst) 2.5f else 2f) * k)) }
+                listOf(0, (q.size - 1) / 2, q.size - 1).distinct().forEach { i -> label("J" + q[i].first, X(i), (H - 6) * k, 0) }
+            }
+            val bold = androidx.compose.ui.text.SpanStyle(fontWeight = FontWeight.Bold, color = C.fg)
+            Text(androidx.compose.ui.text.buildAnnotatedString {
+                append("Ahora vas "); pushStyle(bold); append("${last.second}.º"); pop(); append(" de ${last.third}. Tu mejor puesto: "); pushStyle(bold); append("$best.º"); pop(); append(".")
+            }, color = C.muted, fontSize = 13.sp, lineHeight = 17.5.sp, modifier = Modifier.padding(top = 6.dp))
+        }
+    }
+}
+
+// ---------- cara a cara: tú contra otro mánager (vsHtml en la web, solo lectura) ----------
+@Composable
+private fun VsBar(lab: @Composable () -> Unit, a: Double, b: Double, f: (Double) -> String, first: Boolean) {
+    val x = Math.max(0.0, a); val y = Math.max(0.0, b); val t = x + y; val pa = if (t > 0) Math.round(x / t * 100).toFloat() / 100f else .5f
+    Column(Modifier.fillMaxWidth().let { if (first) it else it.drawBehind { drawRect(C.line, size = androidx.compose.ui.geometry.Size(size.width, 1.dp.toPx())) } }.padding(vertical = 8.dp)) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(f(a), fontWeight = FontWeight.Bold, fontSize = 15.sp, color = if (a > b) Color(0xFFFFD23F) else C.fg, modifier = Modifier.widthIn(min = 60.dp))
+            Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { lab() }
+            Text(f(b), fontWeight = FontWeight.Bold, fontSize = 15.sp, color = if (b > a) Color(0xFFFFD23F) else C.fg, textAlign = TextAlign.End, modifier = Modifier.widthIn(min = 60.dp))
+        }
+        Row(Modifier.padding(top = 6.dp).fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)).background(Color(0xFF3D6BFF))) {
+            if (pa > 0f) Box(Modifier.fillMaxHeight().fillMaxWidth(pa).background(Brush.horizontalGradient(listOf(Color(0xFFFF8A3D), Color(0xFFFFD23F)))))
+        }
+    }
+}
+@Composable private fun VsLab(t: String) = Text(t, color = C.muted, fontSize = 13.sp, textAlign = TextAlign.Center)
+fun seasonPts(id: Int): Int = if (id < P.size) P[id].jp.values.sum() else 0
+private class VsCup(val c: String, val e: String, val lab: String, val pm: Int, val pt: Int, val res: Int?)
+private fun vsCup(u: String): List<VsCup> {
+    val me = S.user?.uid ?: return emptyList(); val out = ArrayList<VsCup>()
+    for ((k, c, e) in listOf(Triple("copa", "Copa", "🏆"), Triple("cl", "Champions", "⭐"))) {
+        val br = try { withCmp(k) { copaBracket() } } catch (x: Exception) { null } ?: continue
+        fun add(t: Tie, lab: String) {
+            if (t.bye || t.pa == null || t.pb == null) return
+            val ma = t.a == me; val mb = t.b == me; val ua = t.a == u; val ub = t.b == u
+            if (!((ma && ub) || (mb && ua))) return
+            val pm = if (ma) t.pa else t.pb; val pt = if (ma) t.pb else t.pa
+            out.add(VsCup(c, e, lab, pm, pt, if (t.w == me) 1 else if (t.w == u) -1 else if (t.w == TBD && pm == pt) 0 else null))
+        }
+        br.groups?.groups?.forEach { g -> g.days.forEach { d -> d.ties.forEach { add(it, "Grupo " + g.name + " · jornada " + d.r) } } }
+        br.rounds.forEach { rd -> rd.ties.forEach { add(it, rd.stage) } }
+    }
+    return out
+}
+@Composable
+private fun VsView(m: Rv) { UiState.ver;
+    val u = S.user ?: return
+    val R = ranking(true); val me = R.firstOrNull { it.me } ?: meRow(); val his = R.firstOrNull { it.uid == m.uid } ?: m
+    val a = medOf(u.uid); val b = medOf(m.uid); val ta = trophies(a).count { it.ok }; val tb = trophies(b).count { it.ok }
+    Panel(pad = true) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceAround) {
+            for ((n, ph, lab) in listOf(Triple(u.name.ifEmpty { "Tú" }, S.ph, "Tú"), Triple(m.n, m.ph, m.n))) {
+                if (lab != "Tú") Text("VS", fontFamily = Display, fontWeight = FontWeight.Black, fontStyle = FontStyle.Italic, fontSize = 26.sp,
+                    style = androidx.compose.ui.text.TextStyle(brush = SunBrush))
+                Column(Modifier.widthIn(max = 140.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Mav(n, ph, 60.dp, ring = true)
+                    Text(lab.uppercase(), fontFamily = Display, fontWeight = FontWeight.ExtraBold, fontStyle = FontStyle.Italic, fontSize = 16.sp, color = C.fg, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+            }
+        }
+    }
+    val n0 = { v: Double -> num(v.toInt()) }
+    Panel(Modifier.padding(top = 12.dp), pad = true) {
+        VsBar({ VsLab("Puntos totales") }, me.tot.toDouble(), his.tot.toDouble(), n0, true)
+        if (LAST != 0) VsBar({ VsLab("Jornada $LAST") }, (S.rp[LAST] ?: 0).toDouble(), (m.rp[LAST] ?: 0).toDouble(), n0, false)
+        VsBar({ VsLab("Mejor jornada") }, a.best.toDouble(), b.best.toDouble(), n0, false)
+        VsBar({ VsLab("Medallas de jornada") }, (a.g + a.s + a.b).toDouble(), (b.g + b.s + b.b).toDouble(), n0, false)
+        VsBar({ VsLab("Logros") }, ta.toDouble(), tb.toDouble(), n0, false)
+        VsBar({ VsLab("Valor del equipo") }, me.v, his.v, { fmt(it) }, false)
+    }
+    // jornada a jornada: quién sacó más puntos en cada jornada que jugasteis los dos
+    var W = 0; var D = 0; var Lo = 0; val chips = ArrayList<Triple<Int, Int, Int>>()
+    for (r in roundsDone()) { val x = S.rp[r] ?: continue; val y = m.rp[r] ?: continue; if (x > y) W++ else if (x < y) Lo++ else D++; chips.add(Triple(r, x, y)) }
+    if (chips.isNotEmpty()) Section("Jornada a jornada") {
+        Panel(pad = true) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                for ((v, l, c) in listOf(Triple(W, "Ganas", Color(0xFF19E38A)), Triple(D, "Empates", C.fg), Triple(Lo, "Pierdes", Color(0xFFFF5470))))
+                    Column(Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).background(C.surface2).padding(vertical = 8.dp, horizontal = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(v.toString(), fontFamily = Display, fontWeight = FontWeight.ExtraBold, fontStyle = FontStyle.Italic, fontSize = 24.sp, lineHeight = 24.sp, color = c)
+                        Small(l, size = 12.sp)
+                    }
+            }
+            FlowRow(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                for ((r, x, y) in chips.takeLast(8)) {
+                    val bg = if (x > y) Color(0x2919E38A) else if (x < y) Color(0x29FF5470) else C.surface2
+                    Text(androidx.compose.ui.text.buildAnnotatedString { pushStyle(androidx.compose.ui.text.SpanStyle(color = C.muted)); append("J$r "); pop(); append("$x–$y") },
+                        color = C.fg, fontWeight = FontWeight.Bold, fontSize = 12.sp, lineHeight = 12.sp, modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(bg).padding(horizontal = 8.dp, vertical = 5.dp))
+                }
+            }
+        }
+    }
+    // por líneas: puntos de esta temporada de los jugadores que tiene ahora cada uno
+    val mine = S.squad.toList(); val theirs = m.sq.mapNotNull { fromA(it) }.filter { it < P.size }
+    fun line(arr: List<Int>, pos: String) = arr.filter { it < P.size && P[it].p == pos }.sumOf { seasonPts(it) }
+    Section("Plantillas por líneas") {
+        Panel(pad = true) {
+            listOf("POR", "DEF", "MED", "DEL").forEachIndexed { i, pos ->
+                VsBar({ Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) { PosChip(pos); VsLab(POSN[pos] + "s") } },
+                    line(mine, pos).toDouble(), line(theirs, pos).toDouble(), { num(it.toInt()) + " pts" }, i == 0)
+            }
+            Small("Puntos de la temporada de los jugadores que tiene ahora cada uno.", modifier = Modifier.padding(top = 8.dp))
+        }
+    }
+    val cps = vsCup(m.uid)
+    if (cps.isNotEmpty()) Section("Copa y Champions") {
+        Panel {
+            cps.forEachIndexed { i, c ->
+                if (i > 0) Hr()
+                Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(c.e, fontSize = 22.sp)
+                    Column(Modifier.weight(1f)) { Text(c.c, fontWeight = FontWeight.Bold, color = C.fg, fontSize = 15.sp); Small(c.lab, size = 12.sp) }
+                    val col = if (c.res == 1) Color(0xFF19E38A) else if (c.res == -1) Color(0xFFFF5470) else C.fg
+                    Column(horizontalAlignment = Alignment.End) {
+                        Text("${c.pm} – ${c.pt}", fontWeight = FontWeight.ExtraBold, fontSize = 17.sp, color = col)
+                        Small(when (c.res) { 1 -> "Ganaste"; -1 -> "Perdiste"; 0 -> "Empate"; else -> "En juego" }, size = 12.sp)
+                    }
+                }
+            }
         }
     }
 }

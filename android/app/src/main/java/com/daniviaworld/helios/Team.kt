@@ -274,7 +274,8 @@ private fun TeamPts() { UiState.ver;
             for (a in PL.lu[pos] ?: emptyList()) {
                 var id = a?.let { fromA(it) }; if (id != null && id >= P.size) id = null
                 val isC = id != null && capA != null && a == capA
-                Slot(pos, id, if (id != null) roundPts(id, sel) * (if (isC) 2 else 1) else 0, isC) { id?.let { sheetPlayer(it) } }
+                val v = if (id != null) roundPts(id, sel) * (if (isC) 2 else 1) else 0
+                Slot(pos, id, v, isC, lp = if (id != null && sel == CUR && liveOn()) lpOf(id, v) else null) { id?.let { sheetPlayer(it) } }
             }
         }
     }

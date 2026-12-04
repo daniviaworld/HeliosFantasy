@@ -25,6 +25,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -306,6 +307,18 @@ fun Ph(id: Int?, size: String = "", modifier: Modifier = Modifier, pc: Boolean =
         if (tr == "g" && big) Canvas(Modifier.fillMaxSize()) { drawRect(Brush.linearGradient(0f to Color(0x47FFE182), .45f to Color.Transparent, start = Offset.Zero, end = Offset(this.size.width, this.size.height))) }
         if (tr == "e") Canvas(Modifier.fillMaxSize()) {
             drawRect(Brush.sweepGradient(listOf(Color(0x477EF0FF), Color(0x3DFF78DC), Color(0x47FFE678), Color(0x477EF0FF))), blendMode = androidx.compose.ui.graphics.BlendMode.Screen)
+        }
+        // destello que cruza las cartas élite grandes cada 4 s (.ph.t-e.lg::after / .xl::after, animación tiersh)
+        if (tr == "e" && (size == "lg" || size == "xl")) {
+            val lt = loopMs(4000)
+            Canvas(Modifier.fillMaxSize()) {
+                val f = lt.value / 4000f; val q = if (f < .55f) 0f else easeInOutF((f - .55f) / .45f)
+                val W = this.size.width; val H = this.size.height; val ew = W * 1.8f; val eh = H * 1.8f
+                val tx = (-0.7f + 1.4f * q) * ew
+                if (q > 0f) translate(-0.4f * W + tx, -0.4f * H) {
+                    drawRect(cssGrad(115.0, listOf(.42f to Color.Transparent, .5f to Color.White.copy(alpha = .7f), .58f to Color.Transparent), ew, eh), size = androidx.compose.ui.geometry.Size(ew, eh), blendMode = androidx.compose.ui.graphics.BlendMode.Overlay)
+                }
+            }
         }
     }
 }

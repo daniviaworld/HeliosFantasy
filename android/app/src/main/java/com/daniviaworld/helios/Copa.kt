@@ -182,16 +182,21 @@ fun newsStar(r: Int): Pair<Int, Int>? {
 }
 
 // ---------- medallas ----------
-class Med { var g = 0; var s = 0; var b = 0; var big = 0; var best = 0; var run = 0; var cur = 0; var last: Pair<String, Int>? = null; var cup = 0; var cl = 0 }
+class Med { var g = 0; var s = 0; var b = 0; var big = 0; var best = 0; var run = 0; var cur = 0; var last: Pair<String, Int>? = null; var cup = 0; var cl = 0
+    var lead = 0; var up = 0; var c50 = 0; var r50 = 0; var ad = 0
+    /** Puesto en la general al acabar cada jornada: (jornada, puesto, mánagers). */
+    val pos = ArrayList<Triple<Int, Int, Int>>() }
 private var MEDC: Map<String, Med>? = null
 private var MEDK = ""
 fun medals(): Map<String, Med> {
     if (!REAL || FIX == null || S.user == null) return emptyMap()
     val done = roundsDone()
-    val key = toJson(norm(S.rules["copa"])) + toJson(norm(S.rules["cl"])) + done.joinToString(",") + "|" + S.rv.size + "|" + S.rp.size + "|" + S.rv.joinToString(",") { it.rp.size.toString() }
+    val key = toJson(norm(S.rules["copa"])) + toJson(norm(S.rules["cl"])) + done.joinToString(",") + "|" + S.rv.size + "|" + S.rp.size + "|" + S.rv.joinToString(",") { it.rp.size.toString() } + "|" + toJson(LinkedHashMap<String, Any?>(S.pd)) + S.rv.joinToString("") { toJson(LinkedHashMap<String, Any?>(it.pd)) }
     if (MEDC != null && MEDK == key) return MEDC!!
     val out = LinkedHashMap<String, Med>()
     fun get(u: String) = out.getOrPut(u) { Med() }
+    val cum = LinkedHashMap<String, Int>(); val prevPos = HashMap<String, Int>()
+    val pdOf = LinkedHashMap<String, Map<String, String>>(); S.user?.let { pdOf[it.uid] = S.pd }; for (m in S.rv) pdOf[m.uid] = m.pd
     for (r in done) {
         val L = newsPts(r); if (L.size < 2) continue
         val got = HashSet<String>()
@@ -201,14 +206,41 @@ fun medals(): Map<String, Med> {
             if (rk <= 3) { got.add(x.uid); m.cur++; if (m.cur > m.run) m.run = m.cur } else m.cur = 0
             if (x.pts >= 70) m.big++
             if (x.pts > m.best) m.best = x.pts
+            if (x.pts >= 50) { m.c50++; if (m.c50 > m.r50) m.r50 = m.c50 } else m.c50 = 0
+            cum[x.uid] = (cum[x.uid] ?: 0) + x.pts
         }
         for ((u, m) in out) if (!got.contains(u)) m.cur = 0
+        val inR = L.map { it.uid }.toHashSet()
+        for ((u, m) in out) if (!inR.contains(u)) m.c50 = 0
+        // clasificación general al acabar la jornada: líder, remontada y gráfica de posición
+        for (u in cum.keys.toList()) {
+            val p = 1 + cum.values.count { it > cum[u]!! }; val m = get(u)
+            if (p == 1) m.lead++
+            prevPos[u]?.let { if (it - p >= 3) m.up++ }
+            m.pos.add(Triple(r, p, cum.size)); prevPos[u] = p
+        }
+        // quiniela: acierta quien apostó por el ganador (o por uno de los empatados arriba)
+        val win = L.filter { it.pts == L[0].pts }.map { it.uid }.toHashSet()
+        for ((u, pd) in pdOf) { val b = pd[r.toString()]; if (b != null && win.contains(b)) get(u).ad++ }
     }
     withCmp("copa") { copaBracket() }?.champ?.let { get(it).cup = 1 }
     withCmp("cl") { copaBracket() }?.champ?.let { get(it).cl = 1 }
     MEDC = out; MEDK = key; return out
 }
 fun medOf(uid: String): Med = medals()[uid] ?: Med()
+class Tro(val e: String, val n: String, val d: String, val ok: Boolean)
+/** Logros de la sala de trofeos (trophies() de la web), en el mismo orden. */
+fun trophies(m: Med) = listOf(
+    Tro("🔥", "Racha", "3 jornadas seguidas en el podio", m.run >= 3),
+    Tro("⭐", "Jornada de 70", "Una jornada de 70 puntos o más", m.big > 0),
+    Tro("💯", "Jornada de 90", "Una jornada de 90 puntos o más", m.best >= 90),
+    Tro("👑", "Rey de la liga", "5 victorias de jornada", m.g >= 5),
+    Tro("🔝", "Líder", "Acaba una jornada primero en la general", m.lead > 0),
+    Tro("🚀", "Remontada", "Sube 3 puestos o más en una jornada", m.up > 0),
+    Tro("📈", "Regular", "5 jornadas seguidas de 50 puntos o más", m.r50 >= 5),
+    Tro("🔮", "Adivino", "Acierta el ganador de una jornada en la quiniela", m.ad > 0),
+    Tro("🏆", "Campeón de Copa", "Gana la Copa de la liga", m.cup > 0),
+    Tro("⭐", "Campeón de Champions", "Gana la Champions de la liga", m.cl > 0))
 fun cupValid(s: String?): Boolean {
     val a = s?.let { Regex("^\\s*-?\\d+").find(it)?.value?.trim()?.toIntOrNull() } ?: return false
     val b = FIX?.season?.let { Regex("^\\s*-?\\d+").find(it)?.value?.trim()?.toIntOrNull() } ?: return false
@@ -244,6 +276,16 @@ fun medCheck() {
         if (n > o[0] && m.last != null) toast("Nueva medalla: " + mapOf("g" to "🥇 Oro", "s" to "🥈 Plata", "b" to "🥉 Bronce")[m.last!!.first] + " en la jornada " + m.last!!.second)
         else if (m.big > o[1]) toast("Nueva medalla: ⭐ Jornada de 70")
         else if (m.run >= 3 && o[2] == 0) toast("Nueva medalla: 🔥 Racha")
+    } catch (e: Exception) {}
+    // logros nuevos (la primera vez solo se apuntan, sin aviso)
+    try {
+        val u = S.user ?: return
+        val k2 = "helios.tro." + u.uid + "." + S.lg.id; val T = trophies(medOf(u.uid)); val got = T.filter { it.ok }.map { it.n }
+        val o2 = Prefs.get(k2)
+        Prefs.set(k2, got.joinToString("|"))
+        if (o2 == null) return
+        val prev = o2.split("|").toSet()
+        T.firstOrNull { it.ok && !prev.contains(it.n) }?.let { toast("Nuevo logro: " + it.e + " " + it.n) }
     } catch (e: Exception) {}
 }
 

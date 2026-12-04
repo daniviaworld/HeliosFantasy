@@ -264,7 +264,7 @@ object Cloud {
         val shAt: Long, val bp: Map<String, Any?>, val ip: Map<String, Any?>, val ln: Map<String, Any?>, val lo: Map<String, Any?>, val dr: Boolean, val rules: MutableMap<String, Any?>)
     private fun snap() = Snap(S.squad, S.coach, S.cap, S.lineup, S.role, S.cash, S.formation, S.saved, S.bids, S.listings, S.myTot, S.rp, S.adv, S.r0, S.pm, S.shAt, S.bp, S.ip, S.ln, S.lo, S.dr, S.rules)
     private fun load(o: Snap) { S.squad = o.squad; S.coach = o.coach; S.cap = o.cap; S.lineup = o.lineup; S.role = o.role; S.cash = o.cash; S.formation = o.formation; S.saved = o.saved; S.bids = o.bids; S.listings = o.listings; S.myTot = o.myTot; S.rp = o.rp; S.adv = o.adv; S.r0 = o.r0; S.pm = o.pm; S.shAt = o.shAt; S.bp = o.bp; S.ip = o.ip; S.ln = o.ln; S.lo = o.lo; S.dr = o.dr; S.rules = o.rules }
-    fun genMember(budget: Double, draft: Boolean): Map<String, Any?> { val bak = snap(); seedTeam(budget, draft); val p = payload(); load(bak); return p }
+    fun genMember(budget: Double, draft: Boolean): Map<String, Any?> { val bak = snap(); seedTeam(budget, draft); val p = LinkedHashMap(payload()); load(bak); p["pd"] = LinkedHashMap<String, Any?>(); p["pdT"] = 0L; return p }
     fun leagueInit(rules: MutableMap<String, Any?>) { seedTeam(numD(rules["budget"]), false); S.rules = rules }
 
     // ---------- entrar en una liga ----------
@@ -317,6 +317,7 @@ object Cloud {
             for (m in qs.documents) {
                 val x = m.data ?: continue
                 if (m.id == u.uid) {
+                    if ((numL(x["pdT"]) ?: 0L) > S.pdT && x["pd"] is Map<*, *>) { S.pd = pdMap(x["pd"]); S.pdT = numL(x["pdT"]) ?: 0L }
                     if (x["rp"] != null) {
                         var add = false
                         for ((r, v) in intKeys(x["rp"])) if (S.rp[r] == null) { S.rp[r] = v; add = true }
@@ -395,7 +396,7 @@ object Cloud {
         val sell = LinkedHashMap<String, Double>(); for ((a, v) in mapOf0(x["selling"])) sell[a] = numD(v)
         return Rv(uid, (x["name"] as? String)?.ifEmpty { null } ?: "Mánager", numI(x["tot"]), numI(x["j"]), numD(x["val"]), numI(x["pl"]),
             listOf0(x["squad"]).mapNotNull { numL(it) }, sell, lu, numL(x["coach"]), numL(x["cap"]), intKeys(x["rp"]), intKeys(x["adv"]), numL(x["r0"])?.toInt(),
-            mapOf0(x["pm"]), (x["ph"] as? String) ?: "", (x["fav"] as? String) ?: "", (x["cup"] as? String), (x["cl"] as? String), fnd = isFounder(uid))
+            mapOf0(x["pm"]), (x["ph"] as? String) ?: "", (x["fav"] as? String) ?: "", (x["cup"] as? String), (x["cl"] as? String), fnd = isFounder(uid), pd = pdMap(x["pd"]))
     }
 
     fun initMarketState(ownOv: Map<Long, Boolean>? = null) {

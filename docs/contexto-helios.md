@@ -442,6 +442,14 @@ estos campos. El servidor, en cambio, lo toca con update parcial
   val, pl                         Valor de la plantilla y número de
                                   jugadores (los lee la clasificación sin
                                   descargar squad).
+
+  pd{jornada:uid}, pdT            Quiniela: a quién apuesta el mánager
+                                  como ganador de cada jornada (solo
+                                  cuenta para el logro Adivino, sin
+                                  dinero) y fecha del último cambio, que
+                                  decide qué copia gana entre
+                                  dispositivos. Opcionales (desde la web
+                                  de diciembre de 2026 y la app 0.5.0).
   -----------------------------------------------------------------------
 
 La regla que no se puede romper: el formato de members lo comparten la

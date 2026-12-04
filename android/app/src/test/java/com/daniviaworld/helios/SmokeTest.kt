@@ -100,6 +100,17 @@ class SmokeTest {
         for (tab in listOf("liga", "team", "market", "home", "set", "perfil", "copa", "cl", "leagues", "liga")) {
             t("pantalla $tab") { S.tab = tab; render(); rule.waitForIdle(); ShadowLooper.idleMainLooper() }
         }
+        t("cara a cara") { S.tab = "liga"; S.vm = S.rv[0].n; S.vt = "vs"; render(); rule.waitForIdle() }
+        S.vm = null; S.vt = "squad"
+        t("resumen y quiniela") { S.tab = "home"; S.atab = "sum"; render(); rule.waitForIdle(); pdSet(S.rv[0].uid); rule.waitForIdle() }
+        t("quiniela ida y vuelta") {
+            S.pd = linkedMapOf("15" to "u1"); S.pdT = 5L
+            val p = payload(); check(p["pd"] is Map<*, *> && p["pdT"] == 5L) { "payload sin pd" }
+            S.pd = LinkedHashMap(); S.pdT = 0L; check(applyMember(p)) { "applyMember falló" }
+            check(S.pd["15"] == "u1" && S.pdT == 5L) { "pd no vuelve: " + S.pd }
+            val g = Cloud.genMember(100.0, false); check((g["pd"] as Map<*, *>).isEmpty()) { "genMember copia la quiniela" }
+        }
+        S.pd = LinkedHashMap(); S.pdT = 0L
         t("gaceta") { Ui.newsR = LAST; render(); rule.waitForIdle() }
         Ui.newsR = null
         t("anuncio") { annShow(annList("copa").first().r, false, false, "copa"); rule.waitForIdle() }

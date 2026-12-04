@@ -71,6 +71,7 @@ fun ViewPerfil() {
             Pick(opts, S.fav) { S.fav = it; S.saved = false; Cloud.queueSave(); render(); toast(if (it.isNotEmpty()) "Equipo favorito: " + (TEAMN[it] ?: it) else "Tarjeta sin equipo") }
         }
         MedShelf(u.uid)
+        PosChart(u.uid)
     }
     H3("Tema de la app")
     val keys = SKINS.keys.filter { it != "club" || Th.club != null }
