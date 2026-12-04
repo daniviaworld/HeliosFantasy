@@ -97,13 +97,18 @@ private fun Carnet() { UiState.ver;
                     Big((i + 1).toString() + "º", 36.sp, Color.White); Text("de " + r.size, color = Color.White.copy(alpha = 0.75f), fontSize = 10.5.sp, fontWeight = FontWeight.Bold)
                 }
             }
-            Row(Modifier.padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                val jl = if (me.live) CUR else LAST
-                for ((v, l) in listOf(Pair(countUp(me.tot, "cn-tot-" + S.lg.id).toString(), "Puntos"), Pair(me.j.toString(), if (jl != 0) "Pts J$jl" else "Jornada"), Pair(fmt(me.v), "Valor"), Pair(fmt(S.cash), "Saldo")))
-                    Column(Modifier.weight(2.5f + maxOf(v.length, (l.length * 0.8f).toInt())).clip(RoundedCornerShape(14.dp)).background(Color(0x61050926)).padding(vertical = 9.dp, horizontal = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(v, fontFamily = Display, fontWeight = FontWeight.ExtraBold, fontStyle = FontStyle.Italic, fontSize = kSize(17f, 15f, 12f).sp, color = Color.White, maxLines = 1)
-                        Text(l, color = Color.White.copy(alpha = 0.7f), fontSize = 10.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false, modifier = Modifier.padding(top = 3.dp))
-                    }
+            // .cn-st: 4 columnas; en pantallas de 380 o menos, rejilla 2x2 y cifras a 17 (como la web)
+            val jl = if (me.live) CUR else LAST
+            val st = listOf(Pair(countUp(me.tot, "cn-tot-" + S.lg.id).toString(), "Puntos"), Pair(me.j.toString(), if (jl != 0) "Pts J$jl" else "Jornada"), Pair(fmt(me.v), "Valor"), Pair(fmt(S.cash), "Saldo"))
+            val two = scrW() <= 380
+            Column(Modifier.padding(top = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                for (row in if (two) st.chunked(2) else listOf(st)) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    for ((v, l) in row)
+                        Column(Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).background(Color(0x61050926)).padding(vertical = 9.dp, horizontal = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(v, fontFamily = Display, fontWeight = FontWeight.ExtraBold, fontStyle = FontStyle.Italic, fontSize = (if (two) kSize(17f, 15f, 12f) else kSize(19f, 15f, 12f)).sp, color = Color.White, maxLines = 1, softWrap = false)
+                            Text(l, color = Color.White.copy(alpha = 0.7f), fontSize = 10.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false, modifier = Modifier.padding(top = 3.dp))
+                        }
+                }
             }
         }
     }

@@ -115,6 +115,9 @@ class AnnOpen(val k: String, val r: Int, val soon: Boolean)
 
 @Composable
 fun App() {
+    // La web no crece con el tamaño de letra del sistema: la app tampoco (si no, se cortan textos y cifras)
+    val dn = androidx.compose.ui.platform.LocalDensity.current
+    if (dn.fontScale > 1f) { androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(dn.density, 1f)) { App() }; return }
     @Suppress("UNUSED_VARIABLE") val v = UiState.ver
     val ctx = LocalContext.current
     LaunchedEffect(Unit) { Updater.check(ctx) }
@@ -189,11 +192,12 @@ private fun Header() { UiState.ver;
                 Spacer(Modifier.width(8.dp))
             }
             Row(Modifier.weight(1f).clickable { Ui.tab("leagues") }, verticalAlignment = Alignment.CenterVertically) {
-                Image(painterResource(R.drawable.logo), null, Modifier.size(38.dp).clip(RoundedCornerShape(11.dp)).border(1.5.dp, Color(0x99FFD23F), RoundedCornerShape(11.dp)))
+                val nar = scrW() <= 420 // @media (max-width:420px) de la web
+                Image(painterResource(R.drawable.logo), null, Modifier.size(if (nar) 34.dp else 38.dp).clip(RoundedCornerShape(11.dp)).border(1.5.dp, Color(0x99FFD23F), RoundedCornerShape(11.dp)))
                 Spacer(Modifier.width(10.dp))
                 Column {
-                    Text("HELIOS", fontFamily = Display, fontWeight = FontWeight.ExtraBold, fontStyle = FontStyle.Italic, fontSize = (if (Th.skin == "retro") 23f else kSize(25f, 25f, 19f)).sp, lineHeight = 25.sp, color = HeadFg, letterSpacing = (if (Th.skin == "helios") 1.2f else 0.3f).sp, maxLines = 1, softWrap = false)
-                    Text(kCase(if (S.lg.id != null) S.lg.name else "Fantasy · DWT"), fontSize = 10.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.4.sp, color = HeadMuted, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 170.dp))
+                    Text("HELIOS", fontFamily = Display, fontWeight = FontWeight.ExtraBold, fontStyle = FontStyle.Italic, fontSize = (if (nar) 21f else if (Th.skin == "retro") 23f else kSize(25f, 25f, 19f)).sp, lineHeight = 25.sp, color = HeadFg, letterSpacing = (if (Th.skin == "helios") 1.2f else 0.3f).sp, maxLines = 1, softWrap = false)
+                    Text(kCase(if (S.lg.id != null) S.lg.name else "Fantasy · DWT"), fontSize = 10.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.4.sp, color = HeadMuted, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = if (nar) 84.dp else 170.dp))
                 }
             }
             if (S.lg.id != null && REAL && !Cloud.loadingLeague) {
@@ -202,8 +206,8 @@ private fun Header() { UiState.ver;
                     // saldo animado: cuenta hasta el valor nuevo con brillo verde (sube) o rojo (baja), como la web
                     val (bv, bd) = rememberBal(S.cash, S.lg.id)
                     val glow = if (bd == 0) null else androidx.compose.ui.graphics.Shadow(if (bd > 0) Color(0xF219E38A) else Color(0xF2FF5470), Offset.Zero, 22f)
-                    if (S.cash < 0) Text(fmt(bv), fontFamily = Display, fontWeight = FontWeight.ExtraBold, fontStyle = FontStyle.Italic, fontSize = 26.sp, lineHeight = 26.sp, color = Color(0xFFFF8E84), maxLines = 1, softWrap = false, style = androidx.compose.ui.text.TextStyle(shadow = glow))
-                    else Text(fmt(bv), fontFamily = Display, fontWeight = FontWeight.ExtraBold, fontStyle = FontStyle.Italic, fontSize = kSize(26f, 21f, 19f).sp, lineHeight = 26.sp, maxLines = 1, softWrap = false,
+                    if (S.cash < 0) Text(fmt(bv), fontFamily = Display, fontWeight = FontWeight.ExtraBold, fontStyle = FontStyle.Italic, fontSize = (if (scrW() <= 420) 21 else 26).sp, lineHeight = 26.sp, color = Color(0xFFFF8E84), maxLines = 1, softWrap = false, style = androidx.compose.ui.text.TextStyle(shadow = glow))
+                    else Text(fmt(bv), fontFamily = Display, fontWeight = FontWeight.ExtraBold, fontStyle = FontStyle.Italic, fontSize = (if (scrW() <= 420) 21f else kSize(26f, 21f, 19f)).sp, lineHeight = 26.sp, maxLines = 1, softWrap = false,
                         style = androidx.compose.ui.text.TextStyle(brush = BalBrush, shadow = glow))
                     val pb = pendingBids()
                     if (pb > 0) {

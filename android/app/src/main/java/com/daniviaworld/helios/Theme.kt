@@ -183,3 +183,7 @@ fun HeliosTheme(content: @Composable () -> Unit) { UiState.ver;
         androidx.compose.runtime.CompositionLocalProvider(androidx.compose.material3.LocalTextStyle provides TextStyle(fontFamily = Body, color = p.fg, fontSize = 16.sp, letterSpacing = 0.sp, lineHeight = 1.3.em)) { content() }
     }
 }
+
+/** Ancho de pantalla en dp (= ancho CSS de la web en el móvil), para replicar sus @media (max-width). */
+@androidx.compose.runtime.Composable
+fun scrW(): Int = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp

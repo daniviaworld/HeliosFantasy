@@ -161,8 +161,8 @@ fun Seg(items: List<Pair<String, String>>, sel: String, badge: Map<String, Int> 
         var m = m0.heightIn(min = if (fit == "n4") 42.dp else if (fit == "grid4") 36.dp else 40.dp).clip(r)
         m = if (on) m.background(SunBrush) else segOff(m, r)
         Row(m.clickable { onSel(k) }.padding(horizontal = if (fit == "") 8.dp else if (fit == "fit") 5.dp else 2.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
-            Text(l, color = if (on) SunInk else segFg(), fontWeight = FontWeight.Bold, fontSize = if (small) 12.5.sp else 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false,
-                modifier = Modifier.padding(vertical = 10.dp).weight(1f, fill = false))
+            Text(l, color = if (on) SunInk else segFg(), fontWeight = FontWeight.Bold, fontSize = if (small) 12.5.sp else 13.sp, maxLines = 1, softWrap = false,
+                modifier = Modifier.padding(vertical = 10.dp).weight(1f, fill = false), overflow = if (fit == "fit") TextOverflow.Clip else TextOverflow.Ellipsis)
             val b = badge[k] ?: 0
             if (b > 0) { Spacer(Modifier.width(6.dp)); Text(b.toString(), color = Color(0xFF02222B), fontSize = 10.sp, fontWeight = FontWeight.Bold, modifier = Modifier.clip(CircleShape).background(Cyan).padding(horizontal = 5.dp, vertical = 1.dp)) }
         }
@@ -177,8 +177,19 @@ fun Seg(items: List<Pair<String, String>>, sel: String, badge: Map<String, Int> 
                 repeat(4 - row.size) { Spacer(Modifier.weight(1f)) }
             }
         }
-        else -> Row(Modifier.fillMaxWidth().padding(top = 3.dp, bottom = 6.dp), horizontalArrangement = Arrangement.spacedBy(if (fit == "n4") 5.dp else 6.dp)) {
-            for ((k, l) in items) Pill(k, l, Modifier.weight(if (fit == "n4") 1f else (0.6f + l.length / 8f)))
+        "n4" -> Row(Modifier.fillMaxWidth().padding(top = 3.dp, bottom = 6.dp), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+            for ((k, l) in items) Pill(k, l, Modifier.weight(1f))
+        }
+        // .seg.fit: flex 1 1 auto, cada botón parte de su ancho de texto; sobra → se reparte igual, falta → encoge en proporción
+        else -> androidx.compose.ui.layout.Layout({ for ((k, l) in items) Pill(k, l, Modifier) }, Modifier.fillMaxWidth().padding(top = 3.dp, bottom = 6.dp)) { ms, cs ->
+            val gap = 6.dp.roundToPx(); val n = ms.size
+            val avail = cs.maxWidth - gap * (n - 1)
+            val base = ms.map { it.maxIntrinsicWidth(cs.maxHeight) }
+            val tot = base.sum().coerceAtLeast(1)
+            val ws = if (tot <= avail) base.map { it + (avail - tot) / n } else base.map { (it.toLong() * avail / tot).toInt() }
+            val ps = ms.mapIndexed { i, m -> m.measure(androidx.compose.ui.unit.Constraints.fixedWidth(ws[i].coerceAtLeast(0)).copy(minHeight = 0, maxHeight = cs.maxHeight)) }
+            val h = ps.maxOf { it.height }
+            layout(cs.maxWidth, h) { var x = 0; for (p in ps) { p.place(x, (h - p.height) / 2); x += p.width + gap } }
         }
     }
 }

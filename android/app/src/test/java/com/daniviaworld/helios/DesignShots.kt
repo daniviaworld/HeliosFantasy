@@ -1,5 +1,6 @@
 package com.daniviaworld.helios
 
+import androidx.compose.foundation.layout.requiredWidth
 import android.app.Application
 import android.graphics.Bitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
@@ -96,7 +97,14 @@ class DesignShots {
         newsMark(LAST); for (k in listOf("copa", "cl")) { Prefs.set(annKey(k), "99"); Prefs.set(annKey(k) + ".s", "99") }
         Intro.splash = System.getenv("DS_ANIM") != null; Fx.on = false
         if (System.getenv("DS_ANIM") != null || System.getenv("DS_SKINS") != null) { org.robolectric.RuntimeEnvironment.setQualifiers("w390dp-h844dp-xhdpi"); rule.activityRule.scenario.recreate(); rule.mainClock.autoAdvance = System.getenv("DS_ANIM") == null }
-        rule.setContent { App() }
+        // DS_NARROW: móvil de 360 dp con letra del sistema grande (fontScale 1.3)
+        if (System.getenv("DS_NARROW") != null) rule.setContent {
+            val cf = android.content.res.Configuration(androidx.compose.ui.platform.LocalConfiguration.current).apply { screenWidthDp = 360 }
+            val d = androidx.compose.ui.platform.LocalDensity.current
+            androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalConfiguration provides cf, androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(d.density, 1.3f)) {
+                androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.requiredWidth(androidx.compose.ui.unit.Dp(360f))) { App() }
+            }
+        } else rule.setContent { App() }
         if (System.getenv("DS_SKINS") != null) { clubRefresh()
             for (sk in listOf("estadio", "retro", "neon", "copa", "club", "minimal", "light")) {
                 if (sk == "light") { Th.skin = "helios"; Th.mode = "light" } else { Th.skin = sk; Th.mode = "dark" }
