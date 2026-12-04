@@ -3793,7 +3793,7 @@ function seedTeam(budget,src,friends,meta){
   var n=Date.now();
   S.squad=squad;S.coach=(squad.filter(function(id){return P[id].p==='ENT'})[0]);if(S.coach===undefined)S.coach=null;S.lineup={POR:[],DEF:[],MED:[],DEL:[]};S.cash=budget;S.bids={};S.offers=[];S.hist=[];S.reward=!REAL;
   S.listings=REAL?[]:pool.slice(0,8).map(function(id){return {id:id,seller:'Ordenador'}});
-  S.deadline=n+(2*86400+3*3600)*1000;S.mktEnd=n+20*3600*1000;
+  S.deadline=n+(2*86400+3*3600)*1000;if(REAL&&FIX&&FIX.matches){var dl0=coreFx().filter(function(m){return m.r===CUR}).map(function(m){return +new Date(m.d)}).sort(function(x,y){return x-y});if(dl0.length)S.deadline=dl0[0]}S.mktEnd=n+20*3600*1000;
   S.rules={anon:false,perDay:18,bonus:0.01,src:src,budget:budget,debt:20};
   S.mtab='market';S.ttab='lineup';S.sort='tot';S.myTot=0;S.role={};S.rp={};S.adv={};S.r0=(REAL&&CUR)?CUR:null;S.ptsR=null;S.cap=null;S.pm={};S.shAt=0;S.bp={};S.ip={};S.ln={};S.lo={};
   S.rv=friends?shuffle(FR).slice(0,friends).map(function(nm){return {n:nm,tot:180+Math.floor(Math.random()*130),j:40+Math.floor(Math.random()*35),val:+(170+Math.random()*40).toFixed(1),cash:+(Math.random()*20).toFixed(1),pl:15}}):[];
