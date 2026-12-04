@@ -32,6 +32,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
@@ -144,10 +145,14 @@ fun App() {
                 Box(Modifier.weight(1f)) { MainView(clock) }
             }
             val showNav = S.authReady && S.user != null && REAL && S.lg.id != null
-            if (showNav) NavBar(Modifier.align(Alignment.BottomCenter))
-            CplFloat(Modifier.align(Alignment.BottomCenter).padding(bottom = if (showNav) 86.dp else 16.dp))
+            val dn = androidx.compose.ui.platform.LocalDensity.current
+            val navDp = with(dn) { BotH.nav.intValue.toDp() }
+            if (showNav) NavBar(Modifier.align(Alignment.BottomCenter).onSizeChanged { BotH.nav.intValue = it.height })
+            if (!showNav) SideEffect { BotH.nav.intValue = 0 }
+            // el marcador flotante va siempre encima del menú (que ya incluye la barra de gestos/botones de Android)
+            CplFloat(Modifier.align(Alignment.BottomCenter).then(if (showNav) Modifier.padding(bottom = navDp + 8.dp) else Modifier.navigationBarsPadding().padding(bottom = 16.dp)).onSizeChanged { BotH.cpl.intValue = it.height })
             TroHost()
-            ToastHost(Modifier.align(Alignment.BottomCenter).padding(bottom = 96.dp), clock)
+            ToastHost(Modifier.align(Alignment.BottomCenter).padding(bottom = (if (showNav) navDp else 0.dp) + 22.dp).navigationBarsPadding(), clock)
             LiveFx(Modifier.align(Alignment.TopEnd).padding(top = 90.dp, end = 12.dp), clock)
             DragGhost()
             SheetHost()
@@ -324,7 +329,7 @@ private fun MainView(clock: Long) {
     if (!REAL) { Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) { ViewCat() }; return }
     if (S.lg.id == null && S.tab != "leagues") S.tab = "leagues"
     if (Cloud.loadingLeague) { Column(Modifier.padding(16.dp)) { Gap(24); Text("Cargando liga…", color = C.muted) }; return }
-    Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = when (remember(UiState.ver) { cplCount() }) { 0 -> 120.dp; 1 -> 176.dp; else -> 214.dp })) {
+    Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = botPad())) {
         when {
             S.vm != null && S.tab == "liga" -> ViewRival()
             S.tab == "home" -> ViewHome()
@@ -531,4 +536,18 @@ fun Pick(opts: List<Pair<String, String>>, sel: String, onSel: (String) -> Unit)
             for ((k, l) in opts) androidx.compose.material3.DropdownMenuItem(text = { Text(l, color = if (k == sel) C.hot else C.fg) }, onClick = { open = false; onSel(k) })
         }
     }
+}
+
+/** Alturas medidas (px) del menú inferior y del marcador flotante, para que nada tape nada. */
+object BotH { val nav = mutableIntStateOf(0); val cpl = mutableIntStateOf(0) }
+
+@Composable
+fun botPad(): androidx.compose.ui.unit.Dp {
+    val d = androidx.compose.ui.platform.LocalDensity.current
+    val n = remember(UiState.ver) { cplCount() }
+    val nav = with(d) { BotH.nav.intValue.toDp() }
+    val cpl = if (n > 0) with(d) { BotH.cpl.intValue.toDp() } else 0.dp
+    // mínimo los valores de antes; si el menú o el marcador miden más (barra de Android, letra grande), se suma
+    val old = when (n) { 0 -> 120.dp; 1 -> 176.dp; else -> 214.dp }
+    return maxOf(old, nav + cpl + (if (n > 0) 8.dp else 0.dp) + 24.dp)
 }
