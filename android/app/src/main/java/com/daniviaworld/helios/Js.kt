@@ -170,6 +170,7 @@ fun cd(ms0: Long): String {
     return (if (d > 0) "${d}d " else "") + p2(h.toInt()) + ":" + p2(m.toInt()) + ":" + p2(x.toInt())
 }
 private fun weekdayLong(d: ZonedDateTime) = d.dayOfWeek.getDisplayName(TextStyle.FULL, ES)
+fun madWdHM(ts: Long): String { val d = mad(ts); return weekdayShort(d) + " " + p2(d.hour) + ":" + p2(d.minute) }
 private fun weekdayShort(d: ZonedDateTime) = d.dayOfWeek.getDisplayName(TextStyle.SHORT, ES).replace(".", "")
 private fun monthLong(d: ZonedDateTime) = d.month.getDisplayName(TextStyle.FULL, ES)
 private fun monthShort(d: ZonedDateTime) = d.month.getDisplayName(TextStyle.SHORT, ES).replace(".", "")

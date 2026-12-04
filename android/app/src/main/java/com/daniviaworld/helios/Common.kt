@@ -280,7 +280,7 @@ fun Crest(code: String, size: Dp = 20.dp) { UiState.ver;
 @Composable
 fun Ph(id: Int?, size: String = "", modifier: Modifier = Modifier, pc: Boolean = false) { UiState.ver;
     val p = if (id != null && id < P.size) P[id] else null
-    val (w, h, rad) = when (size) { "lg" -> Triple(68.dp, 80.dp, 15.dp); "xl" -> Triple(78.dp, 94.dp, 12.dp); "mk" -> Triple(104.dp, 124.dp, 18.dp); "sg" -> Triple(96.dp, 96.dp, 8.dp); "mc" -> Triple(84.dp, 100.dp, 12.dp); else -> Triple(40.dp, 48.dp, 8.dp) }
+    val (w, h, rad) = when (size) { "lg" -> Triple(68.dp, 80.dp, 15.dp); "xl" -> Triple(78.dp, 94.dp, 12.dp); "mk" -> Triple(104.dp, 124.dp, 18.dp); "sg" -> Triple(96.dp, 96.dp, 8.dp); "mc" -> Triple(84.dp, 100.dp, 12.dp); "du" -> Triple(28.dp, 34.dp, 7.dp); else -> Triple(40.dp, 48.dp, 8.dp) }
     val sh = if (size == "lg") RoundedCornerShape(topStart = rad, topEnd = rad) else RoundedCornerShape(rad)
     val hh = hue(p?.t ?: "X").toFloat()
     val tr = if (id != null) tierOf(id) else ""

@@ -317,7 +317,7 @@ fun copaSeal() {
 }
 
 /** Marcador flotante de tu cruce de Copa/Champions en directo. */
-class Cpl(val t: String, val k: String, val n: String, val l: Int, val r: Int, val x: String)
+class Cpl(val t: String, val k: String, val n: String, val l: Int, val r: Int, val x: String, val u: String = "")
 fun cplTies(): List<Cpl> {
     val out = ArrayList<Cpl>()
     val u = S.user ?: return out
@@ -331,7 +331,7 @@ fun cplTies(): List<Cpl> {
                 if (!copaDrawn(c) || !listOf0(c["rounds"]).map { numD(it).toInt() }.contains(CUR)) return@withCmp
                 val br = copaBracket() ?: return@withCmp
                 var hit: Cpl? = null
-                fun mk(t: Tie, pa: Int, pb: Int, x: String): Cpl { val im = t.a == me; return Cpl(t0, k, if (im) copaName(t.b) else copaName(t.a), if (im) pa else pb, if (im) pb else pa, x) }
+                fun mk(t: Tie, pa: Int, pb: Int, x: String): Cpl { val im = t.a == me; return Cpl(t0, k, if (im) copaName(t.b) else copaName(t.a), if (im) pa else pb, if (im) pb else pa, x, (if (im) t.b else t.a) ?: "") }
                 if (br.groups != null && !br.groups.done) for (G in br.groups.groups) for (dy in G.days) {
                     if (hit != null || dy.r != CUR) continue
                     for (t in dy.ties) if (hit == null && (t.a == me || t.b == me) && t.pa != null && t.w == TBD) hit = mk(t, t.pa, t.pb!!, "Grupo ${G.name} · jornada $CUR")

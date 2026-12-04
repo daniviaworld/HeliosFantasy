@@ -157,6 +157,17 @@ class DesignShots {
         S.tab = "liga"; S.vm = S.rv[0].n; S.vt = "vs"; render(); shot("vs"); S.vm = null; S.vt = "squad"
         S.tab = "home"; S.atab = "sum"; render(); shot("sum")
         S.tab = "home"; S.atab = "feed"; S.act = emptyList(); render(); shot("empty")
+        run { // duelo en directo: foto de la jornada para todos, puntos en directo y capitán (igual que la prueba de la web)
+            val r = CUR; val mc = myCur(); val o = LinkedHashMap<String, Elig>()
+            o[S.user!!.uid] = Elig(false, false, mc.lu, mc.co, mc.cp, mc.bn, mc.rl)
+            for (m in S.rv) o[m.uid] = Elig(false, false, m.lu, m.co, m.cp, null, null)
+            S.rsnap = S.rsnap + (r to o)
+            var k = 0
+            for (m in coreFx().filter { it.r == r && it.st != "pre" }) for (pl in P) if (pl.t == m.h || pl.t == m.a) { k++; pl.lv = ((k * 7) % 11) - 2 }
+            S.rules["cap"] = true
+            S.tab = "team"; S.ttab = "pts"; render(); shot("team-live"); S.ttab = "lineup"
+            Ui.duelK = cplTies().firstOrNull()?.k; render(); shot("duelo"); Ui.duelK = null; render()
+        }
         println("CAPTURAS EN " + dir.absolutePath)
     }
 }

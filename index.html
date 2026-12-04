@@ -1528,6 +1528,92 @@ h3.hpos .pos{font-size:11px;padding:3px 7px;box-shadow:0 2px 6px rgba(0,0,0,.35)
 #trzoom .tr-btns .pri{border:0;background:linear-gradient(90deg,#FF4D6D,#FF9A1F,#FFD23F);color:#26060B}
 #trzoom .tr-card.tr-shot,#trzoom .tr-card.tr-shot *{animation:none!important}#trzoom .tr-card.tr-shot .tr-btns{display:none}
 @media (prefers-reduced-motion:reduce){#troom *,#trzoom *{animation:none!important}#troom .tr-intro{display:none}#troom .tr-ring .fg{stroke-dashoffset:var(--o)}#troom .tr-spot{opacity:1}.trbtn .trb-sh{display:none}#troom .tr-ttl small,#troom .tr-ttl h2,#troom .tr-ring,#troom .tr-step,#troom .tr-case{opacity:1}}
+/* ---- Duelo en directo (al tocar el marcador flotante de Copa / Champions) ---- */
+#duel{position:fixed;inset:0;z-index:9000;overflow:hidden;color:#F2F5FF;font-family:var(--font-body);--d1:#0A1A5C;--d2:#050B2A;--da:#5EB4FF;--db:#BFE0FF;
+  background:radial-gradient(120% 60% at 50% -8%,color-mix(in srgb,var(--da) 30%,transparent),transparent 62%),linear-gradient(180deg,var(--d1),var(--d2))}
+#duel.copa{--d1:#4A0F1C;--d2:#16040A;--da:#FFB531;--db:#FFE2A0}
+#duel .du-sc{position:absolute;inset:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:calc(14px + env(safe-area-inset-top,0px)) 14px calc(28px + env(safe-area-inset-bottom,0px))}
+#duel .du-in{max-width:520px;margin:0 auto;animation:duUp .5s cubic-bezier(.2,.8,.2,1) 1.55s both}
+@keyframes duUp{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+#duel .du-top{display:flex;align-items:center;gap:10px}
+#duel .du-comp{font:800 13px/1 var(--font-body);letter-spacing:.12em;text-transform:uppercase;color:var(--db)}
+#duel .du-live{display:inline-flex;align-items:center;gap:6px;font:800 11px/1 var(--font-body);letter-spacing:.08em;color:#fff;background:rgba(255,64,96,.22);border:1px solid rgba(255,90,120,.55);padding:5px 9px;border-radius:99px}
+#duel .du-live i{width:7px;height:7px;border-radius:50%;background:#FF4060;box-shadow:0 0 8px #FF4060;animation:cplp 1.6s ease-in-out infinite}
+#duel .du-x{margin-left:auto;width:38px;height:38px;border-radius:50%;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:#fff;font:700 17px/1 var(--font-body);cursor:pointer}
+#duel .du-stage{margin:8px 0 0;color:rgba(230,236,255,.72);font:600 13px/1.3 var(--font-body)}
+#duel .du-board{margin-top:14px;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:8px;padding:16px 12px;border-radius:22px;
+  background:linear-gradient(180deg,rgba(255,255,255,.1),rgba(255,255,255,.03));border:1px solid rgba(255,255,255,.16);box-shadow:0 18px 40px rgba(0,0,0,.35)}
+#duel .du-side{display:flex;flex-direction:column;align-items:center;gap:7px;min-width:0}
+#duel .du-side .av{width:58px;height:58px;font-size:22px;border:2px solid rgba(255,255,255,.85)}
+#duel .du-side.w .av{border-color:var(--da);box-shadow:0 0 0 3px color-mix(in srgb,var(--da) 35%,transparent),0 0 18px color-mix(in srgb,var(--da) 60%,transparent)}
+#duel .du-side b{max-width:100%;font:800 15px/1.15 var(--font-body);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#duel .du-score{display:flex;align-items:center;font:italic 800 50px/1 var(--font-display)}
+#duel .du-score em{font-style:normal;font-size:30px;color:rgba(255,255,255,.45);margin:0 8px}
+#duel .du-score .w{color:var(--db);text-shadow:0 0 18px color-mix(in srgb,var(--da) 70%,transparent)}
+#duel .du-bar{margin:14px 4px 0;height:8px;border-radius:9px;background:rgba(255,255,255,.14);overflow:hidden;display:flex}
+#duel .du-bar i{display:block;height:100%;background:linear-gradient(90deg,var(--da),var(--db));border-radius:9px;transition:width .6s}
+#duel .du-msg{margin:10px 0 0;text-align:center;font:800 16px/1.2 var(--font-body)}
+#duel .du-kp{margin-top:14px;display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+#duel .du-k{padding:10px 8px;border-radius:14px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);text-align:center}
+#duel .du-k b{display:block;font:italic 800 21px/1 var(--font-display)}
+#duel .du-k span{display:block;margin-top:5px;font:600 11px/1.2 var(--font-body);color:rgba(230,236,255,.7)}
+#duel h3{margin:22px 0 8px;font:italic 800 19px/1 var(--font-display);letter-spacing:.02em;color:var(--db)}
+#duel .du-line{border-radius:16px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);margin-bottom:10px;overflow:hidden}
+#duel .du-lh{display:flex;align-items:center;justify-content:space-between;padding:8px 12px;background:rgba(255,255,255,.06);font:800 12px/1 var(--font-body);letter-spacing:.06em;text-transform:uppercase;color:rgba(230,236,255,.8)}
+#duel .du-lh b{font:italic 800 18px/1 var(--font-display);letter-spacing:0;color:#fff}
+#duel .du-lh b .w{color:var(--db)}
+#duel .du-cols{display:grid;grid-template-columns:1fr 1fr}
+#duel .du-col{padding:4px 0;min-width:0}
+#duel .du-col+.du-col{border-left:1px solid rgba(255,255,255,.1)}
+#duel .du-p{display:flex;align-items:center;gap:7px;padding:5px 8px;min-width:0}
+#duel .du-p .ph{width:28px;height:34px;border-radius:7px}
+#duel .du-p .ph img{object-fit:cover}
+#duel .du-nm{flex:1;min-width:0}
+#duel .du-nm b{display:block;font:700 12.5px/1.15 var(--font-body);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#duel .du-nm small{display:flex;align-items:center;gap:4px;margin-top:2px;font:600 10.5px/1.1 var(--font-body);color:rgba(230,236,255,.62);white-space:nowrap;overflow:hidden}
+#duel .du-nm small .cw,#duel .du-nm small svg{flex:none}
+#duel .du-nm small.in{color:#6BFFB0}
+#duel .du-nm small.in::before{content:"";width:6px;height:6px;border-radius:50%;background:#2BE38A;box-shadow:0 0 6px #2BE38A;flex:none;animation:cplp 1.6s ease-in-out infinite}
+#duel .du-c{display:inline-flex;align-items:center;justify-content:center;width:15px;height:15px;border-radius:50%;margin-left:4px;vertical-align:1px;background:radial-gradient(#FFEC93,#F2AA1A 58%,#B87608);color:#3A2400;font:900 9px/1 var(--font-body);border:1px solid #fff}
+#duel .du-pt{flex:none;min-width:30px;padding:4px 6px;border-radius:9px;text-align:center;font:italic 800 16px/1 var(--font-display);color:#fff;background:#3B6CFF}
+#duel .du-pt.pg{background:linear-gradient(135deg,#19C77A,#0E9C5C)}#duel .du-pt.pr{background:linear-gradient(135deg,#FF5470,#D62848)}#duel .du-pt.py{background:linear-gradient(135deg,#FFD84A,#F5B41A);color:#1B1B1B}
+#duel .du-pt.pp{background:rgba(255,255,255,.12);color:rgba(255,255,255,.7)}
+#duel .du-p.sub .du-nm b::after{content:" ⇄";color:#6BFFB0}
+#duel .du-p.adv{opacity:.6}
+#duel .du-none{padding:9px 10px;font:600 12px/1.2 var(--font-body);color:rgba(230,236,255,.5)}
+#duel .du-adj{display:flex;justify-content:space-between;padding:8px 12px;font:600 12px/1.2 var(--font-body);color:rgba(230,236,255,.7)}
+#duel .du-star{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#duel .du-st{padding:12px;border-radius:16px;background:linear-gradient(160deg,color-mix(in srgb,var(--da) 22%,transparent),rgba(255,255,255,.04));border:1px solid color-mix(in srgb,var(--da) 40%,transparent);min-width:0}
+#duel .du-st small{display:block;font:700 11px/1 var(--font-body);color:rgba(230,236,255,.7);text-transform:uppercase;letter-spacing:.06em}
+#duel .du-st b{display:block;margin-top:6px;font:800 15px/1.15 var(--font-body);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#duel .du-st span{display:block;margin-top:3px;font:italic 800 22px/1 var(--font-display);color:var(--db)}
+#duel .du-com{margin-top:8px;padding:10px 12px;border-radius:14px;background:rgba(255,255,255,.06);font:600 12.5px/1.35 var(--font-body);color:rgba(230,236,255,.8)}
+#duel .du-go{display:block;width:100%;margin-top:18px;padding:14px;border:0;border-radius:16px;background:linear-gradient(90deg,var(--da),var(--db));color:#0A0F2A;font:800 15px/1 var(--font-body);cursor:pointer}
+#duel .du-note{margin:10px 0 0;text-align:center;font:500 11.5px/1.35 var(--font-body);color:rgba(230,236,255,.55)}
+/* intro: los dos mánagers entran desde los lados, choque con destello, VS y barra de carga */
+#duel .du-intro{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;
+  background:radial-gradient(80% 50% at 50% 50%,color-mix(in srgb,var(--da) 26%,transparent),transparent 70%),linear-gradient(180deg,var(--d1),var(--d2));animation:duOut .45s ease 1.45s forwards}
+@keyframes duOut{to{opacity:0;visibility:hidden}}
+#duel .du-i-comp{font:800 13px/1 var(--font-body);letter-spacing:.3em;text-transform:uppercase;color:var(--db);opacity:0;animation:duFade .4s ease .05s forwards}
+#duel .du-i-row{position:relative;margin-top:26px;width:300px;max-width:86vw;height:120px;display:flex;align-items:center;justify-content:space-between}
+#duel .du-i-m{display:flex;flex-direction:column;align-items:center;gap:8px;width:110px}
+#duel .du-i-m .av{width:76px;height:76px;font-size:28px;border:3px solid #fff;box-shadow:0 10px 26px rgba(0,0,0,.5)}
+#duel .du-i-m b{font:800 14px/1.1 var(--font-body);max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#duel .du-i-m.l{animation:duInL .55s cubic-bezier(.2,.9,.3,1.2) .15s both}
+#duel .du-i-m.r{animation:duInR .55s cubic-bezier(.2,.9,.3,1.2) .15s both}
+@keyframes duInL{from{transform:translateX(-60vw) rotate(-8deg);opacity:0}to{transform:none;opacity:1}}
+@keyframes duInR{from{transform:translateX(60vw) rotate(8deg);opacity:0}to{transform:none;opacity:1}}
+#duel .du-vs{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);font:italic 900 46px/1 var(--font-display);color:#fff;text-shadow:0 0 24px var(--da),0 4px 0 rgba(0,0,0,.35);animation:duVs .5s cubic-bezier(.2,.9,.3,1.4) .62s both}
+@keyframes duVs{from{transform:translate(-50%,-50%) scale(3);opacity:0}to{transform:translate(-50%,-50%) scale(1);opacity:1}}
+#duel .du-flash{position:absolute;inset:0;background:radial-gradient(circle at 50% 46%,#fff,color-mix(in srgb,var(--da) 60%,transparent) 30%,transparent 62%);opacity:0;animation:duFl .55s ease-out .62s}
+@keyframes duFl{0%{opacity:.9}100%{opacity:0}}
+#duel .du-load{margin-top:30px;width:200px;height:5px;border-radius:9px;background:rgba(255,255,255,.15);overflow:hidden}
+#duel .du-load i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--da),var(--db));animation:duLd 1.25s ease-in-out .1s forwards}
+@keyframes duLd{to{width:100%}}
+#duel .du-lt{margin-top:10px;font:600 12px/1 var(--font-body);color:rgba(230,236,255,.7);opacity:0;animation:duFade .3s ease .3s forwards}
+@keyframes duFade{to{opacity:1}}
+#duel.skip .du-intro{display:none}#duel.skip .du-in{animation:none}
+@media (prefers-reduced-motion:reduce){#duel .du-intro{display:none}#duel *{animation:none!important}}
 /*THEME-END*/
 </style>
 
@@ -3726,6 +3812,103 @@ function troShare(){
   }).catch(function(){c.classList.remove('tr-shot');toast('No se pudo crear la imagen')});
 }
 document.addEventListener('keydown',function(e){if(e.key==='Escape'&&$('#troom')){if($('#trzoom'))$('#trzoom').remove();else troClose()}});
+/* ---- Duelo en directo: al tocar el marcador flotante se abre tu cruce de Copa / Champions jugador a jugador ---- */
+var DUEL_K=null;
+function duelStat(t,r){
+  var ms=coreFx().filter(function(m){return m.r===r&&(m.h===t||m.a===t)});
+  if(!ms.length||ms.every(function(m){return m.st==='ppd'}))return {s:'none'};
+  if(ms.some(function(m){return m.st==='in'}))return {s:'in'};
+  if(ms.every(function(m){return m.st==='post'||m.st==='ppd'}))return {s:'post'};
+  var nx=ms.filter(function(m){return m.st!=='post'&&m.st!=='ppd'}).sort(function(a,b){return +new Date(a.d)-+new Date(b.d)})[0];
+  return {s:'pre',d:nx?nx.d:null};
+}
+function duelWhen(d){
+  if(!d)return 'por jugar';
+  try{var x=new Date(d);return x.toLocaleDateString('es-ES',{weekday:'short',timeZone:'Europe/Madrid'}).replace('.','')+' '+x.toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit',timeZone:'Europe/Madrid'})}catch(e){return 'por jugar'}
+}
+// el once de un lado del duelo con los puntos de cada jugador en la jornada en directo
+function duelSide(uid,official){
+  var r=CUR,me=S.user&&uid===S.user.uid,L;
+  if(me)L=ptsLineup(r,uid,myCur());
+  else{var m=S.rv.filter(function(x){return x.uid===uid})[0];L=ptsLineup(r,uid,{lu:(m&&m.lu)||{},co:m&&m.co,cp:m&&m.cp})}
+  var capOn=!!(S.rules&&S.rules.cap),E=advTeams(r)||{},sb={},sum=0,cnt={pre:0,'in':0,post:0},all=[];
+  subsOf(advRest(L,r),r).forEach(function(s){sb[s.out]=s});
+  var row=function(a,pos,cap){
+    var s=sb[a],aa=s?s.in:a,id=fromA(aa);if(id==null||!P[id])return null;
+    cap=cap&&!s;var adv=!!E[P[id].t],pt=roundPts(id,r)*(cap?2:1),st=duelStat(P[id].t,r);
+    if(!adv){sum+=pt;cnt[st.s==='none'?'post':st.s]++}
+    var o={id:id,a:aa,pt:pt,cap:cap,st:st,sub:s?fromA(a):null,adv:adv,pos:pos};all.push(o);return o;
+  };
+  var lines=['POR','DEF','MED','DEL'].map(function(pos){
+    var rows=[];((L.lu&&L.lu[pos])||[]).forEach(function(a){if(a==null)return;var o=row(a,pos,capOn&&L.cp!=null&&a===L.cp);if(o)rows.push(o)});
+    return {pos:pos,rows:rows};
+  });
+  var co=L.co!=null?row(L.co,'ENT',false):null;lines.push({pos:'ENT',rows:co?[co]:[]});
+  lines.forEach(function(l){l.t=l.rows.reduce(function(t,o){return t+(o.adv?0:o.pt)},0)});
+  return {lines:lines,sum:sum,cnt:cnt,all:all,adj:(official==null?0:official-sum),hasAdv:!!advTeams(r)};
+}
+function duelRow(o){
+  var p=P[o.id],cl=o.pt>0?'pg':o.pt<0?'pr':'py',st=o.st.s,tx;
+  if(o.adv)tx='adelantado';else if(st==='in')tx='en juego';else if(st==='post')tx='terminado';else if(st==='none')tx='sin partido';else tx=duelWhen(o.st.d);
+  if(st==='pre'&&!o.adv&&o.pt===0)cl='pp';
+  return '<div class="du-p'+(o.sub!=null?' sub':'')+(o.adv?' adv':'')+'">'+avatar(o.id,'')+
+    '<span class="du-nm"><b>'+esc(p.n)+(o.cap?'<i class="du-c" title="Capitán: puntos x2">C</i>':'')+'</b>'+
+    '<small class="'+(st==='in'&&!o.adv?'in':'')+'">'+crest(p.t,12)+esc(o.sub!=null?'entra por '+P[o.sub].n:tx)+'</small></span>'+
+    '<b class="du-pt '+cl+'">'+(cl==='pp'?'–':o.pt)+'</b></div>';
+}
+function duelHtml(h){
+  var me=S.user,A=duelSide(me.uid,h.l),B=duelSide(h.u,h.r),rm=S.rv.filter(function(x){return x.uid===h.u})[0]||{n:h.n};
+  var ma={n:me.name||'Tú',ph:S.ph||''},mb={n:h.n,ph:rm.ph||''},d=h.l-h.r;
+  var tot=Math.max(0,h.l)+Math.max(0,h.r),pc=tot?Math.round(Math.max(0,h.l)/tot*100):50;
+  var msg=d>0?'Vas ganando por '+d:d<0?'Vas perdiendo por '+(-d):(h.l?'Empate':'Empate a cero, todo por decidir');
+  var NM={POR:'Porteros',DEF:'Defensas',MED:'Centrocampistas',DEL:'Delanteros',ENT:'Entrenador'};
+  var lines=A.lines.map(function(la,i){
+    var lb=B.lines[i];if(!la.rows.length&&!lb.rows.length)return '';
+    var col=function(l){return l.rows.length?l.rows.map(duelRow).join(''):'<div class="du-none">Sin jugadores</div>'};
+    return '<div class="du-line"><div class="du-lh"><span>'+NM[la.pos]+'</span><b><span class="'+(la.t>lb.t?'w':'')+'">'+la.t+'</span> · <span class="'+(lb.t>la.t?'w':'')+'">'+lb.t+'</span></b></div>'+
+      '<div class="du-cols"><div class="du-col">'+col(la)+'</div><div class="du-col">'+col(lb)+'</div></div></div>';
+  }).join('');
+  if(A.adj||B.adj)lines+='<div class="du-line"><div class="du-adj"><span>'+(A.adj||0)+'</span><span>'+(A.hasAdv?'Partidos adelantados':'Otros puntos')+'</span><span>'+(B.adj||0)+'</span></div></div>';
+  var best=function(S2){var b=null;S2.all.forEach(function(o){if(!o.adv&&(!b||o.pt>b.pt))b=o});return b};
+  var ba=best(A),bb=best(B),star=function(lab,o){return '<div class="du-st"><small>'+lab+'</small><b>'+(o?esc(P[o.id].n):'—')+'</b><span>'+(o?o.pt+' pts':'')+'</span></div>'};
+  var inB={};B.all.forEach(function(o){inB[o.a]=1});var com=A.all.filter(function(o){return inB[o.a]}).map(function(o){return P[o.id].n});
+  return '<div class="du-in"><div class="du-top"><span class="du-comp">'+(h.k==='cl'?'★ ':'🏆 ')+esc(h.t)+'</span><span class="du-live"><i></i>EN DIRECTO</span><button class="du-x" data-a="duelClose" aria-label="Cerrar">✕</button></div>'+
+    '<p class="du-stage">'+esc(h.x)+'</p>'+
+    '<div class="du-board"><div class="du-side'+(d>0?' w':'')+'">'+mav(ma,'xl')+'<b>Tú</b></div><div class="du-score"><b class="'+(d>0?'w':'')+'">'+h.l+'</b><em>–</em><b class="'+(d<0?'w':'')+'">'+h.r+'</b></div><div class="du-side'+(d<0?' w':'')+'">'+mav(mb,'xl')+'<b>'+esc(h.n)+'</b></div></div>'+
+    '<div class="du-bar" role="img" aria-label="Reparto de puntos"><i style="width:'+pc+'%"></i></div><p class="du-msg">'+msg+'</p>'+
+    '<div class="du-kp"><div class="du-k"><b>'+A.cnt.pre+' · '+B.cnt.pre+'</b><span>Por jugar</span></div><div class="du-k"><b>'+A.cnt['in']+' · '+B.cnt['in']+'</b><span>Jugando ahora</span></div><div class="du-k"><b>'+A.cnt.post+' · '+B.cnt.post+'</b><span>Ya jugaron</span></div></div>'+
+    '<h3>Los más destacados</h3><div class="du-star">'+star('Tu mejor',ba)+star('El mejor de '+h.n,bb)+'</div>'+
+    (com.length?'<div class="du-com">En común: <b>'+com.map(esc).join(', ')+'</b>. Sus puntos se anulan entre sí.</div>':'')+
+    '<h3>Línea a línea</h3>'+lines+
+    '<button class="du-go" data-a="duelGo">Ver el cuadro de la '+esc(h.t)+'</button>'+
+    '<p class="du-note">Resultado provisional: se actualiza solo mientras se juegan los partidos.</p></div>';
+}
+function duelIntro(h){
+  var rm=S.rv.filter(function(x){return x.uid===h.u})[0]||{};
+  return '<div class="du-intro" aria-hidden="true"><div class="du-flash"></div><div class="du-i-comp">'+(h.k==='cl'?'★ ':'🏆 ')+esc(h.t)+'</div>'+
+    '<div class="du-i-row"><div class="du-i-m l">'+mav({n:S.user.name||'Tú',ph:S.ph||''},'xl')+'<b>Tú</b></div><div class="du-vs">VS</div><div class="du-i-m r">'+mav({n:h.n,ph:rm.ph||''},'xl')+'<b>'+esc(h.n)+'</b></div></div>'+
+    '<div class="du-load"><i></i></div><div class="du-lt">Cargando el duelo…</div></div>';
+}
+function duelOpen(k){
+  var h=cplTies().filter(function(x){return x.k===k})[0];if(!h)return;
+  duelClose();DUEL_K=k;
+  var el=document.createElement('div');el.id='duel';el.className=k==='cl'?'cl':'copa';el.setAttribute('role','dialog');el.setAttribute('aria-label','Duelo en directo');
+  el.innerHTML='<div class="du-sc">'+duelHtml(h)+'</div>'+duelIntro(h);
+  document.body.appendChild(el);document.documentElement.classList.add('tr-lock-scroll');
+  var red=window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches;
+  setTimeout(function(){var i=el.querySelector('.du-intro');if(i)i.remove();var x=el.querySelector('.du-x');if(x&&x.focus)x.focus({preventScroll:true})},red?0:1950);
+}
+// se refresca con cada render (los puntos en directo cambian); si el cruce ya no está en directo, se cierra
+function duelRefresh(){
+  var el=$('#duel');if(!el||!DUEL_K)return;
+  var h=null;try{h=cplTies().filter(function(x){return x.k===DUEL_K})[0]}catch(e){}
+  if(!h){duelClose();return}
+  var sc=el.querySelector('.du-sc'),y=sc.scrollTop;
+  var tmp=document.createElement('div');tmp.innerHTML=duelHtml(h);
+  var nw=tmp.firstChild;nw.style.animation='none';sc.replaceChild(nw,sc.querySelector('.du-in'));sc.scrollTop=y;
+}
+function duelClose(){var o=$('#duel');if(o)o.remove();DUEL_K=null;if(!$('#troom'))document.documentElement.classList.remove('tr-lock-scroll')}
+document.addEventListener('keydown',function(e){if(e.key==='Escape'&&$('#duel'))duelClose()});
 function medCheck(){
   try{
     var k='helios.med.'+S.user.uid+'.'+S.lg.id,m=medOf(S.user.uid),n=m.g+m.s+m.b,cur=n+','+m.big+','+(m.run>=3?1:0),old=localStorage.getItem(k);
@@ -4104,7 +4287,7 @@ function cplTies(){
         var c=copaCfg();
         if(!c||!copaDrawn(c)||(c.rounds||[]).map(Number).indexOf(CUR)<0)return;
         var br=copaBracket();if(!br)return;
-        var hit=null,mk=function(t,pa,pb,x){var im=t.a===me;return {t:k[1],a:k[2],n:im?copaName(t.b):copaName(t.a),l:im?pa:pb,r:im?pb:pa,x:x}};
+        var hit=null,mk=function(t,pa,pb,x){var im=t.a===me;return {t:k[1],a:k[2],k:k[0],u:im?t.b:t.a,n:im?copaName(t.b):copaName(t.a),l:im?pa:pb,r:im?pb:pa,x:x}};
         if(br.groups&&!br.groups.done){
           br.groups.groups.forEach(function(G){G.days.forEach(function(dy){
             if(hit||dy.r!==CUR)return;
@@ -4137,7 +4320,7 @@ function cplUpdate(){
   el.className='cpl'+(it.length>1?' cpl-2':'');
   el.innerHTML=it.map(function(h){
     var lw=h.l>=h.r?' w':'',rw=h.r>=h.l?' w':'';
-    return '<button class="cpl-b" data-a="'+h.a+'" aria-label="'+esc(h.t+': tú '+h.l+', '+h.n+' '+h.r+'. En directo. Abrir')+'">'+
+    return '<button class="cpl-b" data-a="duelOpen" data-k="'+h.k+'" aria-label="'+esc(h.t+': tú '+h.l+', '+h.n+' '+h.r+'. En directo. Ver el duelo')+'">'+
       '<span class="cpl-r"><span class="cpl-k"><i class="cpl-d" aria-hidden="true"></i>'+esc(h.t)+'</span>'+
       '<span class="cpl-n l'+lw+'">Tú</span><b class="cpl-s">'+h.l+'<em>–</em>'+h.r+'</b><span class="cpl-n'+rw+'">'+esc(h.n)+'</span></span>'+
       '<small class="cpl-x">'+esc(h.x)+'</small></button>';
@@ -4146,6 +4329,7 @@ function cplUpdate(){
 }
 function render(){
   try{cplUpdate()}catch(e){}
+  try{duelRefresh()}catch(e){}
   var nav=$('.nav'),bal=$('#bal');
   if(SKIN==='club'){try{applyTheme()}catch(e){}}
   if(CLOUD&&!S.authReady){bal.innerHTML='';nav.hidden=true;$('#view').innerHTML='<p class="muted" style="margin-top:24px">Conectando con Firebase…</p>';return}
@@ -4609,7 +4793,7 @@ var A={
     else{var o={};o[k]=FB.firestore.FieldValue.delete();annRef(annC==='cl'?'artl':'art').update(o).then(function(){toast('Imagen original recuperada')}).catch(function(e){toast(fbErr(e))})}
   },
   newsShare:function(){newsShare()},
-  troOpen:function(d){troOpen(d.u)},troClose:function(){troClose()},troZoom:function(d){troZoom(+d.i)},troZoomX:function(){var z=$('#trzoom');if(z)z.remove()},troShare:function(){troShare()},
+  duelOpen:function(d){duelOpen(d.k)},duelClose:function(){duelClose()},duelGo:function(){var k=DUEL_K;duelClose();if(k==='cl')A.clOpen();else A.copaOpen()},troOpen:function(d){troOpen(d.u)},troClose:function(){troClose()},troZoom:function(d){troZoom(+d.i)},troZoomX:function(){var z=$('#trzoom');if(z)z.remove()},troShare:function(){troShare()},
   newsRank:function(){newsClose();A.tab({tab:'liga'})},
   newsOpen:function(){var d=roundsDone(),r=rkSel();newsOpen(false,d.indexOf(r)>-1?r:(d.length?d[d.length-1]:0))},
   menu:function(){

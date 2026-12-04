@@ -57,6 +57,8 @@ object Ui {
     /** Sala de trofeos abierta (uid del dueño) y trofeo visto de cerca. */
     var troU by mutableStateOf<String?>(null)
     var troZ by mutableStateOf<Int?>(null)
+    /** Duelo en directo abierto (copa / cl), al tocar el marcador flotante. */
+    var duelK by mutableStateOf<String?>(null)
     var annOpen by mutableStateOf<AnnOpen?>(null)
     var signId by mutableStateOf<Int?>(null)
     var liveFx = mutableStateListOf<Pair<Long, String>>()
@@ -152,6 +154,7 @@ fun App() {
             // el marcador flotante va siempre encima del menú (que ya incluye la barra de gestos/botones de Android)
             CplFloat(Modifier.align(Alignment.BottomCenter).then(if (showNav) Modifier.padding(bottom = navDp + 8.dp) else Modifier.navigationBarsPadding().padding(bottom = 16.dp)).onSizeChanged { BotH.cpl.intValue = it.height })
             TroHost()
+            DuelHost()
             ToastHost(Modifier.align(Alignment.BottomCenter).padding(bottom = (if (showNav) navDp else 0.dp) + 22.dp).navigationBarsPadding(), clock)
             LiveFx(Modifier.align(Alignment.TopEnd).padding(top = 90.dp, end = 12.dp), clock)
             DragGhost()

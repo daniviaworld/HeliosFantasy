@@ -92,7 +92,9 @@ fun LockRow(t: String, locked: Boolean) { UiState.ver;
     }
 }
 
-private val TriShape = GenericShape { s, _ -> moveTo(0f, 0f); lineTo(s.width, 0f); lineTo(0f, s.height); close() }
+// triángulo de puntos: esquina superior izquierda redondeada como la carta (.ptc de la web: border-radius 15px + clip-path)
+private val TriShape = GenericShape { s, _ -> val r = s.width * 15f / 46f
+    moveTo(0f, r); arcTo(androidx.compose.ui.geometry.Rect(0f, 0f, 2 * r, 2 * r), 180f, 90f, false); lineTo(s.width, 0f); lineTo(0f, s.height); close() }
 
 /** Marco metálico de la carta según categoría (.slot::before de la web). */
 private val FrameGold = listOf(0f to Color(0xFFFFF4C6), .28f to Color(0xFFF5C02E), .56f to Color(0xFFB97B0B), .78f to Color(0xFFF8D868), 1f to Color(0xFFC98B12))
@@ -174,7 +176,7 @@ fun Slot(pos: String, id: Int?, pt: Int? = null, capX: Boolean? = null, dim: Boo
                 Box(Modifier.align(Alignment.TopEnd).padding(4.dp)) { Crest(p.t, 18.dp) }
                 if (show) {
                     val bg = if (pt!! > 0) FcG else if (pt < 0) FcR else FcY
-                    Box(Modifier.size(46.dp).clip(TriShape).background(bg)) { Text(pt.toString(), color = if (pt == 0) Color(0xFF1B1B1B) else Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 15.sp, modifier = Modifier.padding(start = 6.dp, top = 4.dp)) }
+                    Box(Modifier.size(46.dp).clip(TriShape).background(bg)) { Text(pt.toString(), color = if (pt == 0) Color(0xFF1B1B1B) else Color.White, fontFamily = Display, fontStyle = androidx.compose.ui.text.font.FontStyle.Italic, fontWeight = FontWeight.ExtraBold, fontSize = 16.sp, lineHeight = 16.sp, modifier = Modifier.padding(start = 7.dp, top = 5.dp)) }
                 }
                 if (pos != p.p) Text((if (POS.indexOf(pos) > POS.indexOf(p.p)) "↑ " else "↓ ") + lab(pos), color = C.hotInk, fontSize = 9.5.sp, fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.BottomStart).padding(3.dp).clip(RoundedCornerShape(4.dp)).background(C.hot).padding(horizontal = 4.dp, vertical = 2.dp))
                 Box(Modifier.align(if (show) Alignment.BottomEnd else Alignment.TopStart).padding(3.dp)) {

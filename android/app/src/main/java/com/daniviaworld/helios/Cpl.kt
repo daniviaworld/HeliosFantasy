@@ -34,7 +34,7 @@ fun CplFloat(modifier: Modifier) {
         for (h in it) {
             val r = RoundedCornerShape(18.dp)
             Column(Modifier.widthIn(max = 460.dp).fillMaxWidth().shadow(13.dp, r).clip(r).background(C.glass).border(1.dp, C.glassLine, r)
-                .clickable { copaOpen(if (h.t == "Champions") "cl" else "copa") }.padding(start = 14.dp, end = 14.dp, top = 8.dp, bottom = 7.dp)) {
+                .clickable { Ui.duelK = h.k }.padding(start = 14.dp, end = 14.dp, top = 8.dp, bottom = 7.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(Modifier.width(84.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         Box(Modifier.size(8.dp).clip(CircleShape).background(C.hot))
