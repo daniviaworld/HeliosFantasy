@@ -372,3 +372,27 @@ fun NavIcon(kind: Int, color: Color) { UiState.ver;
 
 @Composable fun Gap(h: Int) = Spacer(Modifier.height(h.dp))
 @Composable fun Hr() = Box(Modifier.fillMaxWidth().height(1.dp).background(C.line))
+
+// ---------- estados vacíos: solecito Helios encima del mensaje (igual que .panel.emp en la web) ----------
+@Composable fun EmptySun() {
+    Canvas(Modifier.padding(top = 2.dp, bottom = 10.dp).size(56.dp)) {
+        val r = size.minDimension / 2; val c = center
+        val ray = Color(0x99FFB224)
+        for (k in 0 until 12) {
+            // cuñas de 10° cada 30°, empezando en -5° desde arriba (repeating-conic-gradient from -5deg)
+            val a0 = -5f + k * 30f - 90f
+            drawArc(ray, a0, 10f, true, topLeft = Offset(c.x - r, c.y - r), size = androidx.compose.ui.geometry.Size(r * 2, r * 2))
+        }
+        drawCircle(Color(0x40FFB224), r * 0.5f, c)
+        drawCircle(Brush.radialGradient(0f to Color(0xFFFFF3B0), 0.714f to Color(0xFFFFD23F), 1f to Color(0xFFFFB224), center = c, radius = r * 0.42f), r * 0.42f, c)
+    }
+}
+@Composable fun EmptyPanel(title: String, body: String? = null, top: Int = 14) {
+    Panel(Modifier.padding(top = top.dp), pad = true) {
+        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+            EmptySun()
+            Text(title, fontWeight = FontWeight.Bold, color = C.fg, textAlign = TextAlign.Center)
+            if (body != null) Small(body, modifier = Modifier.padding(top = 6.dp), align = TextAlign.Center)
+        }
+    }
+}

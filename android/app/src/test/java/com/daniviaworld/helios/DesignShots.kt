@@ -6,6 +6,8 @@ import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
 import com.google.firebase.FirebaseApp
 import com.google.firebase.FirebaseOptions
@@ -92,7 +94,7 @@ class DesignShots {
         // ---- capturas ----
         Cloud.loadingLeague = false
         newsMark(LAST); for (k in listOf("copa", "cl")) { Prefs.set(annKey(k), "99"); Prefs.set(annKey(k) + ".s", "99") }
-        Intro.splash = System.getenv("DS_ANIM") != null
+        Intro.splash = System.getenv("DS_ANIM") != null; Fx.on = false
         if (System.getenv("DS_ANIM") != null || System.getenv("DS_SKINS") != null) { org.robolectric.RuntimeEnvironment.setQualifiers("w390dp-h844dp-xhdpi"); rule.activityRule.scenario.recreate(); rule.mainClock.autoAdvance = System.getenv("DS_ANIM") == null }
         rule.setContent { App() }
         if (System.getenv("DS_SKINS") != null) { clubRefresh()
@@ -130,7 +132,8 @@ class DesignShots {
         Ui.newsR = Fake.DONE; render(); shot("gaceta"); Ui.newsR = null
         annShow(annList("copa").first { it.r > LAST }.r, false, false, "copa"); render(); shot("anuncio-copa"); Ui.annOpen = null
         annShow(annList("cl").first { it.r > LAST }.r, false, false, "cl"); render(); shot("anuncio-cl"); Ui.annOpen = null
-        run { val fid = S.squad.filter { P[it].p != "ENT" }.maxByOrNull { VAL[it] }!!; File(dir, "ficha.txt").writeText(fid.toString()); sheetPlayer(fid); render(); shot("ficha"); Ui.close() }
+        run { val fid = S.squad.filter { P[it].p != "ENT" }.maxByOrNull { VAL[it] }!!; File(dir, "ficha.txt").writeText(fid.toString()); sheetPlayer(fid); render(); shot("ficha"); rule.onNodeWithText("↻").performClick(); render(); shot("flip"); Ui.close() }
+        S.tab = "home"; S.atab = "feed"; S.act = emptyList(); render(); shot("empty")
         println("CAPTURAS EN " + dir.absolutePath)
     }
 }

@@ -26,6 +26,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
@@ -128,15 +131,32 @@ private fun kv(m: Rv, k: String): Double = sortKey(m, k)
 
 @Composable
 private fun Podium(r: List<Rv>, k: String, pm: List<Rv>?) { UiState.ver;
+    // podio metálico (oro, plata, bronce) con corona flotando y brillo periódico en el primero, como la web
+    val crownT = loopMs(2600); val sheenT = loopMs(5000)
     Row(Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Bottom) {
         for (ix in listOf(1, 0, 2)) {
             val m = r[ix]; val pl = ix + 1; val fnd = if (m.me) m.fnd else isFounder(m.uid)
             val mc = when (pl) { 1 -> Color(0xFFFFD23F); 2 -> Color(0xFFC9D3F2); else -> Color(0xFFE49A5B) }
-            Column(Modifier.weight(if (pl == 1) 1.12f else 1f).clip(RoundedCornerShape(16.dp)).clickable { sheetMgr(m.n) }.padding(top = if (pl == 1) 24.dp else 0.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            val metal = when (pl) { 1 -> tierFrame("g")!!; 2 -> tierFrame("s")!!; else -> tierFrame("b")!! }
+            Column(Modifier.weight(if (pl == 1) 1.12f else 1f).clip(RoundedCornerShape(16.dp)).clickable { sheetMgr(m.n) }
+                .let { if (pl != 1) it else it.drawWithContent {
+                    drawContent()
+                    // .pd1::before: franja de brillo que cruza cada 5 s
+                    val loc = sheenT.value - 500L
+                    if (Fx.on && loc >= 0 && loc < 1400) {
+                        val q = easeOutF(loc / 1400f); val bw = 60.dp.toPx(); val x0 = -80.dp.toPx() + q * (size.width * 1.3f + 80.dp.toPx())
+                        val sk = size.height * Math.tan(Math.toRadians(18.0)).toFloat() / 2
+                        val path = Path().apply { moveTo(x0 + sk, 0f); lineTo(x0 + bw + sk, 0f); lineTo(x0 + bw - sk, size.height); lineTo(x0 - sk, size.height); close() }
+                        drawPath(path, Brush.horizontalGradient(listOf(Color.Transparent, Color.White.copy(alpha = .32f), Color.Transparent), x0 - sk, x0 + bw + sk))
+                    }
+                } }
+                .padding(top = if (pl == 1) 24.dp else 0.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Box(Modifier.padding(bottom = 6.dp), contentAlignment = Alignment.TopCenter) {
                     val sz = if (pl == 1) 72.dp else 58.dp
-                    Box(Modifier.padding(top = if (pl == 1) 10.dp else 0.dp).border(3.dp, mc, CircleShape).padding(3.dp)) { Mav(m.n, m.ph, sz - 6.dp) }
-                    if (pl == 1) Box(Modifier.offset(y = (-8).dp)) { Crown(26.dp, Color(0xFFFFD23F)) }
+                    Box(Modifier.padding(top = if (pl == 1) 10.dp else 0.dp)
+                        .let { if (pl == 1 || fnd) it else it.drawBehind { for (i in 1..6) drawCircle(mc.copy(alpha = .09f), size.minDimension / 2 + i * 2.6f) } }
+                        .border(3.dp, mc, CircleShape).padding(3.dp)) { Mav(m.n, m.ph, sz - 6.dp) }
+                    if (pl == 1) Box(Modifier.graphicsLayer { val f = crownT.value / 2600f; translationY = (-8).dp.toPx() - 3.dp.toPx() * easeInOutF(if (f < .5f) f * 2 else (1 - f) * 2) }) { Crown(26.dp, Color(0xFFFFD23F)) }
                     if (REAL && m.fav.isNotEmpty()) Box(Modifier.align(Alignment.BottomEnd).offset(x = 6.dp, y = 4.dp)) { Crest(m.fav, if (pl == 1) 30.dp else 26.dp) }
                 }
                 Text(m.n, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = if (m.me) Cyan else C.fg, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -146,9 +166,21 @@ private fun Podium(r: List<Rv>, k: String, pm: List<Rv>?) { UiState.ver;
                 Text(num(countUp(v, "pd-$k-" + m.n)) + " pts", fontFamily = Display, fontWeight = FontWeight.ExtraBold, fontStyle = FontStyle.Italic, fontSize = 22.sp, color = C.fg, modifier = Modifier.padding(top = 1.dp))
                 Trend(pm, m, pl)
                 val h = when (pl) { 1 -> 84.dp; 2 -> 62.dp; else -> 46.dp }
-                val br = when (pl) { 1 -> Brush.verticalGradient(listOf(Color(0xFFFFF0A8), Color(0xFFE9A91A))); 2 -> Brush.verticalGradient(listOf(Color(0xFFF6F8FF), Color(0xFF9AA7CE))); else -> Brush.verticalGradient(listOf(Color(0xFFF6BE8C), Color(0xFFB5622B))) }
-                Box(Modifier.padding(top = 6.dp).fillMaxWidth().height(h).clip(RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp, bottomStart = 6.dp, bottomEnd = 6.dp)).background(br), contentAlignment = Alignment.Center) {
-                    Big(pl.toString(), 34.sp, Color(0xFF1B1204))
+                val bsh = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp, bottomStart = 6.dp, bottomEnd = 6.dp)
+                Box(Modifier.padding(top = 6.dp).fillMaxWidth().height(h)
+                    .drawBehind { // sombra (oro: resplandor anaranjado)
+                        val sc = if (pl == 1) Color(0xFFFFB428).copy(alpha = .07f) else Color.Black.copy(alpha = .06f)
+                        for (i in 1..6) drawRoundRect(sc, Offset(-i * 1.5f, 6.dp.toPx() + i * 1.2f), androidx.compose.ui.geometry.Size(size.width + i * 3f, size.height), androidx.compose.ui.geometry.CornerRadius(16.dp.toPx() + i))
+                    }
+                    .clip(bsh)
+                    .drawBehind {
+                        drawRect(cssGrad(150.0, metal, size.width, size.height))
+                        drawRect(Color.White.copy(alpha = if (pl == 1) .7f else .65f), size = androidx.compose.ui.geometry.Size(size.width, 2.dp.toPx()))
+                        drawRect(Color.Black.copy(alpha = .2f), Offset(0f, size.height - 3.dp.toPx()), androidx.compose.ui.geometry.Size(size.width, 3.dp.toPx()))
+                    }
+                    .border(.6.dp, Color.Black.copy(alpha = .45f), bsh), contentAlignment = Alignment.Center) {
+                    Text(pl.toString(), fontFamily = Display, fontWeight = FontWeight.ExtraBold, fontStyle = FontStyle.Italic, fontSize = 34.sp, color = Color(0xFF1B1204),
+                        style = androidx.compose.ui.text.TextStyle(shadow = androidx.compose.ui.graphics.Shadow(Color.White.copy(alpha = .55f), Offset(0f, 2f), 0f)))
                 }
             }
         }
@@ -379,7 +411,7 @@ fun ViewRival() { UiState.ver;
     Column(Modifier.padding(top = 14.dp)) {
         if (S.vt == "pts") {
             val done = roundsDone().toMutableList(); if (liveOn() && !done.contains(CUR)) done.add(CUR)
-            if (done.isEmpty()) Panel(pad = true) { Text("Todavía no hay jornadas terminadas.", fontWeight = FontWeight.Bold, color = C.fg) }
+            if (done.isEmpty()) EmptyPanel("Todavía no hay jornadas terminadas.", top = 0)
             else {
                 val r0 = m.r0 ?: CUR; val cnt = done.filter { it >= r0 }
                 val sel = if (S.vr != null && done.contains(S.vr!!)) S.vr!! else (if (cnt.isNotEmpty()) cnt.last() else done.last())
@@ -405,7 +437,7 @@ fun ViewRival() { UiState.ver;
             for (pos in POS + "ENT") {
                 val g = ids.filter { P[it].p == pos }.sortedByDescending { P[it].pts }
                 if (g.isEmpty()) continue; any = true
-                H3(POSN[pos] + (if (pos == "ENT") "es" else "s") + " (" + g.size + ")", bottomPad = 0)
+                H3(POSN[pos] + (if (pos == "ENT") "es" else "s") + " (" + g.size + ")", bottomPad = 0, pos = pos)
                 for (id in g) SquadCard(id, listed.contains(id), m)
             }
             if (!any) Panel(pad = true) { Text("Todavía no tiene jugadores.", fontWeight = FontWeight.Bold, color = C.fg) }

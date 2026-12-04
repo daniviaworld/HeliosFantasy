@@ -118,6 +118,8 @@ fun App() {
     @Suppress("UNUSED_VARIABLE") val v = UiState.ver
     val ctx = LocalContext.current
     LaunchedEffect(Unit) { Updater.check(ctx) }
+    // animaciones del sistema desactivadas: sin animaciones decorativas en bucle
+    remember { try { if (android.provider.Settings.Global.getFloat(ctx.contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f) Fx.on = false } catch (e: Throwable) {}; 0 }
     // reloj de la web (tick): cuentas atrás y avisos que caducan
     var clock by remember { mutableStateOf(0L) }
     LaunchedEffect(Unit) { while (true) { delay(1000); clock = now() } }
@@ -197,9 +199,12 @@ private fun Header() { UiState.ver;
             if (S.lg.id != null && REAL && !Cloud.loadingLeague) {
                 Column(horizontalAlignment = Alignment.End) {
                     Text(kCase("Saldo"), fontSize = 10.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.sp, color = HeadMuted)
-                    if (S.cash < 0) Big(fmt(S.cash), 26.sp, Color(0xFFFF8E84))
-                    else Text(fmt(S.cash), fontFamily = Display, fontWeight = FontWeight.ExtraBold, fontStyle = FontStyle.Italic, fontSize = kSize(26f, 21f, 19f).sp, lineHeight = 26.sp, maxLines = 1, softWrap = false,
-                        style = androidx.compose.ui.text.TextStyle(brush = BalBrush))
+                    // saldo animado: cuenta hasta el valor nuevo con brillo verde (sube) o rojo (baja), como la web
+                    val (bv, bd) = rememberBal(S.cash, S.lg.id)
+                    val glow = if (bd == 0) null else androidx.compose.ui.graphics.Shadow(if (bd > 0) Color(0xF219E38A) else Color(0xF2FF5470), Offset.Zero, 22f)
+                    if (S.cash < 0) Text(fmt(bv), fontFamily = Display, fontWeight = FontWeight.ExtraBold, fontStyle = FontStyle.Italic, fontSize = 26.sp, lineHeight = 26.sp, color = Color(0xFFFF8E84), maxLines = 1, softWrap = false, style = androidx.compose.ui.text.TextStyle(shadow = glow))
+                    else Text(fmt(bv), fontFamily = Display, fontWeight = FontWeight.ExtraBold, fontStyle = FontStyle.Italic, fontSize = kSize(26f, 21f, 19f).sp, lineHeight = 26.sp, maxLines = 1, softWrap = false,
+                        style = androidx.compose.ui.text.TextStyle(brush = BalBrush, shadow = glow))
                     val pb = pendingBids()
                     if (pb > 0) {
                         Text("−" + fmt(pb) + " en pujas", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFFFF8E84))

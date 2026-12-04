@@ -330,3 +330,50 @@ fun SignFx(id: Int, onClose: () -> Unit) {
         }
     }
 }
+
+// ---------- animaciones decorativas en bucle (podio, etc.) ----------
+/** on = false en las pruebas y si el móvil tiene las animaciones desactivadas (como prefers-reduced-motion en la web). */
+object Fx { var on = true }
+
+/** Milisegundos transcurridos dentro de un ciclo de [period] ms; leer .value solo al dibujar para no recomponer en cada fotograma. */
+@Composable
+fun loopMs(period: Long): androidx.compose.runtime.State<Long> {
+    val t = remember { mutableLongStateOf(0L) }
+    if (Fx.on) LaunchedEffect(period) {
+        val s = withFrameMillis { it }
+        while (true) withFrameMillis { t.longValue = (it - s) % period }
+    }
+    return t
+}
+fun easeInOutF(x: Float) = easeInOut(x)
+fun easeOutF(x: Float) = bez(x, 0f, 0f, .58f, 1f)
+
+/** Degradado lineal con ángulo CSS (deg) para una caja de ancho w y alto h. */
+fun cssGrad(deg: Double, stops: List<Pair<Float, Color>>, w: Float, h: Float): Brush {
+    val a = Math.toRadians(deg); val sx = Math.sin(a).toFloat(); val sy = -Math.cos(a).toFloat()
+    val len = Math.abs(w * sx) + Math.abs(h * sy); val cx = w / 2; val cy = h / 2
+    return Brush.linearGradient(*stops.toTypedArray(), start = Offset(cx - sx * len / 2, cy - sy * len / 2), end = Offset(cx + sx * len / 2, cy + sy * len / 2))
+}
+
+/** Saldo animado (como balFx en la web): al cambiar dentro de la misma liga cuenta hasta el valor nuevo en 0,9 s.
+ *  Devuelve el valor a mostrar y la dirección (1 sube, -1 baja, 0 quieto). */
+private class BalSt { var v: Double? = null; var lg: String? = null; var from = 0.0; var to = 0.0; var t0 = 0L; var up = true; var on = false }
+private val balSt = BalSt()
+@Composable
+fun rememberBal(cash: Double, lg: String?): Pair<Double, Int> {
+    val st = balSt
+    val tick = remember { mutableLongStateOf(0L) }
+    @Suppress("UNUSED_VARIABLE") val tk = tick.longValue
+    fun cur(nowMs: Long): Double { val p = ((nowMs - st.t0) / 900f).coerceIn(0f, 1f); val q = 1 - (1 - p) * (1 - p) * (1 - p); return st.from + (st.to - st.from) * q }
+    val nowMs = System.currentTimeMillis()
+    if (st.v != null && lg != null && lg == st.lg && Math.abs(cash - st.v!!) >= 0.005 && Fx.on) {
+        val c = if (st.on) cur(nowMs) else st.v!!
+        st.from = c; st.to = cash; st.t0 = nowMs; st.up = cash > c; st.on = true
+    }
+    st.v = cash; st.lg = lg
+    if (st.on && Fx.on) LaunchedEffect(st.t0) {
+        while (true) { withFrameMillis { tick.longValue = it }; if (System.currentTimeMillis() - st.t0 >= 900) break }
+        st.on = false; tick.longValue = -1
+    }
+    return if (st.on) Pair(cur(System.currentTimeMillis()), if (st.up) 1 else -1) else Pair(cash, 0)
+}

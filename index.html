@@ -1237,10 +1237,10 @@ body.cl-on{background:#030a2e!important}
 @keyframes tiersh{0%,55%{transform:translateX(-70%)}100%{transform:translateX(70%)}}
 /* plantilla: la carta lleva el marco de su categoría (bronce, plata, oro, élite) */
 .sqw{position:relative;isolation:isolate;border-radius:21px}
-:is(.sqw,.pc-l,.feedc):has(.ph.t-b){--tc:#C98A5B;--tk:#2B1505;--tf:linear-gradient(150deg,#F6D9BD 0%,#CF9061 28%,#7A4524 56%,#E3AB80 78%,#A8693A 100%)}
-:is(.sqw,.pc-l,.feedc):has(.ph.t-s){--tc:#C7D0E6;--tk:#1A2033;--tf:linear-gradient(150deg,#FFFFFF 0%,#CBD4EA 28%,#7D88A6 56%,#EAF0FA 78%,#9AA6C4 100%)}
-:is(.sqw,.pc-l,.feedc):has(.ph.t-g){--tc:#F5C453;--tk:#2A1A00;--tf:linear-gradient(150deg,#FFF4C6 0%,#F5C02E 28%,#B97B0B 56%,#F8D868 78%,#C98B12 100%)}
-:is(.sqw,.pc-l,.feedc):has(.ph.t-e){--tc:#7EF0FF;--tk:#1E0F45;--tf:linear-gradient(135deg,#7EF0FF 0%,#B58CFF 26%,#FF8AD8 50%,#FFE27A 74%,#7EF0FF 100%)}
+:is(.sqw,.pc-l,.feedc,.mcard):has(.ph.t-b){--tc:#C98A5B;--tk:#2B1505;--tf:linear-gradient(150deg,#F6D9BD 0%,#CF9061 28%,#7A4524 56%,#E3AB80 78%,#A8693A 100%)}
+:is(.sqw,.pc-l,.feedc,.mcard):has(.ph.t-s){--tc:#C7D0E6;--tk:#1A2033;--tf:linear-gradient(150deg,#FFFFFF 0%,#CBD4EA 28%,#7D88A6 56%,#EAF0FA 78%,#9AA6C4 100%)}
+:is(.sqw,.pc-l,.feedc,.mcard):has(.ph.t-g){--tc:#F5C453;--tk:#2A1A00;--tf:linear-gradient(150deg,#FFF4C6 0%,#F5C02E 28%,#B97B0B 56%,#F8D868 78%,#C98B12 100%)}
+:is(.sqw,.pc-l,.feedc,.mcard):has(.ph.t-e){--tc:#7EF0FF;--tk:#1E0F45;--tf:linear-gradient(135deg,#7EF0FF 0%,#B58CFF 26%,#FF8AD8 50%,#FFE27A 74%,#7EF0FF 100%)}
 .sqw:has(.sqc .ph[class*=" t-"])::before{content:"";position:absolute;inset:-2px;border-radius:22px;z-index:-1;pointer-events:none;background:var(--tf);box-shadow:0 0 0 .6px rgba(0,0,0,.45),0 8px 20px rgba(0,0,0,.35),0 0 18px color-mix(in srgb,var(--tc) 28%,transparent)}
 .sqw:has(.sqc .ph[class*=" t-"]) .sqc{border-color:transparent;background-image:linear-gradient(118deg,color-mix(in srgb,var(--tc) 20%,transparent),transparent 58%)}
 .sqw:has(.sqc .ph[class*=" t-"]) .sqact{border-color:transparent}
@@ -1259,6 +1259,62 @@ body.cl-on{background:#030a2e!important}
 .pc-l:has(.ph.t-s)::after{content:"PLATA"}
 .pc-l:has(.ph.t-g)::after{content:"ORO"}
 .pc-l:has(.ph.t-e)::after{content:"ÉLITE"}
+/* mercado: tarjeta con aro metálico, foto con marco y etiqueta de categoría */
+.mcard:has(.mimg .ph[class*=" t-"]){border-color:transparent}
+.mcard:has(.mimg .ph[class*=" t-"])::after{content:"";position:absolute;inset:0;border-radius:inherit;padding:2px;background:var(--tf);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;pointer-events:none;z-index:3}
+.mimg:has(.ph[class*=" t-"])::before{content:"";position:absolute;inset:-3px;border-radius:15px;background:var(--tf);z-index:-1;box-shadow:0 0 14px color-mix(in srgb,var(--tc) 35%,transparent)}
+.mcard .mimg .ph.mk[class*=" t-"]{box-shadow:inset 0 -34px 26px -22px color-mix(in srgb,var(--tc) 55%,transparent)}
+.mimg:has(.ph[class*=" t-"])::after{position:absolute;left:50%;bottom:-8px;transform:translateX(-50%);z-index:4;padding:3px 7px;border-radius:8px;background:var(--tf);color:var(--tk);font:800 9px/1 var(--font-body);letter-spacing:.12em;white-space:nowrap;box-shadow:0 1px 3px rgba(0,0,0,.4)}
+.mimg:has(.ph.t-b)::after{content:"BRONCE"}
+.mimg:has(.ph.t-s)::after{content:"PLATA"}
+.mimg:has(.ph.t-g)::after{content:"ORO"}
+.mimg:has(.ph.t-e)::after{content:"ÉLITE"}
+/* ficha: burbujas de jornada teñidas según los puntos; 10 o más, borde dorado */
+.rc.pos{background:linear-gradient(180deg,var(--surface2) 35%,rgba(25,227,138,.24))}
+.rc.zero{background:linear-gradient(180deg,var(--surface2) 35%,rgba(255,178,36,.2))}
+.rc.neg{background:linear-gradient(180deg,var(--surface2) 35%,rgba(255,84,112,.26))}
+.rc.pos .bar{background:linear-gradient(180deg,#7DFFC4,#19E38A)}
+.rc.zero .bar{background:linear-gradient(180deg,#FFD98A,#FFB224)}
+.rc.neg .bar{background:linear-gradient(180deg,#FF9AAE,#FF5470)}
+.rc.top{box-shadow:inset 0 0 0 2px #FFD23F,0 0 14px rgba(255,210,63,.45)}
+.rc.top b{color:#FFE27A}
+.rc.sel{background:#fff;box-shadow:0 8px 20px rgba(0,0,0,.4),0 0 0 3px rgba(255,210,63,.9)}
+.rc.sel b{color:#0B1236}
+/* saldo animado */
+.bal.bup>b{filter:drop-shadow(0 0 7px rgba(25,227,138,.95))}
+.bal.bdn>b{filter:drop-shadow(0 0 7px rgba(255,84,112,.95))}
+/* carta girable de la ficha: pulsar la foto le da la vuelta y enseña mejor jornada y últimas */
+.pc-l[data-a=pcFlip]{cursor:pointer;perspective:700px;-webkit-tap-highlight-color:transparent}
+.pcin{position:relative;transition:transform .55s cubic-bezier(.3,.7,.3,1.15);transform-style:preserve-3d}
+.pc-l.fl .pcin{transform:rotateY(180deg)}
+.pcin>.ph{-webkit-backface-visibility:hidden;backface-visibility:hidden}
+.pcbk{position:absolute;inset:0;border-radius:18px;-webkit-backface-visibility:hidden;backface-visibility:hidden;transform:rotateY(180deg);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:#fff;background:linear-gradient(160deg,#25306A,#0A1033);box-shadow:0 0 0 2.5px rgba(255,255,255,.85),0 10px 24px rgba(0,0,0,.45)}
+.pcbk small{font:800 9px/1 var(--font-body);letter-spacing:.14em;color:#FFD23F}
+.pcbk b{font:italic 800 34px/1 var(--font-display);margin:3px 0 1px}
+.pcbk i{font-style:normal;font-size:11px;line-height:12px;font-weight:700;color:rgba(255,255,255,.7)}
+.pcbk em{font-style:normal;font-weight:800;font-size:13px;line-height:14px;margin-top:3px}
+.pc-l:has(.ph[class*=" t-"]) .pcbk{box-shadow:inset 0 -40px 30px -24px color-mix(in srgb,var(--tc) 55%,transparent)}
+.pc-l:has(.ph[class*=" t-"]) .pcbk small{color:var(--tc)}
+.pcfi{position:absolute;top:-7px;right:-7px;z-index:3;width:22px;height:22px;border-radius:50%;background:#0A1033;color:#fff;font:800 13px/22px var(--font-body);font-style:normal;text-align:center;box-shadow:0 0 0 1.5px rgba(255,255,255,.7),0 3px 8px rgba(0,0,0,.4)}
+@media (prefers-reduced-motion:reduce){.pcin{transition:none}}
+/* estados vacíos: solecito Helios encima del mensaje */
+.panel.emp{text-align:center}
+.panel.emp::before{content:"";display:block;width:56px;height:56px;margin:2px auto 10px;background:radial-gradient(circle closest-side,#FFF3B0 0,#FFD23F 30%,#FFB224 42%,rgba(255,178,36,.25) 43%,rgba(255,178,36,.25) 50%,transparent 51%),repeating-conic-gradient(from -5deg,rgba(255,178,36,.6) 0 10deg,transparent 10deg 30deg);-webkit-mask:radial-gradient(circle closest-side,#000 99%,transparent 100%);mask:radial-gradient(circle closest-side,#000 99%,transparent 100%)}
+/* plantilla: las cabeceras de posición llevan su etiqueta de color en vez de la barrita */
+section>h3.hpos::before{display:none}
+h3.hpos .pos{font-size:11px;padding:3px 7px;box-shadow:0 2px 6px rgba(0,0,0,.35)}
+/* podio metálico: oro, plata y bronce como los marcos de las cartas */
+.pd1{--mf:linear-gradient(150deg,#FFF4C6 0%,#F5C02E 28%,#B97B0B 56%,#F8D868 78%,#C98B12 100%)}
+.pd2{--mf:linear-gradient(150deg,#FFFFFF 0%,#CBD4EA 28%,#7D88A6 56%,#EAF0FA 78%,#9AA6C4 100%)}
+.pd3{--mf:linear-gradient(150deg,#F6D9BD 0%,#CF9061 28%,#7A4524 56%,#E3AB80 78%,#A8693A 100%)}
+.pd .pdb{background:var(--mf);box-shadow:inset 0 2px 0 rgba(255,255,255,.65),inset 0 -3px 0 rgba(0,0,0,.2),0 0 0 .6px rgba(0,0,0,.45),0 10px 22px rgba(0,0,0,.35);text-shadow:0 1px 0 rgba(255,255,255,.55),0 -1px 0 rgba(0,0,0,.28)}
+.pd1 .pdb{box-shadow:inset 0 2px 0 rgba(255,255,255,.7),inset 0 -3px 0 rgba(0,0,0,.2),0 0 0 .6px rgba(0,0,0,.45),0 10px 26px rgba(255,180,40,.42)}
+.pd2 .pdav .av,.pd3 .pdav .av{box-shadow:0 0 16px color-mix(in srgb,var(--mc) 55%,transparent)}
+.pdcrown{animation:crownb 2.6s ease-in-out infinite}
+@keyframes crownb{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+.pd1::before{animation:sheen2 5s .5s ease-out infinite}
+@keyframes sheen2{0%{left:-80px}28%,100%{left:130%}}
+@media (prefers-reduced-motion:reduce){.pd1::before,.pdcrown{animation:none}}
 /* fotos pequeñas (listas, buscador, favoritos...): aro de categoría con brillo */
 .ph[class*=" t-"]:not(.lg):not(.xl):not(.mk){box-shadow:inset 0 0 0 2px var(--tc),0 2px 8px color-mix(in srgb,var(--tc) 35%,transparent)}
 /* actividad: movimientos con jugador llevan su foto y el color de su categoría */
@@ -2200,6 +2256,23 @@ function countUp(){
     e.textContent='0';requestAnimationFrame(st);
   });
 }
+/* saldo animado: al cambiar (fichaje, venta...) la cifra cuenta hasta el valor nuevo con brillo verde o rojo */
+var BALV=null,BALLG=null,BALA=null;
+function balTick(){
+  if(!BALA)return;
+  var p=Math.min(1,(Date.now()-BALA.t0)/900),q=1-Math.pow(1-p,3),e=document.querySelector('#bal>b');
+  if(e)e.textContent=fmt(BALA.from+(BALA.to-BALA.from)*q);
+  if(p<1)requestAnimationFrame(balTick);else{var b=document.getElementById('bal');BALA=null;if(b)b.classList.remove('bup','bdn');if(e)e.textContent=fmt(S.cash)}
+}
+function balFx(b){
+  var lg=S.lg&&S.lg.id,red=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if(BALV!=null&&lg&&lg===BALLG&&Math.abs(S.cash-BALV)>=0.005&&!red&&window.requestAnimationFrame){
+    var cur=BALA?BALA.from+(BALA.to-BALA.from)*(1-Math.pow(1-Math.min(1,(Date.now()-BALA.t0)/900),3)):BALV,run=!!BALA;
+    BALA={from:cur,to:S.cash,t0:Date.now(),up:S.cash>cur};if(!run)requestAnimationFrame(balTick);
+  }
+  BALV=S.cash;BALLG=lg;
+  if(BALA){b.classList.add(BALA.up?'bup':'bdn');var e=b.querySelector('b');if(e)e.textContent=fmt(BALA.from+(BALA.to-BALA.from)*(1-Math.pow(1-Math.min(1,(Date.now()-BALA.t0)/900),3)))}
+}
 var CROWN='<svg class="pdcrown" viewBox="0 0 24 20" aria-hidden="true"><path d="M2 17 .5 5l6 5L12 1l5.5 9 6-5L22 17z"/></svg>';
 function carnet(){
   if(!(REAL&&CLOUD&&S.user))return '';
@@ -2303,7 +2376,7 @@ function viewClauses(){
 }
 function viewFeed(){
   var a=(S.act||[]).slice().sort(function(x,y){return (y.ts||0)-(x.ts||0)});
-  if(!a.length)return '<div class="panel pad" style="margin-top:14px"><b>Todavía no hay movimientos en esta liga.</b><p class="small muted" style="margin:6px 0 0">Aquí verás los fichajes, clausulazos y cierres de mercado de todos los mánagers.</p></div>';
+  if(!a.length)return '<div class="panel pad emp" style="margin-top:14px"><b>Todavía no hay movimientos en esta liga.</b><p class="small muted" style="margin:6px 0 0">Aquí verás los fichajes, clausulazos y cierres de mercado de todos los mánagers.</p></div>';
   var last='',out='<div class="tl">';
   a.forEach(function(it){
     var dl=dayLbl(it.ts),hh=new Date(it.ts),p=function(x){return String(x).padStart(2,'0')};
@@ -2317,7 +2390,7 @@ function viewFeed(){
 }
 function viewIdeal(){
   var rs=Object.keys(IDEAL).map(Number).sort(function(a,b){return a-b});
-  if(!rs.length)return '<div class="panel pad" style="margin-top:14px"><b>Todavía no hay 11 ideal.</b><p class="small muted" style="margin:6px 0 0">Cuando termine una jornada, la app elige el mejor once entre todos los jugadores de LaLiga. Si tienes jugadores en él, cobras el premio que fije el administrador.</p></div>';
+  if(!rs.length)return '<div class="panel pad emp" style="margin-top:14px"><b>Todavía no hay 11 ideal.</b><p class="small muted" style="margin:6px 0 0">Cuando termine una jornada, la app elige el mejor once entre todos los jugadores de LaLiga. Si tienes jugadores en él, cobras el premio que fije el administrador.</p></div>';
   var sel=(S.idealR&&IDEAL[S.idealR])?S.idealR:rs[rs.length-1],X=IDEAL[sel],per=+S.rules.ideal||0;
   var mine={};S.squad.forEach(function(id){mine[toA(id)]=1});
   var by={POR:[],DEF:[],MED:[],DEL:[]},n=0;
@@ -2403,7 +2476,7 @@ function opsView(){
 }
 function histView(){
   var h=S.hist||[];
-  if(!h.length)return '<p class="muted" style="margin-top:16px">Aún no tienes movimientos. Aquí verás tus fichajes, ventas y subidas de cláusula.</p>';
+  if(!h.length)return '<div class="panel pad emp" style="margin-top:16px"><b>Aún no tienes movimientos.</b><p class="small muted" style="margin:6px 0 0">Aquí verás tus fichajes, ventas y subidas de cláusula.</p></div>';
   return '<div class="list" style="margin-top:12px">'+h.map(function(x){
     var pi=x.a!=null?pidOf(x.a):null,pic=pi!=null&&P[pi]?avatar(pi):'<span class="hico">'+(x.k==='mercado'?'\u23F1':x.k==='jornada'?'\u26BD':'\u21C4')+'</span>';
     return '<div class="item"><div style="display:flex;gap:12px;align-items:center">'+pic+'<div style="flex:1;min-width:0"><div class="psub">'+esc(x.t)+'</div><div>'+esc(x.x)+'</div></div></div></div>';
@@ -2648,7 +2721,7 @@ function teamSquadReal(){
   return loansOutHtml()+POS.concat(['ENT']).map(function(pos){
     var ids=S.squad.filter(function(id){return P[id].p===pos}).sort(function(a,b){return P[b].pts-P[a].pts});
     if(!ids.length)return '';
-    return '<section style="margin-top:0"><h3 style="margin:16px 0 0">'+POSN[pos]+(pos==='ENT'?'es':'s')+' ('+ids.length+')</h3>'+ids.map(function(id){return squadCard(id,listed[id])}).join('')+'</section>';
+    return '<section style="margin-top:0"><h3 class="hpos" style="margin:16px 0 0">'+chip(pos)+POSN[pos]+(pos==='ENT'?'es':'s')+' ('+ids.length+')</h3>'+ids.map(function(id){return squadCard(id,listed[id])}).join('')+'</section>';
   }).join('');
 }
 function teamSquad(){
@@ -2664,7 +2737,7 @@ function lineupRound(r){return sumLineup(ptsLineup(r,S.user.uid,myCur()),r)+advP
 function teamPtsReal(){
   var done=roundsDone().slice();
   if(liveOn()&&done.indexOf(CUR)<0)done.push(CUR);
-  if(!done.length)return '<div class="panel pad"><b>Todavía no hay jornadas terminadas.</b><p class="small muted" style="margin:6px 0 0">Cuando acabe una jornada verás aquí los puntos de cada jugador.</p></div>';
+  if(!done.length)return '<div class="panel pad emp"><b>Todavía no hay jornadas terminadas.</b><p class="small muted" style="margin:6px 0 0">Cuando acabe una jornada verás aquí los puntos de cada jugador.</p></div>';
   var sel=(S.ptsR&&done.indexOf(S.ptsR)>-1)?S.ptsR:done[done.length-1],r0=S.r0==null?CUR:S.r0;
   var bub=done.slice(-12).map(function(r){
     var v=r<r0?'–':((S.rp&&S.rp[r]!=null)?S.rp[r]:(r===CUR&&!liveEligible(S.user.uid)?0:lineupRound(r)));
@@ -2706,7 +2779,7 @@ function viewRival(){
   if(S.vt==='pts'){
     var done=roundsDone().slice();
     if(liveOn()&&done.indexOf(CUR)<0)done.push(CUR);
-    if(!done.length)body='<div class="panel pad"><b>Todavía no hay jornadas terminadas.</b></div>';
+    if(!done.length)body='<div class="panel pad emp"><b>Todavía no hay jornadas terminadas.</b></div>';
     else{
       var r0=m.r0==null?CUR:m.r0,cnt=done.filter(function(r){return r>=r0}),sel=(S.vr&&done.indexOf(S.vr)>-1)?S.vr:(cnt.length?cnt[cnt.length-1]:done[done.length-1]);
       var isLive=function(r){return r===CUR&&liveOn()&&!(m.rp&&m.rp[r]!=null)};
@@ -2720,7 +2793,7 @@ function viewRival(){
     body=POS.concat(['ENT']).map(function(pos){
       var g=ids.filter(function(id){return P[id].p===pos}).sort(function(a,b){return P[b].pts-P[a].pts});
       if(!g.length)return '';
-      return '<section style="margin-top:0"><h3 style="margin:16px 0 0">'+POSN[pos]+(pos==='ENT'?'es':'s')+' ('+g.length+')</h3>'+g.map(function(id){return squadCard(id,listed[id],m)}).join('')+'</section>';
+      return '<section style="margin-top:0"><h3 class="hpos" style="margin:16px 0 0">'+chip(pos)+POSN[pos]+(pos==='ENT'?'es':'s')+' ('+g.length+')</h3>'+g.map(function(id){return squadCard(id,listed[id],m)}).join('')+'</section>';
     }).join('')||'<div class="panel pad"><b>Todavía no tiene jugadores.</b></div>';
   }
   return head+(REAL&&m.uid?medShelf(m.uid,'rival'):'')+'<div style="margin-top:14px">'+body+'</div>';
@@ -2816,7 +2889,7 @@ function viewLiga(){
     var sub=k==='tot'?'Jornada '+(REAL?(m.live?CUR+' en directo':(LAST||'–')):8)+': '+m.j+' pts':'Valor '+fmt(m.val)+' · '+m.pl+' jug.';
     var fnd=m.me?m.fnd:isFounder(m.uid),mk=m.me?!!S.lg.admin:!!(LD[S.lg.id]&&LD[S.lg.id].adminUid&&m.uid===LD[S.lg.id].adminUid);
     var fc=REAL?favCol(m.fav):null;
-    return '<button class="prow'+(m.me?' me':'')+(fnd?' fnd':'')+(fc?' fav':'')+'"'+(fc?' style="--f1:'+fc[0]+';--f2:'+fc[1]+'"':'')+' data-a="mgr" data-n="'+esc(m.n)+'">'+(fc?'<span class="fwrap" aria-hidden="true"><span class="fwm">'+crest(m.fav,92)+'</span></span>':'')+'<span class="pos-n">'+(i+1)+'</span>'+mav(m)+'<span class="pmain"><span class="pname">'+esc(m.n)+(REAL?medTag(m.uid):'')+(fnd?'<span class="fndtag"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18 2 7l5.5 4.5L12 4l4.5 7.5L22 7l-1 11z"/></svg>Fundador</span>':'')+(mk&&!fnd?'<span class="mktag">Creador</span>':'')+'</span><span class="psub">'+sub+'</span></span><span class="pright"><b>'+main+'</b>'+trendHtml(pm,m,i+1)+'</span></button>';
+    return '<button class="prow'+(m.me?' me':'')+(fnd?' fnd':'')+(fc?' fav':'')+'"'+(fc?' style="--f1:'+fc[0]+';--f2:'+fc[1]+'"':'')+' data-a="mgr" data-n="'+esc(m.n)+'">'+(fc?'<span class="fwrap" aria-hidden="true"><span class="fwm">'+crest(m.fav,92)+'</span></span>':'')+'<span class="pos-n">'+(i+1)+'</span>'+mav(m)+'<span class="pmain"><span class="pname">'+esc(m.n)+(REAL?medTag(m.me&&S.user?S.user.uid:m.uid):'')+(fnd?'<span class="fndtag"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18 2 7l5.5 4.5L12 4l4.5 7.5L22 7l-1 11z"/></svg>Fundador</span>':'')+(mk&&!fnd?'<span class="mktag">Creador</span>':'')+'</span><span class="psub">'+sub+'</span></span><span class="pright"><b>'+main+'</b>'+trendHtml(pm,m,i+1)+'</span></button>';
   }).slice(pod?3:0).join('');
   return carnet()+'<h2>Clasificación</h2><div class="small muted" style="margin:2px 0 12px">'+esc(S.lg.name)+' · '+(S.rv.length+1)+(S.rv.length?' mánagers':' mánager')+' · jornada '+(REAL&&CUR?CUR:8)+' de 38</div>'+copaCard()+clCard()+seg+(raceOn?raceHtml():(REAL&&k==='j'&&rkOpts().length?rkBar():'')+(pod?podiumHtml(r,k,pm):'')+(rows?'<div class="list'+(pod?' rest':'')+'" style="margin-top:12px">'+rows+'</div>':''))+
   (S.rv.length===0?'<div class="panel pad" style="margin-top:12px"><b>Invita a tus amigos</b><p class="small muted" style="margin:4px 0 10px">Comparte el código <b>'+S.lg.code+'</b> para que se unan a la liga.</p><button class="btn sm" data-a="copyInvite">Copiar invitación</button></div>':'')+
@@ -3763,6 +3836,7 @@ function render(){
 }
 function renderMain(){
   var b=$('#bal');b.className='bal'+(S.cash<0?' neg':'');var pb=pendingBids();b.innerHTML='<small>Saldo</small><b>'+fmt(S.cash)+'</b>'+(pb>0?'<span class="balx pend">\u2212'+fmt(pb)+' en pujas</span><span class="balx'+(availCash()<0?' neg':'')+'">'+fmt(availCash())+' disponible</span>':'');
+  try{balFx(b)}catch(e){}
   CMP='copa';var views={home:viewHome,market:viewMarket,team:viewTeam,liga:viewLiga,set:viewSet,perfil:viewPerfil,copa:viewCopa,cl:function(){return withCmp('cl',viewCL)},leagues:viewLeagues};
   document.body.classList.toggle('cl-on',S.tab==='cl');
   $('#brandSub').textContent=S.lg.name;
@@ -3910,7 +3984,7 @@ function liveStatOf(p,r){
 function fanPts(p,r){var b=p.jp&&p.jp[r],l=(r===CUR)?(p.lv||0):0,has=b!=null||(r===CUR&&!!liveStatOf(p,r));return has?(b||0)+l:null}
 function fanRounds(p){var max=CUR||0;Object.keys(p.jp||{}).forEach(function(r){if(+r>max)max=+r});var a=[];for(var r=1;r<=max;r++)a.push(r);return a}
 function fanChip(p,id,r,sel){
-  var v=fanPts(p,r),cls=v==null?'na':v>0?'pos':v<0?'neg':'zero';
+  var v=fanPts(p,r),cls=(v==null?'na':v>0?'pos':v<0?'neg':'zero')+(v!=null&&v>=10?' top':'');
   return '<button class="rc '+cls+(sel?' sel':'')+'" data-a="rsel" data-id="'+id+'" data-j="'+r+'" id="rc'+r+'"><small>J'+r+(r===CUR&&liveOn()?'<i class="ld"></i>':'')+'</small><span class="rcw"><b>'+(v==null?'–':v)+'</b><i class="bar" style="height:'+(v==null?4:Math.max(4,Math.min(38,Math.round(4+Math.max(v,0)*1.7))))+'px"></i></span></button>';
 }
 function fanMatch(p,r){
@@ -3984,7 +4058,7 @@ function favPing(id,kind){
 function favView(){
   var ids=(S.pf||[]).map(function(a){return pidOf(a)}).filter(function(i){return i!=null});
   var hint=PUSH&&PUSH.on?'':'<div class="panel pad favhint"><b>Activa los avisos del móvil</b><p class="small muted" style="margin:4px 0 10px">Así te enteras en el momento de que fichen, vendan o pongan en el mercado a tus favoritos.</p><button class="btn sm" data-a="menuGo" data-tab="perfil">Activarlos en Mi perfil</button></div>';
-  if(!ids.length)return hint+'<div class="panel pad" style="margin-top:12px"><b>Todavía no tienes favoritos.</b><p class="small muted" style="margin:6px 0 0">Abre cualquier jugador (en el mercado, en el buscador o en la alineación de otro mánager) y pulsa la estrella ★. Te avisamos cuando alguien lo fiche o lo venda, o cuando salga al mercado.</p></div>';
+  if(!ids.length)return hint+'<div class="panel pad emp" style="margin-top:12px"><b>Todavía no tienes favoritos.</b><p class="small muted" style="margin:6px 0 0">Abre cualquier jugador (en el mercado, en el buscador o en la alineación de otro mánager) y pulsa la estrella ★. Te avisamos cuando alguien lo fiche o lo venda, o cuando salga al mercado.</p></div>';
   var o=owners(),lst={};S.listings.forEach(function(l){lst[P[l.id].a]=l});
   return hint+'<p class="small muted" style="margin:12px 2px 0">'+ids.length+' favorito'+(ids.length>1?'s':'')+'. Te avisamos de sus movimientos.</p><div class="list" style="margin-top:8px">'+ids.map(function(id){
     var p=P[id],ow=o[p.a],l=lst[p.a];
@@ -4024,7 +4098,7 @@ function sheetPlayer(id,ctx){
     return '<div class="jr'+(tap?' tap':'')+'" id="jr'+m.j+'"'+(tap?' data-a="jdet" data-id="'+id+'" data-j="'+m.j+'"':'')+'><span class="jn">J'+m.j+'</span><span class="jm">'+score+'</span><span class="jp '+cls+'">'+m.pts+'</span></div>'+(tap?'<div class="jd" id="jd'+m.j+'" hidden></div>':'');
   }).join('');
   var pfc=favCol(p.t)||['#4A5AA8','#1B2A6B'];
-  openSheet('<div class="pcard" style="--f1:'+pfc[0]+';--f2:'+pfc[1]+'">'+favBtn(id,'pcf')+'<span class="fwrap" aria-hidden="true"><span class="fwm big">'+crest(p.t,170)+'</span></span><div class="pc-l">'+avatar(id,'mk')+'</div><div class="pc-r">'+chip(p.p)+'<h2>'+esc(p.n)+'</h2><div class="psub">'+crest(p.t,18)+' '+esc(TEAMN[p.t]||p.t)+'</div>'+(availTxt(id)?'<div class="avline">'+availBadge(id)+' '+esc(availTxt(id))+'</div>':'')+'<div class="pc-st"><div><b>'+fmt(VAL[id])+'</b><small>Valor</small></div><div><b>'+(J.length?tot:'–')+'</b><small>Puntos</small></div><div><b>'+(J.length?num(avg,1):'–')+'</b><small>Media</small></div></div></div></div>'+
+  openSheet('<div class="pcard" style="--f1:'+pfc[0]+';--f2:'+pfc[1]+'">'+favBtn(id,'pcf')+'<span class="fwrap" aria-hidden="true"><span class="fwm big">'+crest(p.t,170)+'</span></span><div class="pc-l" data-a="pcFlip"><div class="pcin">'+avatar(id,'mk')+'<div class="pcbk">'+(J.length?'<small>MEJOR</small><b>'+best.pts+'</b><i>J'+best.j+'</i><small style="margin-top:8px">ÚLTIMAS</small><em>'+J.slice(-3).map(function(m){return m.pts}).join(' · ')+'</em>':'<small>SIN<br>JORNADAS</small>')+'</div></div><i class="pcfi" aria-hidden="true">↻</i></div><div class="pc-r">'+chip(p.p)+'<h2>'+esc(p.n)+'</h2><div class="psub">'+crest(p.t,18)+' '+esc(TEAMN[p.t]||p.t)+'</div>'+(availTxt(id)?'<div class="avline">'+availBadge(id)+' '+esc(availTxt(id))+'</div>':'')+'<div class="pc-st"><div><b>'+fmt(VAL[id])+'</b><small>Valor</small></div><div><b>'+(J.length?tot:'–')+'</b><small>Puntos</small></div><div><b>'+(J.length?num(avg,1):'–')+'</b><small>Media</small></div></div></div></div>'+
   '<div class="stats"><div class="kv"><span>Hoy</span><b class="'+(c>=0?'up':'down')+'">'+pct(c)+'</b></div><div class="kv"><span>Mejor jornada</span><b>'+(J.length?best.pts+' (J'+best.j+')':'–')+'</b></div><div class="kv"><span>Jornadas</span><b>'+J.length+'</b></div></div>'+
   (p.real&&Math.max.apply(null,HIST[id])===Math.min.apply(null,HIST[id])?'':'<section><h3>Valor de mercado, 15 días</h3>'+spark(HIST[id])+'</section>')+
   (fan?fanSection(id,fanSel):J.length?('<section><h3>Puntos por jornada</h3><div class="bars j8">'+J.map(function(m){return '<div><span>'+m.pts+'</span><i style="height:'+Math.max(3,Math.round(m.pts/mx*54))+'px"></i><span class="muted" style="font-weight:400">J'+m.j+'</span></div>'}).join('')+'</div></section>'+
@@ -4804,6 +4878,7 @@ function applyTheme(){
   if(tb&&tb.setAttribute)tb.setAttribute('title',THEME==='dark'?'Pasar a modo claro':'Pasar a modo oscuro');
   var mt=$('meta[name="theme-color"]');if(mt&&mt.setAttribute)mt.setAttribute('content',EK!=='helios'?SK.head:(THEME==='dark'?'#0C1630':'#0F1E3D'));
 }
+A.pcFlip=function(d,el){if(el)el.classList.toggle('fl')};
 A.favT=function(d){
   if(!REAL||!S.user)return;
   var id=+d.id,p=P[id];if(!p)return;

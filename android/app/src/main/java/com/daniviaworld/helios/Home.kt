@@ -61,10 +61,7 @@ private fun FeedDate(t: String) = Text(t, fontWeight = FontWeight.Bold, fontSize
 private fun ViewFeed() { UiState.ver;
     val a = S.act.sortedByDescending { it.ts }
     if (a.isEmpty()) {
-        Panel(Modifier.padding(top = 14.dp), pad = true) {
-            Text("Todavía no hay movimientos en esta liga.", fontWeight = FontWeight.Bold, color = C.fg)
-            Small("Aquí verás los fichajes, clausulazos y cierres de mercado de todos los mánagers.", modifier = Modifier.padding(top = 6.dp))
-        }
+        EmptyPanel("Todavía no hay movimientos en esta liga.", "Aquí verás los fichajes, clausulazos y cierres de mercado de todos los mánagers.")
         return
     }
     var last = ""
@@ -175,10 +172,7 @@ private fun RowScope.ClCount(v: String, l: String) { UiState.ver;
 private fun ViewIdeal() { UiState.ver;
     val rs = IDEAL.keys.mapNotNull { it.toIntOrNull() }.sorted()
     if (rs.isEmpty()) {
-        Panel(Modifier.padding(top = 14.dp), pad = true) {
-            Text("Todavía no hay 11 ideal.", fontWeight = FontWeight.Bold, color = C.fg)
-            Small("Cuando termine una jornada, la app elige el mejor once entre todos los jugadores de LaLiga. Si tienes jugadores en él, cobras el premio que fije el administrador.", modifier = Modifier.padding(top = 6.dp))
-        }
+        EmptyPanel("Todavía no hay 11 ideal.", "Cuando termine una jornada, la app elige el mejor once entre todos los jugadores de LaLiga. Si tienes jugadores en él, cobras el premio que fije el administrador.")
         return
     }
     val sel = S.idealR?.takeIf { IDEAL[it.toString()] != null } ?: rs.last()

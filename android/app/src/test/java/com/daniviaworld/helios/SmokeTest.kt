@@ -53,7 +53,7 @@ class SmokeTest {
         return mapOf("pl" to pl, "coach" to coach, "updatedAt" to com.google.firebase.Timestamp.now())
     }
 
-    @Before fun setUp() {
+    @Before fun setUp() { Fx.on = false
         val ctx = ApplicationProvider.getApplicationContext<Application>()
         if (FirebaseApp.getApps(ctx).isEmpty()) FirebaseApp.initializeApp(ctx, FirebaseOptions.Builder().setApiKey("x").setApplicationId("1:1:android:1").setProjectId("test-helios").build())
         Prefs.init(ctx); Ui.ctx = ctx

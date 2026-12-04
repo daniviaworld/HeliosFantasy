@@ -5,6 +5,12 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import android.os.Handler
 import android.os.Looper
 import androidx.compose.foundation.Canvas
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -22,6 +28,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -61,10 +68,12 @@ fun Item(last: Boolean = false, content: @Composable ColumnScope.() -> Unit) { U
     if (!last) Hr()
 }
 /** h3 de la web: Barlow 700 15px con barrita de color a la izquierda (azul en la Champions). */
-@Composable fun H3(t: String, top: Int = 16, cl: Boolean = false, color: Color = C.fg, bottomPad: Int = 10) { UiState.ver
+@Composable fun H3(t: String, top: Int = 16, cl: Boolean = false, color: Color = C.fg, bottomPad: Int = 10, pos: String? = null) { UiState.ver
     Row(Modifier.padding(top = top.dp, bottom = bottomPad.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(4.dp, 17.dp).clip(RoundedCornerShape(2.dp)).background(if (cl) Brush.verticalGradient(listOf(Color(0xFF8FD8FF), Color(0xFF2A52D0))) else SunBrush))
-        Spacer(Modifier.width(9.dp))
+        // cabeceras de posición de la plantilla: etiqueta de color en vez de la barrita (igual que h3.hpos en la web)
+        if (pos != null) Box(Modifier.shadow(4.dp, RoundedCornerShape(6.dp))) { PosChip(pos, 11.sp) }
+        else Box(Modifier.size(4.dp, 17.dp).clip(RoundedCornerShape(2.dp)).background(if (cl) Brush.verticalGradient(listOf(Color(0xFF8FD8FF), Color(0xFF2A52D0))) else SunBrush))
+        Spacer(Modifier.width(if (pos != null) 8.dp else 9.dp))
         Text(t, fontWeight = FontWeight.Bold, fontSize = 15.sp, lineHeight = 17.sp, color = color)
     }
 }
@@ -129,13 +138,17 @@ private fun MCard(l: Listing, nowT: Long) { UiState.ver;
     var m = Modifier.padding(top = 10.dp).fillMaxWidth().clip(sh).background(C.surface)
     if (fcm != null) m = m.background(Brush.horizontalGradient(listOf(fcm[0].copy(alpha = 0.22f), fcm[1].copy(alpha = 0.10f), Color.Transparent)))
     if (C.dark) m = m.background(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.045f), Color.Transparent)))
-    Box(m.border(1.dp, C.line, sh)) {
+    // categoría del jugador: aro metálico en la tarjeta, marco en la foto y etiqueta (como .mcard/.mimg en la web)
+    val tr = tierOf(id); val tf = tierFrame(tr)
+    Box(m.border(1.dp, if (tf != null) Color.Transparent else C.line, sh)) {
         if (fcm != null) Box(Modifier.align(Alignment.CenterEnd).offset(x = 10.dp).rotate(-8f).alpha(0.1f)) { Crest(p.t, 110.dp) }
-        Box(Modifier.matchParentSize()) { Box(Modifier.width(3.dp).fillMaxHeight().background(Brush.verticalGradient(listOf(Cyan, Cyan.copy(alpha = 0.35f))))) }
-        Row(Modifier.padding(10.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Box(Modifier.size(84.dp, 100.dp).clickable { sheetPlayer(id) }) {
-                Ph(id, "mc", Modifier.align(Alignment.Center))
+        // .mcard.cmp / .mcard.usr: barra azul si lo vende LaLiga, naranja si lo vende un mánager
+        Box(Modifier.matchParentSize()) { Box(Modifier.width(4.dp).fillMaxHeight().background(if (comp) Cyan else Color(0xFFFFB224))) }
+        Row(Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            Box(Modifier.size(84.dp, 100.dp).clickable { sheetPlayer(id) }, contentAlignment = Alignment.BottomCenter) {
+                Ph(id, "mc", Modifier.align(Alignment.Center).let { if (tf != null) it.tierFrameBehind(tr, 3.dp, 15.dp, .35f) else it }, pc = tf != null)
                 Box(Modifier.align(Alignment.TopEnd).padding(top = 4.dp, end = 4.dp)) { Crest(p.t, 22.dp) }
+                if (tf != null) TierPill(tr, modifier = Modifier.offset(y = 8.dp))
             }
             Column(Modifier.weight(1f).heightIn(min = 100.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -170,6 +183,7 @@ private fun MCard(l: Listing, nowT: Long) { UiState.ver;
             }
         }
         Box(Modifier.padding(8.dp)) { FavBtn(id, 30.dp) }
+        if (tf != null) Box(Modifier.matchParentSize().border(2.dp, Brush.linearGradient(*tf.toTypedArray()), sh))
     }
 }
 
@@ -231,10 +245,7 @@ private fun SearchView() { UiState.ver;
 private fun FavView() { UiState.ver;
     val ids = S.pf.mapNotNull { pidOf(it) }
     if (ids.isEmpty()) {
-        Panel(Modifier.padding(top = 12.dp), pad = true) {
-            Text("Todavía no tienes favoritos.", fontWeight = FontWeight.Bold, color = C.fg)
-            Small("Abre cualquier jugador (en el mercado, en el buscador o en la alineación de otro mánager) y pulsa la estrella ★. Te avisamos cuando alguien lo fiche o lo venda, o cuando salga al mercado.", modifier = Modifier.padding(top = 6.dp))
-        }
+        EmptyPanel("Todavía no tienes favoritos.", "Abre cualquier jugador (en el mercado, en el buscador o en la alineación de otro mánager) y pulsa la estrella ★. Te avisamos cuando alguien lo fiche o lo venda, o cuando salga al mercado.", top = 12)
         return
     }
     val o = owners(); val lst = HashMap<Long, Listing>(); for (l in S.listings) if (l.id < P.size) lst[P[l.id].a] = l
@@ -254,7 +265,7 @@ private fun FavView() { UiState.ver;
 @Composable
 private fun HistView() { UiState.ver;
     val h = S.hist
-    if (h.isEmpty()) { Text("Aún no tienes movimientos. Aquí verás tus fichajes, ventas y subidas de cláusula.", color = C.muted, modifier = Modifier.padding(top = 16.dp)); return }
+    if (h.isEmpty()) { EmptyPanel("Aún no tienes movimientos.", "Aquí verás tus fichajes, ventas y subidas de cláusula.", top = 16); return }
     ListBox(Modifier.padding(top = 2.dp)) {
         h.forEachIndexed { i, x ->
             val pi = x.a?.let { pidOf(it) }
@@ -776,20 +787,33 @@ private fun FanSection(p: Pl) { UiState.ver;
     val R = fanRounds(p)
     val sc = rememberScrollState(); var did by remember { mutableStateOf(false) }
     LaunchedEffect(sc.maxValue) { if (!did && sc.maxValue > 0) { sc.scrollTo(sc.maxValue); did = true } }
-    Row(Modifier.fillMaxWidth().horizontalScroll(sc).padding(top = 6.dp, bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Row(Modifier.fillMaxWidth().horizontalScroll(sc).padding(start = 4.dp, end = 4.dp, top = 6.dp, bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         for (r in R) {
-            val v = fanPts(p, r); val sel = r == j; val c = fanCol(v); val sh = RoundedCornerShape(12.dp)
-            Column(Modifier.size(62.dp, 104.dp).clip(sh).background(if (sel) Color.White else C.surface2)
-                .border(2.dp, if (sel) Color.White else c?.copy(alpha = 0.55f) ?: C.line, sh).clickable { j = r }.padding(top = 7.dp),
+            // .rc de la web: fondo teñido según los puntos, barra con degradado, borde dorado con 10 o más
+            val v = fanPts(p, r); val sel = r == j; val c = fanCol(v); val sh = RoundedCornerShape(16.dp)
+            val top = v != null && v >= 10
+            val tint = when { v == null -> null; v > 0 -> Color(0x3D19E38A); v < 0 -> Color(0x42FF5470); else -> Color(0x33FFB224) }
+            val ring = when { sel -> null; top -> Color(0xFFFFD23F); c != null -> c.copy(alpha = if (v!! < 0) .6f else if (v > 0) .55f else .5f); else -> C.line }
+            Column(Modifier.size(64.dp, 106.dp)
+                .drawBehind {
+                    if (sel) { for (i in 1..5) drawRoundRect(Color.Black.copy(alpha = .06f), Offset(-i * 1.5f, 4.dp.toPx() + i), androidx.compose.ui.geometry.Size(size.width + i * 3f, size.height), androidx.compose.ui.geometry.CornerRadius(16.dp.toPx() + i))
+                        drawRoundRect(Color(0xE6FFD23F), Offset(-3.dp.toPx(), -3.dp.toPx()), androidx.compose.ui.geometry.Size(size.width + 6.dp.toPx(), size.height + 6.dp.toPx()), androidx.compose.ui.geometry.CornerRadius(19.dp.toPx())) }
+                    else if (top) for (i in 1..5) drawRoundRect(Color(0xFFFFD23F).copy(alpha = .08f), Offset(-i * 2f, -i * 2f), androidx.compose.ui.geometry.Size(size.width + i * 4f, size.height + i * 4f), androidx.compose.ui.geometry.CornerRadius(16.dp.toPx() + i * 2))
+                }
+                .clip(sh).background(if (sel) Color.White else C.surface2)
+                .let { if (!sel && tint != null) it.background(Brush.verticalGradient(0f to Color.Transparent, .35f to Color.Transparent, 1f to tint)) else it }
+                .let { if (ring != null) it.border(if (v == null) 1.5.dp else 2.dp, ring, sh) else it }
+                .clickable { j = r }.padding(top = 9.dp),
                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.SpaceBetween) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("J$r", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = if (sel) Color(0xFF0F1E3D) else C.muted)
+                    Text("J$r", fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, color = if (sel) Color(0xFF0B1236) else C.muted)
                     if (r == CUR && liveOn()) Box(Modifier.padding(start = 3.dp).size(7.dp).clip(CircleShape).background(Color(0xFFFF4D4F)))
                 }
                 Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    Text(v?.toString() ?: "–", fontFamily = Display, fontWeight = FontWeight.ExtraBold, fontSize = 26.sp, color = if (sel) Color(0xFF0F1E3D) else C.fg)
+                    Text(v?.toString() ?: "–", fontFamily = Display, fontWeight = FontWeight.ExtraBold, fontStyle = FontStyle.Italic, fontSize = 30.sp, lineHeight = 30.sp, color = if (sel) Color(0xFF0B1236) else if (top) Color(0xFFFFE27A) else C.fg)
                     val h = if (v == null) 4 else (4 + maxOf(v, 0) * 1.7).let { Math.round(it).toInt() }.coerceIn(4, 38)
-                    Box(Modifier.fillMaxWidth().height(h.dp).background(c ?: C.muted.copy(alpha = 0.5f)))
+                    val bar = when { v == null -> Brush.verticalGradient(listOf(C.muted.copy(alpha = .5f), C.muted.copy(alpha = .5f))); v > 0 -> Brush.verticalGradient(listOf(Color(0xFF7DFFC4), Color(0xFF19E38A))); v < 0 -> Brush.verticalGradient(listOf(Color(0xFFFF9AAE), Color(0xFFFF5470))); else -> Brush.verticalGradient(listOf(Color(0xFFFFD98A), Color(0xFFFFB224))) }
+                    Box(Modifier.fillMaxWidth().height(h.dp).background(bar))
                 }
             }
         }
@@ -854,6 +878,24 @@ private fun Breakdown(p: Pl, st: IntArray?) { UiState.ver;
     }
 }
 
+/** Cara de atrás de la carta del jugador (.pcbk en la web): mejor jornada y las tres últimas. */
+@Composable
+private fun CardBack(J: List<JRow>, best: JRow?, tc: Color?) {
+    val sh = RoundedCornerShape(18.dp)
+    var m = Modifier.size(104.dp, 124.dp).clip(sh).background(Brush.linearGradient(listOf(Color(0xFF25306A), Color(0xFF0A1033)), start = Offset(0f, 0f), end = Offset.Infinite))
+    m = if (tc == null) m.border(2.5.dp, Color.White.copy(alpha = 0.85f), sh)
+        else m.drawBehind { val gh = 40.dp.toPx(); drawRect(Brush.verticalGradient(listOf(Color.Transparent, tc.copy(alpha = 0.55f)), startY = size.height - gh, endY = size.height), topLeft = Offset(0f, size.height - gh)) }
+    Column(m, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+        val lab = tc ?: Color(0xFFFFD23F)
+        if (best == null) { Text("SIN\nJORNADAS", color = lab, fontWeight = FontWeight.ExtraBold, fontSize = 9.sp, letterSpacing = 1.3.sp, textAlign = TextAlign.Center); return@Column }
+        Text("MEJOR", color = lab, fontWeight = FontWeight.ExtraBold, fontSize = 9.sp, lineHeight = 9.sp, letterSpacing = 1.3.sp)
+        Text(best.pts.toString(), color = Color.White, fontFamily = Display, fontWeight = FontWeight.ExtraBold, fontStyle = FontStyle.Italic, fontSize = 34.sp, lineHeight = 34.sp, modifier = Modifier.padding(top = 3.dp, bottom = 1.dp))
+        Text("J" + best.j, color = Color.White.copy(alpha = 0.7f), fontWeight = FontWeight.Bold, fontSize = 11.sp, lineHeight = 12.sp)
+        Text("ÚLTIMAS", color = lab, fontWeight = FontWeight.ExtraBold, fontSize = 9.sp, lineHeight = 9.sp, letterSpacing = 1.3.sp, modifier = Modifier.padding(top = 8.dp))
+        Text(J.takeLast(3).joinToString(" · ") { it.pts.toString() }, color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 13.sp, lineHeight = 14.sp, modifier = Modifier.padding(top = 3.dp))
+    }
+}
+
 fun sheetPlayer(id: Int, ctx: Pair<String, Int>? = null, ro: Boolean = false) {
     if (id >= P.size) return
     Ui.open { PlayerSheet(id, ctx, ro) }
@@ -876,10 +918,22 @@ private fun PlayerSheet(id: Int, ctx: Pair<String, Int>?, ro: Boolean) {
         Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             // foto con marco metálico y etiqueta de categoría (.pc-l en la web); sin categoría, aro blanco
             val ptr = tierOf(id)
-            if (tierFrame(ptr) == null) Ph(id, "mk", Modifier.border(2.5.dp, Color.White.copy(alpha = 0.85f), RoundedCornerShape(18.dp)))
-            else Box(contentAlignment = Alignment.BottomCenter) {
-                Ph(id, "mk", Modifier.tierFrameBehind(ptr, 4.dp, 21.dp, .45f), pc = true)
-                TierPill(ptr, big = true, modifier = Modifier.offset(y = 11.dp))
+            // carta girable: al pulsar la foto se da la vuelta y enseña el resumen de la temporada (igual que .pc-l.fl en la web)
+            var fl by remember(id) { mutableStateOf(false) }
+            val rot by animateFloatAsState(if (fl) 180f else 0f, if (Fx.on) tween(550, easing = CubicBezierEasing(.3f, .7f, .3f, 1.15f)) else snap(), label = "flip")
+            val tiered = tierFrame(ptr) != null
+            Box(Modifier.clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { fl = !fl }, contentAlignment = Alignment.BottomCenter) {
+                Box(Modifier.then(if (tiered) Modifier.tierFrameBehind(ptr, 4.dp, 21.dp, .45f) else Modifier)
+                    .graphicsLayer { rotationY = rot; cameraDistance = 12f * density }) {
+                    if (rot <= 90f) {
+                        if (!tiered) Ph(id, "mk", Modifier.border(2.5.dp, Color.White.copy(alpha = 0.85f), RoundedCornerShape(18.dp)))
+                        else Ph(id, "mk", pc = true)
+                    } else Box(Modifier.graphicsLayer { rotationY = 180f }) { CardBack(J, best, if (tiered) tierCol[ptr] else null) }
+                }
+                if (tiered) TierPill(ptr, big = true, modifier = Modifier.offset(y = 11.dp))
+                Text("↻", color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 13.sp, lineHeight = 13.sp, textAlign = TextAlign.Center,
+                    modifier = Modifier.align(Alignment.TopEnd).offset(x = 7.dp, y = (-7).dp).shadow(4.dp, CircleShape).size(22.dp).clip(CircleShape)
+                        .background(Color(0xFF0A1033)).border(1.5.dp, Color.White.copy(alpha = 0.7f), CircleShape).wrapContentHeight(Alignment.CenterVertically))
             }
             Column(Modifier.weight(1f).padding(end = 26.dp)) {
                 PosChip(p.p)

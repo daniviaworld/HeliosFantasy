@@ -250,7 +250,7 @@ private fun TeamSquad() { UiState.ver;
     for (pos in POS + "ENT") {
         val ids = S.squad.filter { P[it].p == pos }.sortedByDescending { P[it].pts }
         if (ids.isEmpty()) continue
-        H3(POSN[pos] + (if (pos == "ENT") "es" else "s") + " (" + ids.size + ")", bottomPad = 0)
+        H3(POSN[pos] + (if (pos == "ENT") "es" else "s") + " (" + ids.size + ")", bottomPad = 0, pos = pos)
         for (id in ids) SquadCard(id, listed.contains(id), null)
     }
 }
@@ -259,7 +259,7 @@ private fun TeamSquad() { UiState.ver;
 @Composable
 private fun TeamPts() { UiState.ver;
     val done = roundsDone().toMutableList(); if (liveOn() && !done.contains(CUR)) done.add(CUR)
-    if (done.isEmpty()) { Panel(pad = true) { Text("Todavía no hay jornadas terminadas.", fontWeight = FontWeight.Bold, color = C.fg); Small("Cuando acabe una jornada verás aquí los puntos de cada jugador.", modifier = Modifier.padding(top = 6.dp)) }; return }
+    if (done.isEmpty()) { EmptyPanel("Todavía no hay jornadas terminadas.", "Cuando acabe una jornada verás aquí los puntos de cada jugador.", top = 0); return }
     val sel = if (S.ptsR != null && done.contains(S.ptsR!!)) S.ptsR!! else done.last(); val r0 = S.r0 ?: CUR
     val uid = S.user!!.uid
     JBar(done.takeLast(12).map { r -> Triple(r, if (r < r0) "–" else (S.rp[r]?.toString() ?: (if (r == CUR && !liveEligible(uid)) "0" else lineupRound(r).toString())), r >= r0) }, sel, { it == CUR && liveOn() && S.rp[it] == null }) { S.ptsR = it; render() }
