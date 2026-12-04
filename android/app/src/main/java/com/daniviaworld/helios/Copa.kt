@@ -184,6 +184,8 @@ fun newsStar(r: Int): Pair<Int, Int>? {
 // ---------- medallas ----------
 class Med { var g = 0; var s = 0; var b = 0; var big = 0; var best = 0; var run = 0; var cur = 0; var last: Pair<String, Int>? = null; var cup = 0; var cl = 0
     var lead = 0; var up = 0; var c50 = 0; var r50 = 0; var ad = 0
+    /** Jornada en que se consiguió cada logro, mejor subida, mejor puesto y quinielas jugadas (sala de trofeos). */
+    val at = HashMap<String, Int>(); var mup = 0; var bp = 0; var pdn = 0
     /** Puesto en la general al acabar cada jornada: (jornada, puesto, mánagers). */
     val pos = ArrayList<Triple<Int, Int, Int>>() }
 private var MEDC: Map<String, Med>? = null
@@ -202,11 +204,12 @@ fun medals(): Map<String, Med> {
         val got = HashSet<String>()
         for (x in L) {
             val m = get(x.uid); val rk = L.count { it.pts > x.pts } + 1
-            when (rk) { 1 -> { m.g++; m.last = Pair("g", r) }; 2 -> { m.s++; m.last = Pair("s", r) }; 3 -> { m.b++; m.last = Pair("b", r) } }
-            if (rk <= 3) { got.add(x.uid); m.cur++; if (m.cur > m.run) m.run = m.cur } else m.cur = 0
-            if (x.pts >= 70) m.big++
+            when (rk) { 1 -> { m.g++; m.last = Pair("g", r); if (m.g >= 5) m.at.putIfAbsent("g5", r) }; 2 -> { m.s++; m.last = Pair("s", r) }; 3 -> { m.b++; m.last = Pair("b", r) } }
+            if (rk <= 3) { got.add(x.uid); m.cur++; if (m.cur > m.run) m.run = m.cur; if (m.run >= 3) m.at.putIfAbsent("run", r) } else m.cur = 0
+            if (x.pts >= 70) { m.big++; m.at.putIfAbsent("big", r) }
+            if (x.pts >= 90) m.at.putIfAbsent("j90", r)
             if (x.pts > m.best) m.best = x.pts
-            if (x.pts >= 50) { m.c50++; if (m.c50 > m.r50) m.r50 = m.c50 } else m.c50 = 0
+            if (x.pts >= 50) { m.c50++; if (m.c50 > m.r50) m.r50 = m.c50; if (m.r50 >= 5) m.at.putIfAbsent("r50", r) } else m.c50 = 0
             cum[x.uid] = (cum[x.uid] ?: 0) + x.pts
         }
         for ((u, m) in out) if (!got.contains(u)) m.cur = 0
@@ -215,32 +218,38 @@ fun medals(): Map<String, Med> {
         // clasificación general al acabar la jornada: líder, remontada y gráfica de posición
         for (u in cum.keys.toList()) {
             val p = 1 + cum.values.count { it > cum[u]!! }; val m = get(u)
-            if (p == 1) m.lead++
-            prevPos[u]?.let { if (it - p >= 3) m.up++ }
+            if (p == 1) { m.lead++; m.at.putIfAbsent("lead", r) }
+            if (m.bp == 0 || p < m.bp) m.bp = p
+            prevPos[u]?.let { val cl = it - p; if (cl > m.mup) m.mup = cl; if (cl >= 3) { m.up++; m.at.putIfAbsent("up", r) } }
             m.pos.add(Triple(r, p, cum.size)); prevPos[u] = p
         }
         // quiniela: acierta quien apostó por el ganador (o por uno de los empatados arriba)
         val win = L.filter { it.pts == L[0].pts }.map { it.uid }.toHashSet()
-        for ((u, pd) in pdOf) { val b = pd[r.toString()]; if (b != null && win.contains(b)) get(u).ad++ }
+        for ((u, pd) in pdOf) { val b = pd[r.toString()] ?: continue; val mm = get(u); mm.pdn++; if (win.contains(b)) { mm.ad++; mm.at.putIfAbsent("ad", r) } }
     }
     withCmp("copa") { copaBracket() }?.champ?.let { get(it).cup = 1 }
     withCmp("cl") { copaBracket() }?.champ?.let { get(it).cl = 1 }
     MEDC = out; MEDK = key; return out
 }
 fun medOf(uid: String): Med = medals()[uid] ?: Med()
-class Tro(val e: String, val n: String, val d: String, val ok: Boolean)
-/** Logros de la sala de trofeos (trophies() de la web), en el mismo orden. */
-fun trophies(m: Med) = listOf(
-    Tro("🔥", "Racha", "3 jornadas seguidas en el podio", m.run >= 3),
-    Tro("⭐", "Jornada de 70", "Una jornada de 70 puntos o más", m.big > 0),
-    Tro("💯", "Jornada de 90", "Una jornada de 90 puntos o más", m.best >= 90),
-    Tro("👑", "Rey de la liga", "5 victorias de jornada", m.g >= 5),
-    Tro("🔝", "Líder", "Acaba una jornada primero en la general", m.lead > 0),
-    Tro("🚀", "Remontada", "Sube 3 puestos o más en una jornada", m.up > 0),
-    Tro("📈", "Regular", "5 jornadas seguidas de 50 puntos o más", m.r50 >= 5),
-    Tro("🔮", "Adivino", "Acierta el ganador de una jornada en la quiniela", m.ad > 0),
-    Tro("🏆", "Campeón de Copa", "Gana la Copa de la liga", m.cup > 0),
-    Tro("⭐", "Campeón de Champions", "Gana la Champions de la liga", m.cl > 0))
+/** Logro: emoji, nombre, descripción, conseguido, progreso (cur de max), jornada en que se ganó y texto de progreso. */
+class Tro(val e: String, val n: String, val d: String, val ok: Boolean, val cur: Int = 0, val max: Int = 1, val at: Int? = null, val lab: String = "")
+/** Logros de la sala de trofeos (trophies() de la web), en el mismo orden y con el mismo progreso. */
+fun trophies(m: Med): List<Tro> {
+    fun q(c: Int, x: Int) = c.coerceIn(0, x)
+    val mup = m.mup
+    return listOf(
+        Tro("🔥", "Racha", "3 jornadas seguidas en el podio", m.run >= 3, q(m.run, 3), 3, m.at["run"], q(m.run, 3).toString() + "/3 jornadas seguidas"),
+        Tro("⭐", "Jornada de 70", "Una jornada de 70 puntos o más", m.big > 0, q(m.best, 70), 70, m.at["big"], "Tu mejor jornada: " + m.best + " pts"),
+        Tro("💯", "Jornada de 90", "Una jornada de 90 puntos o más", m.best >= 90, q(m.best, 90), 90, m.at["j90"], "Tu mejor jornada: " + m.best + " pts"),
+        Tro("👑", "Rey de la liga", "5 victorias de jornada", m.g >= 5, q(m.g, 5), 5, m.at["g5"], q(m.g, 5).toString() + "/5 victorias"),
+        Tro("🔝", "Líder", "Acaba una jornada primero en la general", m.lead > 0, if (m.lead > 0) 1 else 0, 1, m.at["lead"], if (m.bp > 0) "Tu mejor puesto: " + m.bp + ".º" else "Aún sin jornadas"),
+        Tro("🚀", "Remontada", "Sube 3 puestos o más en una jornada", m.up > 0, q(mup, 3), 3, m.at["up"], "Tu mejor subida: " + mup + (if (mup == 1) " puesto" else " puestos")),
+        Tro("📈", "Regular", "5 jornadas seguidas de 50 puntos o más", m.r50 >= 5, q(m.r50, 5), 5, m.at["r50"], q(m.r50, 5).toString() + "/5 jornadas seguidas"),
+        Tro("🔮", "Adivino", "Acierta el ganador de una jornada en la quiniela", m.ad > 0, if (m.ad > 0) 1 else 0, 1, m.at["ad"], "Quinielas jugadas: " + m.pdn),
+        Tro("🏆", "Campeón de Copa", "Gana la Copa de la liga", m.cup > 0, if (m.cup > 0) 1 else 0, 1, null, "Gana la final de la Copa"),
+        Tro("⭐", "Campeón de Champions", "Gana la Champions de la liga", m.cl > 0, if (m.cl > 0) 1 else 0, 1, null, "Gana la final de la Champions"))
+}
 fun cupValid(s: String?): Boolean {
     val a = s?.let { Regex("^\\s*-?\\d+").find(it)?.value?.trim()?.toIntOrNull() } ?: return false
     val b = FIX?.season?.let { Regex("^\\s*-?\\d+").find(it)?.value?.trim()?.toIntOrNull() } ?: return false

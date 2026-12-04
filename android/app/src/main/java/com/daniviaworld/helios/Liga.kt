@@ -460,37 +460,7 @@ fun ViewRival() { UiState.ver;
 
 /** Sala de trofeos. */
 @Composable
-fun MedShelf(uid: String) { UiState.ver;
-    val m = medOf(uid); val tot = m.g + m.s + m.b
-    val T = trophies(m); val won = T.count { it.ok }
-    Column(Modifier.fillMaxWidth()) {
-        Row(Modifier.fillMaxWidth().padding(top = 22.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(4.dp, 17.dp).clip(RoundedCornerShape(2.dp)).background(SunBrush))
-            Spacer(Modifier.width(9.dp))
-            Text("Sala de trofeos", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = C.fg)
-            Text("$won/${T.size}", fontWeight = FontWeight.Bold, fontSize = 12.sp, lineHeight = 12.sp, color = Color(0xFFFFD23F),
-                modifier = Modifier.padding(start = 6.dp).clip(RoundedCornerShape(9.dp)).background(Color(0x29FFD23F)).padding(horizontal = 8.dp, vertical = 3.dp))
-        }
-        Panel(pad = true) {
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                for ((e, n, l) in listOf(Triple("🥇", m.g, "Oro"), Triple("🥈", m.s, "Plata"), Triple("🥉", m.b, "Bronce")))
-                    Column(Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).background(Color.White.copy(alpha = 0.05f)).offGray(n == 0).padding(vertical = 14.dp, horizontal = 10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(e, fontSize = 26.sp); Text(n.toString(), fontWeight = FontWeight.ExtraBold, fontSize = 22.sp, color = C.fg, modifier = Modifier.padding(top = 4.dp)); Small(l, size = 13.sp, color = C.fg.copy(alpha = 0.8f), modifier = Modifier.padding(top = 4.dp))
-                    }
-            }
-            // logros en dos columnas: los conseguidos primero; el resto, en gris
-            val ord = T.filter { it.ok } + T.filter { !it.ok }
-            for (row in ord.chunked(2)) Row(Modifier.fillMaxWidth().padding(top = 6.dp).height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                for (t in row) Row(Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(12.dp)).background(Color.White.copy(alpha = 0.05f)).offGray(!t.ok).padding(horizontal = 9.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                    Text(t.e, fontSize = 20.sp, lineHeight = 24.sp, modifier = Modifier.width(26.dp))
-                    Column { Text(t.n, fontWeight = FontWeight.Bold, color = C.fg, fontSize = 13.sp, lineHeight = 16.sp); Small(t.d, size = 11.sp, modifier = Modifier.padding(top = 1.dp)) }
-                }
-                if (row.size == 1) Spacer(Modifier.weight(1f))
-            }
-            Small(if (tot > 0) "Mejor jornada: " + m.best + " pts. Se ganan solas: podio de cada jornada terminada." else "Aún sin medallas. Se ganan al acabar cada jornada, con el podio.", modifier = Modifier.padding(top = 10.dp))
-        }
-    }
-}
+fun MedShelf(uid: String) { UiState.ver; TroBtn(uid) }
 
 /** Gráfica de tu puesto en la general al acabar cada jornada (posChart de la web, mismo dibujo en una caja de 320×132). */
 @Composable

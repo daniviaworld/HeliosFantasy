@@ -1406,6 +1406,128 @@ h3.hpos .pos{font-size:11px;padding:3px 7px;box-shadow:0 2px 6px rgba(0,0,0,.35)
 :root:root .hero .lab{letter-spacing:.05em;font-size:10.5px}
 :root:root .btn[data-a="join"],:root:root .btn[data-a="create"]{white-space:nowrap;padding-left:8px;padding-right:8px;font-size:14.5px}
 }
+
+/* ---- Sala de trofeos ---- */
+.trbtn{position:relative;overflow:hidden;display:flex;align-items:center;gap:14px;width:100%;margin-top:18px;padding:16px 16px 16px 14px;border:0;border-radius:22px;text-align:left;color:#241900;cursor:pointer;
+  background:linear-gradient(115deg,#FFE27A 0%,#F6C945 38%,#FB9140 100%);box-shadow:0 10px 28px rgba(255,150,30,.35),inset 0 1px 0 rgba(255,255,255,.6)}
+.trbtn .trb-sh{position:absolute;inset:0;background:linear-gradient(105deg,transparent 35%,rgba(255,255,255,.65) 50%,transparent 65%);transform:translateX(-120%);animation:trbsh 4s ease-in-out infinite}
+@keyframes trbsh{0%,55%{transform:translateX(-120%)}85%,100%{transform:translateX(120%)}}
+.trbtn .trb-ic{position:relative;flex:none;width:58px;height:58px;border-radius:50%;display:grid;place-items:center;font-size:32px;background:radial-gradient(circle at 35% 30%,#3a2a8a,#121a52 70%);box-shadow:0 0 0 3px rgba(255,255,255,.55),0 6px 16px rgba(60,20,0,.35)}
+.trbtn .trb-t{position:relative;flex:1;min-width:0}
+.trbtn small{display:block;font:700 11px/1 var(--font-body);letter-spacing:.16em;text-transform:uppercase;opacity:.72}
+.trbtn b{display:block;font:800 27px/1 var(--font-display);font-style:italic;text-transform:uppercase;letter-spacing:.01em;margin-top:4px}
+.trbtn i{display:block;font:700 13px/1.2 var(--font-body);font-style:normal;margin-top:5px;opacity:.85}
+.trbtn .trb-go{position:relative;flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font:800 26px/1 var(--font-body);background:rgba(36,25,0,.14)}
+.tr-lock-scroll,.tr-lock-scroll body{overflow:hidden}
+.tr-lock-scroll .toast{z-index:9500}
+#troom{position:fixed;inset:0;z-index:9000;color:#fff;background:radial-gradient(120% 70% at 50% -10%,#3B2470 0%,#170F3E 45%,#070A22 100%);overflow:hidden;animation:trin .25s ease both}
+@keyframes trin{from{opacity:0}to{opacity:1}}
+#troom .tr-bg{position:absolute;inset:0;pointer-events:none}
+#troom .tr-spot{position:absolute;top:-40px;width:260px;height:120%;transform-origin:50% 0;background:linear-gradient(180deg,rgba(255,214,120,.22),rgba(255,190,90,.05) 55%,transparent 80%);clip-path:polygon(44% 0,56% 0,100% 100%,0 100%);filter:blur(2px);opacity:0;animation:trspot 7s ease-in-out infinite alternate,trfade 1s 1.2s ease forwards}
+#troom .tr-spot.s1{left:-60px;--a:-14deg}#troom .tr-spot.s2{left:calc(50% - 130px);--a:4deg;animation-duration:9s,1s}#troom .tr-spot.s3{right:-60px;--a:14deg;animation-duration:8s,1s}
+@keyframes trspot{from{transform:rotate(calc(var(--a) - 7deg))}to{transform:rotate(calc(var(--a) + 7deg))}}
+@keyframes trfade{to{opacity:1}}
+#troom .tr-dust i{position:absolute;bottom:-10px;left:var(--x);width:var(--s);height:var(--s);border-radius:50%;background:#FFE27A;box-shadow:0 0 8px #FFD23F;opacity:0;animation:trdust var(--d) linear var(--t) infinite}
+@keyframes trdust{0%{transform:translateY(0);opacity:0}15%{opacity:.8}100%{transform:translateY(-105vh) translateX(20px);opacity:0}}
+#troom .tr-scroll{position:absolute;inset:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:calc(env(safe-area-inset-top,0px) + 12px) 16px calc(env(safe-area-inset-bottom,0px) + 28px);max-width:560px;margin:0 auto}
+#troom .tr-hd{display:flex;align-items:center;gap:12px}
+#troom .tr-x{flex:none;width:42px;height:42px;border-radius:50%;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.1);color:#fff;font:400 28px/1 var(--font-body);cursor:pointer}
+#troom .tr-who{display:flex;align-items:center;gap:10px;min-width:0;margin-left:auto}
+#troom .tr-who .av{width:38px;height:38px;font-size:16px;box-shadow:0 0 0 2px #FFD23F}
+#troom .tr-who span{min-width:0;text-align:right}#troom .tr-who b{display:block;font:700 15px/1.1 var(--font-body);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#troom .tr-who small{display:block;font:600 11px/1.2 var(--font-body);opacity:.65;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#troom .tr-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:18px}
+#troom .tr-ttl small{display:block;font:700 12px/1 var(--font-body);letter-spacing:.3em;text-transform:uppercase;color:#C9B8FF;opacity:0;animation:trup .6s 1.25s ease forwards}
+#troom .tr-ttl h2{margin:6px 0 0;font:800 52px/.92 var(--font-display);font-style:italic;text-transform:uppercase;letter-spacing:.01em;
+  background:linear-gradient(100deg,#B97B0B 0%,#FFE27A 20%,#FFF8DA 30%,#F5C02E 42%,#B97B0B 60%,#FFE27A 80%,#C98B12 100%);background-size:250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 4px 14px rgba(255,170,40,.35));opacity:0;animation:trttl .8s 1.15s cubic-bezier(.2,1.4,.4,1) forwards,trgold 5s 2s linear infinite}
+@keyframes trttl{from{opacity:0;transform:translateY(24px) scale(.85)}to{opacity:1;transform:none}}
+@keyframes trgold{from{background-position:100% 0}to{background-position:-150% 0}}
+@keyframes trup{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+#troom .tr-ring{position:relative;flex:none;width:104px;height:104px;opacity:0;animation:trpop .6s 1.35s cubic-bezier(.2,1.5,.4,1) forwards}
+#troom .tr-ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+#troom .tr-ring circle{fill:none;stroke-width:7}#troom .tr-ring .bg{stroke:rgba(255,255,255,.12)}
+#troom .tr-ring .fg{stroke:url(#trg);stroke-linecap:round;stroke-dasharray:var(--c);stroke-dashoffset:var(--c);animation:trring 1.3s 1.5s cubic-bezier(.3,.9,.3,1) forwards;filter:drop-shadow(0 0 6px rgba(255,200,60,.7))}
+@keyframes trring{to{stroke-dashoffset:var(--o)}}
+#troom .tr-ring b{position:absolute;inset:0;display:grid;place-items:center;padding-bottom:12px;font:800 38px/1 var(--font-display);font-style:italic;color:#FFE27A}
+#troom .tr-ring i{position:absolute;left:0;right:0;bottom:24px;text-align:center;font:700 11px/1 var(--font-body);font-style:normal;opacity:.7}
+@keyframes trpop{from{opacity:0;transform:scale(.5)}to{opacity:1;transform:none}}
+#troom .tr-pod{display:grid;grid-template-columns:1fr 1.1fr 1fr;align-items:end;gap:8px;margin-top:58px}
+#troom .tr-step{position:relative;text-align:center;border-radius:16px 16px 6px 6px;padding:34px 6px 10px;transform-origin:50% 100%;opacity:0;animation:trstep .7s cubic-bezier(.2,1.3,.4,1) forwards}
+#troom .tr-step.g{height:150px;animation-delay:1.55s;background:linear-gradient(180deg,rgba(255,210,63,.42),rgba(185,123,11,.18));border:1px solid rgba(255,226,122,.55);box-shadow:0 0 30px rgba(255,200,60,.25)}
+#troom .tr-step.s{height:122px;animation-delay:1.45s;background:linear-gradient(180deg,rgba(220,228,245,.32),rgba(125,136,166,.14));border:1px solid rgba(220,228,245,.4)}
+#troom .tr-step.b{height:106px;animation-delay:1.65s;background:linear-gradient(180deg,rgba(227,171,128,.34),rgba(122,69,36,.16));border:1px solid rgba(227,171,128,.45)}
+@keyframes trstep{from{opacity:0;transform:scaleY(.2)}to{opacity:1;transform:none}}
+#troom .tr-coin{position:absolute;left:50%;top:-30px;margin-left:-30px;width:60px;height:60px;border-radius:50%;display:grid;place-items:center;font-size:34px;background:rgba(10,14,44,.85);box-shadow:0 0 0 2px rgba(255,255,255,.18),0 8px 18px rgba(0,0,0,.45);animation:trbob 3s ease-in-out infinite}
+#troom .tr-step.g .tr-coin{width:70px;height:70px;margin-left:-35px;top:-36px;font-size:40px;box-shadow:0 0 0 2px #FFD23F,0 0 26px rgba(255,210,63,.6)}
+#troom .tr-step b{display:block;font:800 34px/1 var(--font-display);font-style:italic}
+#troom .tr-step i{display:block;font:700 11px/1 var(--font-body);font-style:normal;letter-spacing:.14em;text-transform:uppercase;opacity:.75;margin-top:4px}
+#troom .tr-step.off .tr-coin{filter:grayscale(1);opacity:.55}#troom .tr-step.off b{opacity:.5}
+#troom .tr-sub{margin:12px 0 0;text-align:center;font:600 13px/1.35 var(--font-body);color:rgba(255,255,255,.7)}#troom .tr-sub b{color:#FFE27A}
+#troom .tr-h{margin:26px 0 12px;font:800 22px/1 var(--font-display);font-style:italic;text-transform:uppercase;letter-spacing:.04em;text-align:center;color:#E9DEFF}
+#troom .tr-h::before,#troom .tr-h::after{content:'';display:inline-block;width:38px;height:2px;margin:0 10px;vertical-align:6px;background:linear-gradient(90deg,transparent,#FFD23F)}#troom .tr-h::after{background:linear-gradient(90deg,#FFD23F,transparent)}
+#troom .tr-shelf{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#troom .tr-case{position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:center;padding:16px 8px 12px;border-radius:20px;cursor:pointer;color:#fff;font:inherit;
+  border:1px solid rgba(255,255,255,.12);background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,.02)),#0E1238;box-shadow:inset 0 -14px 24px rgba(0,0,0,.35);
+  opacity:0;animation:trcase .55s calc(1.75s + var(--i)*.07s) cubic-bezier(.2,1.3,.4,1) forwards}
+#troom .tr-case.on{border-color:rgba(255,210,63,.55);background:radial-gradient(90% 70% at 50% 0%,rgba(255,210,63,.28),transparent 70%),linear-gradient(180deg,rgba(255,255,255,.08),rgba(255,255,255,.02)),#141443}
+@keyframes trcase{from{opacity:0;transform:translateY(26px) scale(.85)}to{opacity:1;transform:none}}
+#troom .tr-glass{position:absolute;inset:0;pointer-events:none;background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.16) 45%,transparent 55%);transform:translateX(-130%)}
+#troom .tr-case.on .tr-glass{animation:trglass 5s calc(2.6s + var(--i)*.4s) ease-in-out infinite}
+@keyframes trglass{0%,60%{transform:translateX(-130%)}85%,100%{transform:translateX(130%)}}
+#troom .tr-med{position:relative;width:76px;height:76px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 35% 30%,#4a5578,#262d48 60%,#151a30);box-shadow:inset 0 2px 0 rgba(255,255,255,.18),0 0 0 3px #3a4262,0 8px 16px rgba(0,0,0,.4)}
+#troom .tr-med .tr-em{font-size:38px;line-height:1;filter:grayscale(1) brightness(.55)}
+#troom .tr-case.on .tr-med{background:radial-gradient(circle at 35% 30%,#FFF4C6,#F5C02E 40%,#B97B0B 75%,#F8D868);box-shadow:inset 0 2px 0 rgba(255,255,255,.7),0 0 0 3px #FFE27A,0 0 26px rgba(255,200,60,.55),0 8px 16px rgba(0,0,0,.4);animation:trbob 3.2s calc(var(--i)*-.3s) ease-in-out infinite}
+#troom .tr-case.on .tr-med .tr-em{filter:drop-shadow(0 2px 3px rgba(80,40,0,.5))}
+@keyframes trbob{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+#troom .tr-lock{position:absolute;right:-4px;bottom:-2px;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:13px;background:#1B2150;box-shadow:0 0 0 2px #3a4262}
+#troom .tr-ped{width:74px;height:14px;margin-top:6px;background:linear-gradient(180deg,#3a4262,#1a1f3e);clip-path:polygon(14% 0,86% 0,100% 100%,0 100%)}
+#troom .tr-case.on .tr-ped{background:linear-gradient(180deg,#FFE27A,#8a5a08)}
+#troom .tr-n{margin-top:10px;font:800 19px/1.05 var(--font-display);font-style:italic;text-transform:uppercase;text-align:center}
+#troom .tr-case:not(.on) .tr-n{color:rgba(255,255,255,.6)}
+#troom .tr-when{margin-top:6px;padding:4px 10px;border-radius:999px;font:800 11px/1 var(--font-body);font-style:normal;letter-spacing:.06em;color:#241900;background:linear-gradient(90deg,#FFE27A,#FFB224)}
+#troom .tr-bar{display:block;width:84%;height:6px;margin-top:9px;border-radius:3px;background:rgba(255,255,255,.12);overflow:hidden}
+#troom .tr-bar i{display:block;height:100%;border-radius:3px;background:linear-gradient(90deg,#7A8BFF,#B58CFF)}
+#troom .tr-pg{margin-top:6px;font:600 11.5px/1.25 var(--font-body);font-style:normal;text-align:center;color:rgba(255,255,255,.6)}
+#troom .tr-hint{margin:18px 0 0;text-align:center;font:600 12.5px/1 var(--font-body);color:rgba(255,255,255,.5)}
+#troom .tr-intro{position:absolute;inset:0;z-index:5;pointer-events:none;animation:trgone 0s 1.9s forwards}
+@keyframes trgone{to{visibility:hidden}}
+#troom .tr-door{position:absolute;top:0;bottom:0;width:50.5%;background:linear-gradient(90deg,#120B33,#2A1660 85%,#3A2380);animation:trdoorL .9s .75s cubic-bezier(.7,0,.2,1) forwards}
+#troom .tr-door.l{left:0;box-shadow:inset -3px 0 0 #FFD23F,inset -18px 0 30px rgba(255,210,63,.25)}
+#troom .tr-door.r{right:0;background:linear-gradient(270deg,#120B33,#2A1660 85%,#3A2380);box-shadow:inset 3px 0 0 #FFD23F,inset 18px 0 30px rgba(255,210,63,.25);animation-name:trdoorR}
+#troom .tr-door::before{content:'';position:absolute;top:12%;bottom:12%;left:14%;right:14%;border:2px solid rgba(255,210,63,.28);border-radius:14px}
+@keyframes trdoorL{to{transform:translateX(-102%)}}@keyframes trdoorR{to{transform:translateX(102%)}}
+#troom .tr-seal{position:absolute;left:50%;top:50%;width:132px;height:132px;margin:-66px 0 0 -66px;border-radius:50%;display:grid;place-items:center;font-size:70px;
+  background:radial-gradient(circle at 35% 30%,#FFF4C6,#F5C02E 40%,#B97B0B 75%,#F8D868);box-shadow:0 0 0 5px #FFE27A,0 0 60px rgba(255,200,60,.8);animation:trseal 1.25s cubic-bezier(.3,1.4,.5,1) forwards}
+@keyframes trseal{0%{transform:scale(0) rotate(-120deg);opacity:0}35%{transform:scale(1.08) rotate(0);opacity:1}55%{transform:scale(1)}72%{transform:scale(1.15);opacity:1}100%{transform:scale(2.6);opacity:0}}
+#troom .tr-flash{position:absolute;inset:0;background:radial-gradient(circle at 50% 50%,rgba(255,240,180,.95),rgba(255,200,60,.4) 30%,transparent 65%);opacity:0;animation:trflash .9s .8s ease-out forwards}
+@keyframes trflash{0%{opacity:0}25%{opacity:1}100%{opacity:0}}
+#trzoom{position:absolute;inset:0;z-index:6;display:grid;place-items:center;padding:20px;background:rgba(4,6,24,.78);backdrop-filter:blur(4px);animation:trin .2s ease both}
+#trzoom .tr-card{position:relative;overflow:hidden;width:100%;max-width:360px;padding:30px 22px 20px;border-radius:28px;text-align:center;background:radial-gradient(110% 70% at 50% 0%,#3B2470,#120D3A 70%);border:1px solid rgba(255,255,255,.18);box-shadow:0 30px 60px rgba(0,0,0,.5);animation:trcard .45s cubic-bezier(.2,1.4,.4,1) both}
+#trzoom .tr-card.on{border:2px solid #FFD23F;box-shadow:0 0 50px rgba(255,200,60,.35),0 30px 60px rgba(0,0,0,.5)}
+@keyframes trcard{from{opacity:0;transform:scale(.7) translateY(30px)}to{opacity:1;transform:none}}
+#trzoom .tr-rays{position:absolute;left:50%;top:96px;width:520px;height:520px;margin:-260px 0 0 -260px;background:repeating-conic-gradient(from 0deg,rgba(255,226,122,.16) 0 9deg,transparent 9deg 24deg);border-radius:50%;-webkit-mask:radial-gradient(circle,#000 20%,transparent 62%);mask:radial-gradient(circle,#000 20%,transparent 62%);animation:trrays 16s linear infinite}
+#trzoom .tr-card:not(.on) .tr-rays{opacity:.25}
+@keyframes trrays{to{transform:rotate(360deg)}}
+#trzoom .tr-big{position:relative;width:132px;height:132px;margin:0 auto;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 35% 30%,#4a5578,#262d48 60%,#151a30);box-shadow:0 0 0 4px #3a4262,0 14px 28px rgba(0,0,0,.45);animation:trspin 5s ease-in-out infinite}
+#trzoom .tr-big .tr-em{font-size:70px;line-height:1;filter:grayscale(1) brightness(.55)}
+#trzoom .tr-card.on .tr-big{background:radial-gradient(circle at 35% 30%,#FFF4C6,#F5C02E 40%,#B97B0B 75%,#F8D868);box-shadow:inset 0 3px 0 rgba(255,255,255,.7),0 0 0 5px #FFE27A,0 0 50px rgba(255,200,60,.65),0 14px 28px rgba(0,0,0,.45)}
+#trzoom .tr-card.on .tr-big .tr-em{filter:drop-shadow(0 3px 4px rgba(80,40,0,.5))}
+#trzoom .tr-big .tr-lock{width:38px;height:38px;font-size:19px;right:0;bottom:2px}
+@keyframes trspin{0%,100%{transform:perspective(500px) rotateY(-22deg)}50%{transform:perspective(500px) rotateY(22deg) translateY(-6px)}}
+#trzoom .tr-k{position:relative;display:block;margin-top:20px;font:800 12px/1 var(--font-body);letter-spacing:.22em;text-transform:uppercase;color:#C9B8FF}
+#trzoom .tr-card.on .tr-k{color:#FFD23F}
+#trzoom h3{position:relative;margin:8px 0 0;font:800 38px/.98 var(--font-display);font-style:italic;text-transform:uppercase;color:#fff}
+#trzoom p{position:relative;margin:8px 0 0;font:600 15px/1.35 var(--font-body);color:rgba(255,255,255,.78)}
+#trzoom .tr-got{position:relative;display:inline-block;margin-top:14px;padding:8px 16px;border-radius:999px;font:800 14px/1 var(--font-body);color:#241900;background:linear-gradient(90deg,#FFE27A,#FFB224)}
+#trzoom .tr-prog{position:relative;margin-top:14px}#trzoom .tr-prog .tr-bar{width:100%;height:9px;margin:0;border-radius:5px;background:rgba(255,255,255,.12);overflow:hidden}#trzoom .tr-prog .tr-bar i{display:block;height:100%;background:linear-gradient(90deg,#7A8BFF,#B58CFF)}
+#trzoom .tr-prog em{display:block;margin-top:7px;font:700 13px/1 var(--font-body);font-style:normal;color:rgba(255,255,255,.75)}
+#trzoom .tr-own{position:relative;margin-top:16px;font:700 11px/1.2 var(--font-body);letter-spacing:.06em;color:rgba(255,255,255,.5)}
+#trzoom .tr-btns{position:relative;display:flex;gap:8px;margin-top:16px}
+#trzoom .tr-btns button{flex:1;min-height:46px;border-radius:23px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.1);color:#fff;font:700 15px/1 var(--font-body);cursor:pointer}
+#trzoom .tr-btns .shr{border:0;background:linear-gradient(90deg,#25D366,#1EB457)}
+#trzoom .tr-btns .pri{border:0;background:linear-gradient(90deg,#FF4D6D,#FF9A1F,#FFD23F);color:#26060B}
+#trzoom .tr-card.tr-shot,#trzoom .tr-card.tr-shot *{animation:none!important}#trzoom .tr-card.tr-shot .tr-btns{display:none}
+@media (prefers-reduced-motion:reduce){#troom *,#trzoom *{animation:none!important}#troom .tr-intro{display:none}#troom .tr-ring .fg{stroke-dashoffset:var(--o)}#troom .tr-spot{opacity:1}.trbtn .trb-sh{display:none}#troom .tr-ttl small,#troom .tr-ttl h2,#troom .tr-ring,#troom .tr-step,#troom .tr-case{opacity:1}}
 /*THEME-END*/
 </style>
 
@@ -3452,18 +3574,19 @@ function medals(){
   var done=roundsDone(),key=JSON.stringify(S.rules.copa||0)+JSON.stringify(S.rules.cl||0)+done.join(',')+'|'+S.rv.length+'|'+Object.keys(S.rp||{}).length+'|'+S.rv.map(function(m){return m.rp?Object.keys(m.rp).length:0}).join(',')+'|'+JSON.stringify(S.pd||{})+S.rv.map(function(m){return JSON.stringify(m.pd||{})}).join('');
   if(MEDC&&MEDK===key)return MEDC;
   var out={};
-  var get=function(u){return out[u]||(out[u]={g:0,s:0,b:0,big:0,best:0,run:0,cur:0,last:null,lead:0,up:0,c50:0,r50:0,ad:0,pos:[]})};
+  var get=function(u){return out[u]||(out[u]={g:0,s:0,b:0,big:0,best:0,run:0,cur:0,last:null,lead:0,up:0,c50:0,r50:0,ad:0,pos:[],at:{},mup:0,bp:0,pdn:0})};
   var cum={},prevPos={},pdOf={};pdOf[S.user.uid]=S.pd||{};S.rv.forEach(function(m){pdOf[m.uid]=m.pd||{}});
   done.forEach(function(r){
     var L=newsPts(r);if(L.length<2)return;
     var got={};
     L.forEach(function(x){
       var m=get(x.uid),rk=L.filter(function(y){return y.pts>x.pts}).length+1;
-      if(rk===1){m.g++;m.last={k:'g',r:r}}else if(rk===2){m.s++;m.last={k:'s',r:r}}else if(rk===3){m.b++;m.last={k:'b',r:r}}
-      if(rk<=3){got[x.uid]=1;m.cur++;if(m.cur>m.run)m.run=m.cur}else m.cur=0;
-      if(x.pts>=70)m.big++;
+      if(rk===1){m.g++;m.last={k:'g',r:r};if(m.g>=5&&m.at.g5==null)m.at.g5=r}else if(rk===2){m.s++;m.last={k:'s',r:r}}else if(rk===3){m.b++;m.last={k:'b',r:r}}
+      if(rk<=3){got[x.uid]=1;m.cur++;if(m.cur>m.run)m.run=m.cur;if(m.run>=3&&m.at.run==null)m.at.run=r}else m.cur=0;
+      if(x.pts>=70){m.big++;if(m.at.big==null)m.at.big=r}
+      if(x.pts>=90&&m.at.j90==null)m.at.j90=r;
       if(x.pts>m.best)m.best=x.pts;
-      if(x.pts>=50){m.c50++;if(m.c50>m.r50)m.r50=m.c50}else m.c50=0;
+      if(x.pts>=50){m.c50++;if(m.c50>m.r50)m.r50=m.c50;if(m.r50>=5&&m.at.r50==null)m.at.r50=r}else m.c50=0;
       cum[x.uid]=(cum[x.uid]||0)+x.pts;
     });
     Object.keys(out).forEach(function(u){if(!got[u])out[u].cur=0});
@@ -3471,16 +3594,16 @@ function medals(){
     Object.keys(out).forEach(function(u){if(!inR[u])out[u].c50=0});
     // clasificación general al acabar la jornada: líder, remontada y gráfica de posición
     var us=Object.keys(cum);
-    us.forEach(function(u){var p=1;us.forEach(function(v){if(cum[v]>cum[u])p++});var m=get(u);if(p===1)m.lead++;if(prevPos[u]!=null&&prevPos[u]-p>=3)m.up++;m.pos.push({r:r,p:p,n:us.length});prevPos[u]=p});
+    us.forEach(function(u){var p=1;us.forEach(function(v){if(cum[v]>cum[u])p++});var m=get(u);if(p===1){m.lead++;if(m.at.lead==null)m.at.lead=r}if(!m.bp||p<m.bp)m.bp=p;if(prevPos[u]!=null){var cl=prevPos[u]-p;if(cl>m.mup)m.mup=cl;if(cl>=3){m.up++;if(m.at.up==null)m.at.up=r}}m.pos.push({r:r,p:p,n:us.length});prevPos[u]=p});
     // quiniela: acierta quien apostó por el ganador (o por uno de los empatados arriba)
     var win={};L.forEach(function(x){if(x.pts===L[0].pts)win[x.uid]=1});
-    Object.keys(pdOf).forEach(function(u){var b=pdOf[u]&&pdOf[u][r];if(b&&win[b])get(u).ad++});
+    Object.keys(pdOf).forEach(function(u){var b=pdOf[u]&&pdOf[u][r];if(b){var mm=get(u);mm.pdn++;if(win[b]){mm.ad++;if(mm.at.ad==null)mm.at.ad=r}}});
   });
   var cb=withCmp('copa',copaBracket);if(cb&&cb.champ)get(cb.champ).cup=1;
   var cb2=withCmp('cl',copaBracket);if(cb2&&cb2.champ)get(cb2.champ).cl=1;
   MEDC=out;MEDK=key;return out;
 }
-function medOf(uid){return medals()[uid]||{g:0,s:0,b:0,big:0,best:0,run:0,cup:0,cl:0,last:null,lead:0,up:0,r50:0,ad:0,pos:[]}}
+function medOf(uid){return medals()[uid]||{g:0,s:0,b:0,big:0,best:0,run:0,cup:0,cl:0,last:null,lead:0,up:0,r50:0,ad:0,pos:[],at:{},mup:0,bp:0,pdn:0}}
 function cupValid(s){var a=parseInt(s,10),b=parseInt((FIX&&FIX.season)||'',10);return a>0&&b>0&&b-a>=0&&b-a<=1}
 function myCup(){
   var best=null;if(!S.user)return null;
@@ -3523,29 +3646,86 @@ function posChart(uid){
     '<p class="small muted" style="margin:6px 0 0">Ahora vas <b>'+last.p+'.º</b> de '+last.n+'. Tu mejor puesto: <b>'+best+'.º</b>.</p></div></section>';
 }
 function trophies(m){
+  var at=m.at||{},q=function(c,x){return Math.max(0,Math.min(c||0,x))},pl=function(n,a,b){return n+' '+(n===1?a:b)};
   return [
-    ['🔥','Racha','3 jornadas seguidas en el podio',m.run>=3],
-    ['⭐','Jornada de 70','Una jornada de 70 puntos o más',m.big>0],
-    ['💯','Jornada de 90','Una jornada de 90 puntos o más',m.best>=90],
-    ['👑','Rey de la liga','5 victorias de jornada',m.g>=5],
-    ['🔝','Líder','Acaba una jornada primero en la general',m.lead>0],
-    ['🚀','Remontada','Sube 3 puestos o más en una jornada',m.up>0],
-    ['📈','Regular','5 jornadas seguidas de 50 puntos o más',m.r50>=5],
-    ['🔮','Adivino','Acierta el ganador de una jornada en la quiniela',m.ad>0],
-    ['🏆','Campeón de Copa','Gana la Copa de la liga',m.cup>0],
-    ['⭐','Campeón de Champions','Gana la Champions de la liga',m.cl>0]
+    ['🔥','Racha','3 jornadas seguidas en el podio',m.run>=3,q(m.run,3),3,at.run,q(m.run,3)+'/3 jornadas seguidas'],
+    ['⭐','Jornada de 70','Una jornada de 70 puntos o más',m.big>0,q(m.best,70),70,at.big,'Tu mejor jornada: '+(m.best||0)+' pts'],
+    ['💯','Jornada de 90','Una jornada de 90 puntos o más',m.best>=90,q(m.best,90),90,at.j90,'Tu mejor jornada: '+(m.best||0)+' pts'],
+    ['👑','Rey de la liga','5 victorias de jornada',m.g>=5,q(m.g,5),5,at.g5,q(m.g,5)+'/5 victorias'],
+    ['🔝','Líder','Acaba una jornada primero en la general',m.lead>0,m.lead>0?1:0,1,at.lead,m.bp?'Tu mejor puesto: '+m.bp+'.º':'Aún sin jornadas'],
+    ['🚀','Remontada','Sube 3 puestos o más en una jornada',m.up>0,q(m.mup,3),3,at.up,'Tu mejor subida: '+pl(m.mup||0,'puesto','puestos')],
+    ['📈','Regular','5 jornadas seguidas de 50 puntos o más',m.r50>=5,q(m.r50,5),5,at.r50,q(m.r50,5)+'/5 jornadas seguidas'],
+    ['🔮','Adivino','Acierta el ganador de una jornada en la quiniela',m.ad>0,m.ad>0?1:0,1,at.ad,'Quinielas jugadas: '+(m.pdn||0)],
+    ['🏆','Campeón de Copa','Gana la Copa de la liga',m.cup>0,m.cup>0?1:0,1,null,'Gana la final de la Copa'],
+    ['⭐','Campeón de Champions','Gana la Champions de la liga',m.cl>0,m.cl>0?1:0,1,null,'Gana la final de la Champions']
   ];
 }
 function medShelf(uid,who){
-  var m=medOf(uid),tot=m.g+m.s+m.b;
-  var coin=function(e,n,l){return '<div class="mcoin'+(n?'':' off')+'"><span class="mem">'+e+'</span><b>'+n+'</b><i>'+l+'</i></div>'};
-  var T=trophies(m),won=T.filter(function(t){return t[3]}).length;
-  // los conseguidos primero; el resto, en gris
-  var tro=T.filter(function(t){return t[3]}).concat(T.filter(function(t){return !t[3]})).map(function(t){return '<div class="mtro'+(t[3]?'':' off')+'" title="'+t[2]+'"><span>'+t[0]+'</span><b>'+t[1]+'</b><i>'+t[2]+'</i></div>'}).join('');
-  return '<section><h3>Sala de trofeos <span class="trocount">'+won+'/'+T.length+'</span></h3><div class="panel pad"><div class="mcoins">'+coin('🥇',m.g,'Oro')+coin('🥈',m.s,'Plata')+coin('🥉',m.b,'Bronce')+'</div>'+
-    '<div class="mtros">'+tro+'</div>'+
-    (tot?'<p class="small muted" style="margin:10px 0 0">Mejor jornada: <b>'+m.best+' pts</b>. Se ganan solas: podio de cada jornada terminada.</p>':'<p class="small muted" style="margin:10px 0 0">Aún sin medallas. Se ganan al acabar cada jornada, con el podio.</p>')+'</div></section>';
+  var m=medOf(uid),T=trophies(m),won=T.filter(function(t){return t[3]}).length;
+  return '<section><button class="trbtn" data-a="troOpen" data-u="'+esc(uid)+'"><span class="trb-sh"></span><span class="trb-ic">🏆</span><span class="trb-t"><small>'+(who==='rival'?'Sus logros':'Tus logros')+'</small><b>Sala de trofeos</b><i>'+won+'/'+T.length+' logros · 🥇'+m.g+' 🥈'+m.s+' 🥉'+m.b+'</i></span><span class="trb-go" aria-hidden="true">›</span></button></section>';
 }
+/* ---- Sala de trofeos: pantalla propia con entrada animada (puertas, foco y vitrinas) ---- */
+var TRO_U=null;
+function troWho(uid){
+  if(S.user&&uid===S.user.uid)return {n:S.user.name||'Tú',ph:S.ph||'',me:1};
+  var r=S.rv.filter(function(x){return x.uid===uid})[0];return r?{n:r.n,ph:r.ph||'',me:0}:{n:'Mánager',ph:'',me:0};
+}
+function troWhen(t){return t[3]?(t[6]!=null?'Jornada '+t[6]:'¡Campeón!'):''}
+function troHtml(uid){
+  var m=medOf(uid),T=trophies(m),won=T.filter(function(t){return t[3]}).length,w=troWho(uid),C=2*Math.PI*34;
+  var dust='';for(var i=0;i<14;i++)dust+='<i style="--x:'+((i*37+11)%100)+'%;--d:'+(5+(i*7)%6)+'s;--t:'+((i*13)%9*-0.7).toFixed(1)+'s;--s:'+(2+(i%3))+'px"></i>';
+  var step=function(c,e,n,l){return '<div class="tr-step '+c+(n?'':' off')+'"><span class="tr-coin">'+e+'</span><b>'+n+'</b><i>'+l+'</i></div>'};
+  var cases=T.map(function(t,i){
+    var pc=Math.round(100*t[4]/t[5]);
+    return '<button class="tr-case'+(t[3]?' on':'')+'" data-a="troZoom" data-i="'+i+'" style="--i:'+i+'"><span class="tr-glass"></span>'+
+      '<span class="tr-med"><span class="tr-em">'+t[0]+'</span>'+(t[3]?'':'<span class="tr-lock">🔒</span>')+'</span><span class="tr-ped"></span>'+
+      '<b class="tr-n">'+t[1]+'</b>'+(t[3]?'<em class="tr-when">'+troWhen(t)+'</em>':'<span class="tr-bar"><i style="width:'+pc+'%"></i></span><em class="tr-pg">'+esc(t[7])+'</em>')+'</button>';
+  }).join('');
+  return '<div class="tr-bg"><i class="tr-spot s1"></i><i class="tr-spot s2"></i><i class="tr-spot s3"></i><div class="tr-dust">'+dust+'</div></div>'+
+    '<div class="tr-scroll"><header class="tr-hd"><button class="tr-x" data-a="troClose" aria-label="Cerrar la sala de trofeos">×</button>'+
+    '<div class="tr-who">'+mav({n:w.n,ph:w.ph})+'<span><b>'+esc(w.n)+'</b><small>'+esc(S.lg.name||'')+'</small></span></div></header>'+
+    '<div class="tr-top"><div class="tr-ttl"><small>Helios Fantasy</small><h2>Sala de<br>trofeos</h2></div>'+
+    '<div class="tr-ring"><svg viewBox="0 0 80 80" aria-hidden="true"><defs><linearGradient id="trg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFF0A8"/><stop offset=".5" stop-color="#FFD23F"/><stop offset="1" stop-color="#FF8A3D"/></linearGradient></defs><circle cx="40" cy="40" r="34" class="bg"/><circle cx="40" cy="40" r="34" class="fg" style="--c:'+C.toFixed(1)+';--o:'+(C*(1-won/T.length)).toFixed(1)+'"/></svg><b data-trc="'+won+'">'+won+'</b><i>de '+T.length+'</i></div></div>'+
+    '<div class="tr-pod">'+step('s','🥈',m.s,'Plata')+step('g','🥇',m.g,'Oro')+step('b','🥉',m.b,'Bronce')+'</div>'+
+    '<p class="tr-sub">'+(m.g+m.s+m.b?'Medallas del podio de cada jornada · mejor jornada: <b>'+m.best+' pts</b>':'Las medallas se ganan con el podio de cada jornada')+'</p>'+
+    '<h3 class="tr-h">Vitrina de logros</h3><div class="tr-shelf">'+cases+'</div>'+
+    '<p class="tr-hint">Toca un trofeo para verlo de cerca</p></div>'+
+    '<div class="tr-intro" aria-hidden="true"><div class="tr-door l"></div><div class="tr-door r"></div><div class="tr-seal"><span>🏆</span></div><div class="tr-flash"></div></div>';
+}
+function troOpen(uid){
+  if(!uid||!S.user)return;TRO_U=uid;troClose();
+  var el=document.createElement('div');el.id='troom';el.setAttribute('role','dialog');el.setAttribute('aria-label','Sala de trofeos');el.innerHTML=troHtml(uid);document.body.appendChild(el);
+  document.documentElement.classList.add('tr-lock-scroll');
+  // contador del anillo: sube de 0 a los logros conseguidos cuando se abren las puertas
+  var b=el.querySelector('[data-trc]'),n=+b.getAttribute('data-trc'),red=window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches;
+  if(!red&&n>0){b.textContent='0';var k=0;setTimeout(function(){var iv=setInterval(function(){k++;b.textContent=k;if(k>=n)clearInterval(iv)},Math.max(70,900/n))},1500)}
+  setTimeout(function(){var x=el.querySelector('.tr-x');if(x&&x.focus)x.focus({preventScroll:true})},red?0:1700);
+}
+function troClose(){var o=$('#troom');if(o)o.remove();document.documentElement.classList.remove('tr-lock-scroll')}
+function troZoom(i){
+  var T=trophies(medOf(TRO_U)),t=T[i];if(!t)return;var w=troWho(TRO_U),pc=Math.round(100*t[4]/t[5]);
+  var z=$('#trzoom');if(z)z.remove();z=document.createElement('div');z.id='trzoom';z.setAttribute('data-a','troZoomX');
+  z.innerHTML='<div class="tr-card'+(t[3]?' on':'')+'" data-a="troNop"><div class="tr-rays"></div><div class="tr-big"><span class="tr-em">'+t[0]+'</span>'+(t[3]?'':'<span class="tr-lock">🔒</span>')+'</div>'+
+    '<small class="tr-k">'+(t[3]?'Logro conseguido':'Logro bloqueado')+'</small><h3>'+t[1]+'</h3><p>'+t[2]+'</p>'+
+    (t[3]?'<div class="tr-got">'+(t[6]!=null?'Conseguido en la jornada '+t[6]:'¡Campeón de la temporada!')+'</div>':'<div class="tr-prog"><span class="tr-bar"><i style="width:'+pc+'%"></i></span><em>'+esc(t[7])+'</em></div>')+
+    '<div class="tr-own">'+esc(w.n)+' · '+esc(S.lg.name||'')+' · Helios Fantasy</div>'+
+    '<div class="tr-btns">'+(t[3]?'<button class="shr" data-a="troShare">Compartir</button>':'')+'<button class="pri" data-a="troZoomX">Cerrar</button></div></div>';
+  $('#troom').appendChild(z);
+}
+function troShare(){
+  var c=document.querySelector('#trzoom .tr-card');if(!c)return;
+  toast('Preparando la imagen…');
+  loadH2C().then(function(h2c){c.classList.add('tr-shot');return h2c(c,{backgroundColor:'#0B1240',scale:2,useCORS:true,logging:false,scrollX:0,scrollY:0})}).then(function(cv){
+    c.classList.remove('tr-shot');
+    cv.toBlob(function(b){
+      if(!b){toast('No se pudo crear la imagen');return}
+      var name='trofeo-helios.png',f=null;try{f=new File([b],name,{type:'image/png'})}catch(e){}
+      if(f&&navigator.canShare&&navigator.share&&navigator.canShare({files:[f]})){navigator.share({files:[f],title:'Sala de trofeos Helios'}).catch(function(){})}
+      else{var a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;document.body.appendChild(a);a.click();setTimeout(function(){a.remove();URL.revokeObjectURL(a.href)},2000);toast('Imagen guardada')}
+    },'image/png');
+  }).catch(function(){c.classList.remove('tr-shot');toast('No se pudo crear la imagen')});
+}
+document.addEventListener('keydown',function(e){if(e.key==='Escape'&&$('#troom')){if($('#trzoom'))$('#trzoom').remove();else troClose()}});
 function medCheck(){
   try{
     var k='helios.med.'+S.user.uid+'.'+S.lg.id,m=medOf(S.user.uid),n=m.g+m.s+m.b,cur=n+','+m.big+','+(m.run>=3?1:0),old=localStorage.getItem(k);
@@ -4429,6 +4609,7 @@ var A={
     else{var o={};o[k]=FB.firestore.FieldValue.delete();annRef(annC==='cl'?'artl':'art').update(o).then(function(){toast('Imagen original recuperada')}).catch(function(e){toast(fbErr(e))})}
   },
   newsShare:function(){newsShare()},
+  troOpen:function(d){troOpen(d.u)},troClose:function(){troClose()},troZoom:function(d){troZoom(+d.i)},troZoomX:function(){var z=$('#trzoom');if(z)z.remove()},troShare:function(){troShare()},
   newsRank:function(){newsClose();A.tab({tab:'liga'})},
   newsOpen:function(){var d=roundsDone(),r=rkSel();newsOpen(false,d.indexOf(r)>-1?r:(d.length?d[d.length-1]:0))},
   menu:function(){

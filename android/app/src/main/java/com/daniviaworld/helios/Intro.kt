@@ -346,6 +346,8 @@ fun loopMs(period: Long): androidx.compose.runtime.State<Long> {
     return t
 }
 fun easeInOutF(x: Float) = easeInOut(x)
+/** cubic-bezier de CSS (x1, y1, x2, y2) evaluada en x. */
+fun cubicB(x: Float, x1: Float, y1: Float, x2: Float, y2: Float) = bez(x, x1, y1, x2, y2)
 fun easeOutF(x: Float) = bez(x, 0f, 0f, .58f, 1f)
 
 /** Degradado lineal con ángulo CSS (deg) para una caja de ancho w y alto h. */

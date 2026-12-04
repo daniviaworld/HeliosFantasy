@@ -53,6 +53,9 @@ object Ui {
     var confirmMsg by mutableStateOf<String?>(null)
     var confirmYes: (() -> Unit)? = null
     var newsR by mutableStateOf<Int?>(null)
+    /** Sala de trofeos abierta (uid del dueño) y trofeo visto de cerca. */
+    var troU by mutableStateOf<String?>(null)
+    var troZ by mutableStateOf<Int?>(null)
     var annOpen by mutableStateOf<AnnOpen?>(null)
     var signId by mutableStateOf<Int?>(null)
     var liveFx = mutableStateListOf<Pair<Long, String>>()
@@ -143,6 +146,7 @@ fun App() {
             val showNav = S.authReady && S.user != null && REAL && S.lg.id != null
             if (showNav) NavBar(Modifier.align(Alignment.BottomCenter))
             CplFloat(Modifier.align(Alignment.BottomCenter).padding(bottom = if (showNav) 86.dp else 16.dp))
+            TroHost()
             ToastHost(Modifier.align(Alignment.BottomCenter).padding(bottom = 96.dp), clock)
             LiveFx(Modifier.align(Alignment.TopEnd).padding(top = 90.dp, end = 12.dp), clock)
             DragGhost()

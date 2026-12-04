@@ -129,10 +129,23 @@ class DesignShots {
                 for (ms in listOf(250L, 450L, 1500L)) frame("anim-sign-$ms", ms)
                 Ui.signId = null; File(dir, "sign.txt").writeText(sid.toString())
             }
+            run { // sala de trofeos: entrada animada y trofeo de cerca
+                S.tab = "perfil"; render(); val tm = medOf("me"); tm.run = 3; tm.at["run"] = 9; tm.big = 2; tm.at["big"] = 5; tm.lead = 1; tm.at["lead"] = 11; tm.ad = 1; tm.at["ad"] = 12; tm.cup = 1
+                Fx.on = true; Ui.troU = "me"; androidx.compose.runtime.snapshots.Snapshot.sendApplyNotifications(); rule.mainClock.advanceTimeBy(16); at = 0
+                for (ms in listOf(250L, 700L, 1000L, 1400L, 2100L, 3600L)) frame("anim-tro-$ms", ms)
+                Ui.troZ = 0; androidx.compose.runtime.snapshots.Snapshot.sendApplyNotifications(); rule.mainClock.advanceTimeBy(16); at = 0; frame("anim-tro-zoom0", 900L)
+                Ui.troZ = 1; androidx.compose.runtime.snapshots.Snapshot.sendApplyNotifications(); rule.mainClock.advanceTimeBy(16); at = 0; frame("anim-tro-zoom1", 900L)
+                Ui.troZ = null; Ui.troU = null; Fx.on = false
+            }
             rule.mainClock.autoAdvance = true
             return
         }
         for (tab in listOf("liga", "team", "market", "home", "set", "perfil", "copa", "cl", "leagues")) { S.tab = tab; S.vm = null; render(); shot(tab) }
+        run { // sala de trofeos completa (sin animaciones) y de cerca
+            val tm = medOf("me"); tm.run = 3; tm.at["run"] = 9; tm.big = 2; tm.at["big"] = 5; tm.lead = 1; tm.at["lead"] = 11; tm.ad = 1; tm.at["ad"] = 12; tm.cup = 1
+            S.tab = "perfil"; render(); Ui.troU = "me"; render(); shot("tro"); Ui.troZ = 0; render(); shot("tro-zoom0"); Ui.troZ = 7; render(); shot("tro-zoom7")
+            Ui.troZ = null; Ui.troU = null; render()
+        }
         S.tab = "team"; S.ttab = "squad"; render(); shot("plantilla"); S.ttab = "lineup"
         S.tab = "liga"; S.sort = "j"; render(); shot("liga-jornada")
         S.sort = "val"; render(); shot("liga-valor")
