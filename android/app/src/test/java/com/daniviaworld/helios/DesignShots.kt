@@ -86,7 +86,30 @@ class DesignShots {
         // ---- capturas ----
         Cloud.loadingLeague = false
         newsMark(LAST); for (k in listOf("copa", "cl")) { Prefs.set(annKey(k), "99"); Prefs.set(annKey(k) + ".s", "99") }
+        Intro.splash = System.getenv("DS_ANIM") != null
+        if (System.getenv("DS_ANIM") != null || System.getenv("DS_SKINS") != null) { org.robolectric.RuntimeEnvironment.setQualifiers("w390dp-h844dp-xhdpi"); rule.activityRule.scenario.recreate(); rule.mainClock.autoAdvance = System.getenv("DS_ANIM") == null }
         rule.setContent { App() }
+        if (System.getenv("DS_SKINS") != null) { clubRefresh()
+            for (sk in listOf("estadio", "retro", "neon", "copa", "club", "minimal", "light")) {
+                if (sk == "light") { Th.skin = "helios"; Th.mode = "light" } else { Th.skin = sk; Th.mode = "dark" }
+                for (tab in listOf("liga", "team", "market")) { S.tab = tab; S.vm = null; render(); shot("skin-$sk-$tab") }
+            }
+            Th.skin = "helios"; Th.mode = "dark"; return
+        }
+        if (System.getenv("DS_ANIM") != null) {
+            var at = 0L
+            fun frame(name: String, ms: Long) { rule.mainClock.advanceTimeBy(ms - at); at = ms; shot(name) }
+            S.tab = "liga"; render()
+            for (ms in listOf(300L, 900L, 1600L, 2500L)) frame("anim-splash-$ms", ms)
+            rule.mainClock.advanceTimeBy(1500); Intro.splash = false
+            for (k in listOf("cl", "copa")) {
+                clIntroGo(k); androidx.compose.runtime.snapshots.Snapshot.sendApplyNotifications(); rule.mainClock.advanceTimeBy(16); at = 0
+                for (ms in listOf(400L, 900L, 1500L, 2400L)) frame("anim-$k-$ms", ms)
+                rule.mainClock.advanceTimeBy(2000); Intro.cl = null
+            }
+            rule.mainClock.autoAdvance = true
+            return
+        }
         for (tab in listOf("liga", "team", "market", "home", "set", "perfil", "copa", "cl", "leagues")) { S.tab = tab; S.vm = null; render(); shot(tab) }
         S.tab = "liga"; S.sort = "j"; render(); shot("liga-jornada")
         S.sort = "val"; render(); shot("liga-valor")

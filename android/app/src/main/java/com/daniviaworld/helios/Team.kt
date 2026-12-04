@@ -99,7 +99,7 @@ fun ViewTeam() { UiState.ver;
 }
 @Composable
 private fun TStat(l: String, v: String, color: Color = C.fg, alignEnd: Boolean = false) { UiState.ver;
-    Column(horizontalAlignment = if (alignEnd) Alignment.End else Alignment.Start) { Small(l.uppercase(), size = 10.5.sp, weight = FontWeight.SemiBold); Big(v, 23.sp, color) }
+    Column(horizontalAlignment = if (alignEnd) Alignment.End else Alignment.Start) { Small(kCase(l), size = 10.5.sp, weight = FontWeight.SemiBold); Big(v, kSize(23f, 23f, 14f).sp, color) }
 }
 @Composable
 fun EligWarn() { UiState.ver;

@@ -1,5 +1,7 @@
 package com.daniviaworld.helios
 
+import androidx.compose.ui.geometry.Offset
+
 import androidx.compose.ui.draw.drawBehind
 
 import android.content.ClipData
@@ -121,8 +123,14 @@ fun App() {
     LaunchedEffect(Unit) { while (true) { delay(1000); clock = now() } }
     HeliosTheme {
         Box(Modifier.fillMaxSize().background(C.bg)) {
-            Box(Modifier.fillMaxSize().background(Brush.radialGradient(listOf(Color(0xFFFF8A1E).copy(alpha = if (C.dark) 0.22f else 0.16f), Color.Transparent), center = androidx.compose.ui.geometry.Offset(1100f, -60f), radius = 1300f)))
-            Box(Modifier.fillMaxSize().background(Brush.radialGradient(listOf(Cyan.copy(alpha = if (C.dark) 0.14f else 0.10f), Color.Transparent), center = androidx.compose.ui.geometry.Offset(-120f, 120f), radius = 1100f)))
+            if (Th.skin == "helios" || (Th.skin == "club" && Th.club == null)) {
+                Box(Modifier.fillMaxSize().background(Brush.radialGradient(listOf(Color(0xFFFF8A1E).copy(alpha = if (C.dark) 0.22f else 0.16f), Color.Transparent), center = androidx.compose.ui.geometry.Offset(1100f, -60f), radius = 1300f)))
+                Box(Modifier.fillMaxSize().background(Brush.radialGradient(listOf(Cyan.copy(alpha = if (C.dark) 0.14f else 0.10f), Color.Transparent), center = androidx.compose.ui.geometry.Offset(-120f, 120f), radius = 1100f)))
+            } else Box(Modifier.fillMaxSize().drawBehind {
+                // --k-body: luces de cada tema (radial 700x420 px)
+                for ((o, k, col) in KT.glows) drawRect(Brush.radialGradient(listOf(col, Color.Transparent), center = androidx.compose.ui.geometry.Offset(o.x * size.width, o.y * size.height + 0f), radius = 520.dp.toPx() * k))
+                if (KT.hard) { val st = 7.dp.toPx(); var y = 0f; while (y < size.height) { var x = 0f; while (x < size.width) { drawCircle(Color(0x1A16223E), 1.dp.toPx(), androidx.compose.ui.geometry.Offset(x, y)); x += st }; y += st } }
+            })
             Column(Modifier.fillMaxSize()) {
                 Header()
                 Box(Modifier.weight(1f)) { MainView(clock) }
@@ -138,6 +146,8 @@ fun App() {
             AnnHost()
             SignHost()
             UpdaterDialog()
+            ClIntroHost()
+            SplashHost()
             var crash by remember { mutableStateOf(CrashLog.take()) }
             crash?.let { c ->
                 AlertDialog(onDismissRequest = { crash = null }, containerColor = C.surface,
@@ -160,7 +170,15 @@ fun App() {
 
 @Composable
 private fun Header() { UiState.ver;
-    Column(Modifier.fillMaxWidth().shadow(14.dp).background(TopBrush).statusBarsPadding()) {
+    Column(Modifier.fillMaxWidth().shadow(14.dp).background(TopBrush).let { m ->
+        val stp = KT.stripes
+        if (stp == null) m else m.drawBehind {
+            // cabecera de "Mi equipo": franjas del club con velo oscuro
+            val w = 22.dp.toPx(); var x = 0f; var i = 0
+            while (x < size.width) { drawRect(stp[i % 2], androidx.compose.ui.geometry.Offset(x, 0f), androidx.compose.ui.geometry.Size(w, size.height)); x += w; i++ }
+            drawRect(Brush.verticalGradient(listOf(Color(0x8C04060C), Color(0xD104060C))))
+        }
+    }.statusBarsPadding()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             if (S.lg.id != null) {
                 Box(Modifier.size(36.dp).clip(RoundedCornerShape(10.dp)).clickable { sheetMenu() }, contentAlignment = Alignment.Center) {
@@ -172,15 +190,15 @@ private fun Header() { UiState.ver;
                 Image(painterResource(R.drawable.logo), null, Modifier.size(38.dp).clip(RoundedCornerShape(11.dp)).border(1.5.dp, Color(0x99FFD23F), RoundedCornerShape(11.dp)))
                 Spacer(Modifier.width(10.dp))
                 Column {
-                    Text("HELIOS", fontFamily = Display, fontWeight = FontWeight.ExtraBold, fontStyle = FontStyle.Italic, fontSize = 25.sp, lineHeight = 25.sp, color = HeadFg, letterSpacing = 1.2.sp)
-                    Text((if (S.lg.id != null) S.lg.name else "Fantasy · DWT").uppercase(), fontSize = 10.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.4.sp, color = HeadMuted, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 170.dp))
+                    Text("HELIOS", fontFamily = Display, fontWeight = FontWeight.ExtraBold, fontStyle = FontStyle.Italic, fontSize = (if (Th.skin == "retro") 23f else kSize(25f, 25f, 19f)).sp, lineHeight = 25.sp, color = HeadFg, letterSpacing = (if (Th.skin == "helios") 1.2f else 0.3f).sp, maxLines = 1, softWrap = false)
+                    Text(kCase(if (S.lg.id != null) S.lg.name else "Fantasy · DWT"), fontSize = 10.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.4.sp, color = HeadMuted, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 170.dp))
                 }
             }
             if (S.lg.id != null && REAL && !Cloud.loadingLeague) {
                 Column(horizontalAlignment = Alignment.End) {
-                    Text("SALDO", fontSize = 10.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.sp, color = HeadMuted)
+                    Text(kCase("Saldo"), fontSize = 10.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.sp, color = HeadMuted)
                     if (S.cash < 0) Big(fmt(S.cash), 26.sp, Color(0xFFFF8E84))
-                    else Text(fmt(S.cash), fontFamily = Display, fontWeight = FontWeight.ExtraBold, fontStyle = FontStyle.Italic, fontSize = 26.sp, lineHeight = 26.sp,
+                    else Text(fmt(S.cash), fontFamily = Display, fontWeight = FontWeight.ExtraBold, fontStyle = FontStyle.Italic, fontSize = kSize(26f, 21f, 19f).sp, lineHeight = 26.sp, maxLines = 1, softWrap = false,
                         style = androidx.compose.ui.text.TextStyle(brush = BalBrush))
                     val pb = pendingBids()
                     if (pb > 0) {
@@ -197,16 +215,16 @@ private fun Header() { UiState.ver;
 @Composable
 private fun NavBar(modifier: Modifier) { UiState.ver;
     val tabs = listOf(Triple("leagues", "Mis ligas", 0), Triple("liga", "Clasificación", 1), Triple("team", "Equipo", 2), Triple("market", "Mercado", 3), Triple("home", "Actividad", 4))
-    val r = RoundedCornerShape(26.dp)
+    val r = RoundedCornerShape(if (Th.skin == "helios") 26.dp else KT.navr.dp)
     Box(modifier.fillMaxWidth().navigationBarsPadding().padding(start = 10.dp, end = 10.dp, bottom = 10.dp), contentAlignment = Alignment.Center) {
         Row(Modifier.widthIn(max = 460.dp).fillMaxWidth().shadow(18.dp, r).clip(r).background(C.glass).border(1.dp, C.glassLine, r).padding(5.dp)) {
             for ((k, l, ic) in tabs) {
                 val on = S.tab == k || (k == "liga" && S.vm != null)
-                val rr = RoundedCornerShape(20.dp)
+                val rr = RoundedCornerShape(if (Th.skin == "helios") 20.dp else (KT.navr - 5).dp)
                 Box(Modifier.weight(1f).heightIn(min = 54.dp).clip(rr).background(if (on) SunBrush else Brush.linearGradient(listOf(Color.Transparent, Color.Transparent))).clickable { Ui.tab(k); if (k == "home") S.atab = S.atab }, contentAlignment = Alignment.Center) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                        NavIcon(ic, if (on) Color(0xFF26060B) else C.muted)
-                        Text(l, fontSize = 10.5.sp, fontWeight = FontWeight.Bold, color = if (on) Color(0xFF26060B) else C.muted, maxLines = 1)
+                        NavIcon(ic, if (on) SunInk else C.muted)
+                        Text(l, fontSize = 10.5.sp, fontWeight = FontWeight.Bold, color = if (on) SunInk else C.muted, maxLines = 1)
                     }
                     if (k == "market") { val oc = offerCount(); if (oc > 0) Text(oc.toString(), fontSize = 10.sp, fontWeight = FontWeight.Bold, color = Color(0xFF02222B), modifier = Modifier.align(Alignment.TopCenter).padding(top = 5.dp).offset(x = 14.dp).clip(CircleShape).background(Cyan).padding(horizontal = 5.dp)) }
                 }

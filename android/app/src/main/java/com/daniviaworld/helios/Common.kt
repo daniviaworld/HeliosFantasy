@@ -1,5 +1,7 @@
 package com.daniviaworld.helios
 
+import androidx.compose.ui.draw.drawBehind
+
 import android.graphics.BitmapFactory
 import android.util.Base64
 import androidx.compose.foundation.BorderStroke
@@ -70,7 +72,7 @@ val tierCol = mapOf("b" to Color(0xFFC98A5B), "s" to Color(0xFFC7D0E6), "g" to C
 
 // ---------- texto ----------
 @Composable fun H2(t: String, modifier: Modifier = Modifier, size: TextUnit = 31.sp, color: Color = C.fg) =
-    Text(t.uppercase(), modifier = modifier, fontFamily = Display, fontWeight = FontWeight.ExtraBold, fontStyle = FontStyle.Italic, fontSize = size, lineHeight = size, color = color)
+    Text(kCase(t), modifier = modifier, fontFamily = Display, fontWeight = FontWeight.ExtraBold, fontStyle = FontStyle.Italic, fontSize = if (Th.skin == "neon" && size == 31.sp) 23.sp else size, lineHeight = if (Th.skin == "neon" && size == 31.sp) 26.sp else size, color = color)
 @Composable fun SheetTitle(t: String) = Text(t, fontFamily = Display, fontWeight = FontWeight.ExtraBold, fontSize = 28.sp, lineHeight = 30.sp, color = C.fg, modifier = Modifier.padding(bottom = 6.dp))
 @Composable fun Small(t: String, color: Color = C.muted, modifier: Modifier = Modifier, size: TextUnit = 13.sp, weight: FontWeight = FontWeight.Normal, align: TextAlign? = null) =
     Text(t, color = color, fontSize = size, lineHeight = (size.value * 1.35f).sp, modifier = modifier, fontWeight = weight, textAlign = align)
@@ -95,10 +97,13 @@ fun Section(t: String, right: (@Composable () -> Unit)? = null, content: @Compos
 // ---------- superficies ----------
 @Composable
 fun Panel(modifier: Modifier = Modifier, pad: Boolean = false, radius: Dp = 20.dp, onClick: (() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) { UiState.ver;
-    val sh = RoundedCornerShape(radius)
-    var m = modifier.fillMaxWidth().clip(sh).background(C.surface)
+    val rr = if (Th.skin == "helios") radius else minOf(radius, KT.rad.dp)
+    val sh = RoundedCornerShape(rr)
+    var m = modifier.fillMaxWidth()
+    if (KT.hard) m = m.drawBehind { drawRoundRect(Color(0xD916223E), Offset(3.dp.toPx(), 3.dp.toPx()), size, androidx.compose.ui.geometry.CornerRadius(rr.toPx())) }
+    m = m.clip(sh).background(C.surface)
     if (C.dark) m = m.background(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.045f), Color.Transparent)))
-    m = m.border(1.dp, C.line, sh)
+    m = m.border(if (KT.hard) 1.5.dp else 1.dp, KT.edge ?: C.line, sh)
     if (onClick != null) m = m.clickable { onClick() }
     Column(m.padding(if (pad) PaddingValues(16.dp) else PaddingValues(horizontal = 16.dp, vertical = 4.dp)), content = content)
 }
@@ -125,7 +130,7 @@ fun PosChip(p: String, size: TextUnit = 10.sp) { UiState.ver;
 /** Botón de la web: "" normal, "primary", "gold", "ghost"; sm = pequeño; full = ancho completo con margen arriba. */
 @Composable
 fun Btn(t: String, kind: String = "", sm: Boolean = false, full: Boolean = false, enabled: Boolean = true, modifier: Modifier = Modifier, onClick: () -> Unit) { UiState.ver;
-    val r = RoundedCornerShape(if (sm) 12.dp else 14.dp)
+    val r = RoundedCornerShape(if (Th.skin == "helios") (if (sm) 12.dp else 14.dp) else KT.btn.dp)
     var m = modifier
     if (full) m = m.padding(top = 12.dp).fillMaxWidth()
     m = m.heightIn(min = if (sm) 38.dp else 46.dp).clip(r)
@@ -137,7 +142,7 @@ fun Btn(t: String, kind: String = "", sm: Boolean = false, full: Boolean = false
         else -> segOff(m, r)
     }
     m = m.alpha(if (enabled) 1f else 0.55f).clickable(enabled = enabled) { onClick() }.padding(horizontal = if (sm) 12.dp else 16.dp)
-    val col = when (kind) { "primary" -> Color(0xFF26060B); "gold" -> Color(0xFF1B1400); "ghost" -> HeadFg; "danger" -> C.bad; else -> segFg() }
+    val col = when (kind) { "primary" -> SunInk; "gold" -> Color(0xFF1B1400); "ghost" -> HeadFg; "danger" -> C.bad; else -> segFg() }
     Box(m, contentAlignment = Alignment.Center) { Text(t, color = col, fontWeight = FontWeight.Bold, fontSize = if (sm) 14.sp else 15.sp, textAlign = TextAlign.Center) }
 }
 @Composable
@@ -150,11 +155,11 @@ fun LinkBtn(t: String, color: Color = C.muted, onClick: () -> Unit) { UiState.ve
 fun Seg(items: List<Pair<String, String>>, sel: String, badge: Map<String, Int> = emptyMap(), fit: String = "", onSel: (String) -> Unit) { UiState.ver;
     val small = fit == "n4" || (fit == "fit" && items.size >= 5)
     @Composable fun Pill(k: String, l: String, m0: Modifier) {
-        val on = k == sel; val r = RoundedCornerShape(20.dp)
+        val on = k == sel; val r = RoundedCornerShape(if (Th.skin == "helios") 20.dp else KT.btn.dp)
         var m = m0.heightIn(min = if (fit == "n4") 42.dp else if (fit == "grid4") 36.dp else 40.dp).clip(r)
         m = if (on) m.background(SunBrush) else segOff(m, r)
         Row(m.clickable { onSel(k) }.padding(horizontal = if (fit == "") 8.dp else if (fit == "fit") 5.dp else 2.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
-            Text(l, color = if (on) Color(0xFF26060B) else segFg(), fontWeight = FontWeight.Bold, fontSize = if (small) 12.5.sp else 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false,
+            Text(l, color = if (on) SunInk else segFg(), fontWeight = FontWeight.Bold, fontSize = if (small) 12.5.sp else 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false,
                 modifier = Modifier.padding(vertical = 10.dp).weight(1f, fill = false))
             val b = badge[k] ?: 0
             if (b > 0) { Spacer(Modifier.width(6.dp)); Text(b.toString(), color = Color(0xFF02222B), fontSize = 10.sp, fontWeight = FontWeight.Bold, modifier = Modifier.clip(CircleShape).background(Cyan).padding(horizontal = 5.dp, vertical = 1.dp)) }
@@ -188,7 +193,7 @@ fun UTabs(items: List<Pair<String, String>>, sel: String, onSel: (String) -> Uni
         for ((k, l) in items) {
             val on = k == sel
             Column(Modifier.weight(1f).clickable { onSel(k) }, horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(l.uppercase(), fontFamily = Display, fontWeight = FontWeight.ExtraBold, fontStyle = FontStyle.Italic, fontSize = 18.sp, color = if (on) C.fg else C.muted, modifier = Modifier.padding(vertical = 10.dp))
+                Text(kCase(l), fontFamily = Display, fontWeight = FontWeight.ExtraBold, fontStyle = FontStyle.Italic, fontSize = kSize(18f, 18f, 14f).sp, color = if (on) C.fg else C.muted, modifier = Modifier.padding(vertical = 10.dp))
                 Box(Modifier.fillMaxWidth().height(4.dp).background(if (on) SunBrush else SolidColor(Color.Transparent)))
             }
         }

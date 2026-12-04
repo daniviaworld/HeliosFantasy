@@ -1,0 +1,291 @@
+package com.daniviaworld.helios
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameMillis
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.cos
+import kotlin.math.min
+import kotlin.math.sin
+
+/* Animaciones de la web: pantalla de carga (#splash) y entrada a Copa / Champions (clIntroGo). */
+
+object Intro {
+    /** La web la enseña una vez por sesión (sessionStorage); aquí, una vez cada vez que se abre la app. */
+    var splash by mutableStateOf(true)
+    /** "copa" o "cl" mientras se ve la entrada; el número cambia en cada apertura para reiniciarla. */
+    var cl by mutableStateOf<String?>(null)
+    var clN by mutableStateOf(0)
+}
+
+/** clIntroGo(k) de la web. */
+fun clIntroGo(k: String) { Intro.cl = k; Intro.clN++ }
+
+// ---------- utilidades de tiempo (keyframes CSS) ----------
+private fun prog(t: Long, delay: Long, dur: Long): Float = ((t - delay).toFloat() / dur).coerceIn(0f, 1f)
+private fun bez(x: Float, x1: Float, y1: Float, x2: Float, y2: Float): Float {
+    // cubic-bezier de CSS: busca s tal que X(s)=x y devuelve Y(s)
+    if (x <= 0f) return 0f; if (x >= 1f) return 1f
+    var lo = 0f; var hi = 1f; var s = x
+    repeat(22) {
+        s = (lo + hi) / 2
+        val xs = 3 * (1 - s) * (1 - s) * s * x1 + 3 * (1 - s) * s * s * x2 + s * s * s
+        if (xs < x) lo = s else hi = s
+    }
+    return 3 * (1 - s) * (1 - s) * s * y1 + 3 * (1 - s) * s * s * y2 + s * s * s
+}
+private fun ease(x: Float) = bez(x, .25f, .1f, .25f, 1f)
+private fun easeOut(x: Float) = bez(x, 0f, 0f, .58f, 1f)
+private fun easeInOut(x: Float) = bez(x, .42f, 0f, .58f, 1f)
+private fun lerp(a: Float, b: Float, f: Float) = a + (b - a) * f
+/** Interpola una lista de keyframes (posición 0..1, valor). */
+private fun kf(p: Float, vararg k: Pair<Float, Float>): Float {
+    if (p <= k.first().first) return k.first().second
+    for (i in 1 until k.size) if (p <= k[i].first) { val a = k[i - 1]; val b = k[i]; return lerp(a.second, b.second, (p - a.first) / (b.first - a.first)) }
+    return k.last().second
+}
+
+@Composable
+private fun rememberClock(key: Any, total: Long): Long {
+    var t by remember(key) { mutableLongStateOf(0L) }
+    LaunchedEffect(key) {
+        val s = withFrameMillis { it }
+        while (t < total) withFrameMillis { t = it - s }
+    }
+    return t
+}
+
+/** Rayos de sol (repeating-conic-gradient) con máscara radial: cuñas que se apagan hacia fuera. */
+private fun DrawScope.rays(center: Offset, radius: Float, on: Float, period: Float, col: Color, alpha: Float, rot: Float, fadeTo: Float) {
+    if (alpha <= 0f) return
+    val n = (360f / period).toInt()
+    rotate(rot, center) {
+        for (i in 0 until n) {
+            val a0 = Math.toRadians((i * period - 90).toDouble()); val a1 = Math.toRadians((i * period + on - 90).toDouble())
+            val p = Path().apply {
+                moveTo(center.x, center.y)
+                lineTo(center.x + radius * cos(a0).toFloat(), center.y + radius * sin(a0).toFloat())
+                lineTo(center.x + radius * cos(a1).toFloat(), center.y + radius * sin(a1).toFloat())
+                close()
+            }
+            drawPath(p, Brush.radialGradient(0f to col.copy(alpha = col.alpha * alpha), fadeTo to Color.Transparent, center = center, radius = radius))
+        }
+    }
+}
+
+// ---------- pantalla de carga ----------
+@Composable
+fun SplashHost() {
+    if (!Intro.splash) return
+    val t = rememberClock("splash", 3300)
+    var outAt by remember { mutableLongStateOf(2700L) }
+    if (t >= outAt + 600) { Intro.splash = false; return }
+    val fade = 1f - prog(t, outAt, 600)
+    val orange = Color(0xFFF5A524)
+    BoxWithConstraints(Modifier.fillMaxSize().graphicsLayer { alpha = fade }
+        .background(Brush.radialGradient(listOf(Color(0xFF1B2A52), Color(0xFF0A1226)), radius = 1400f))
+        .clickable(remember { MutableInteractionSource() }, null) { if (t < outAt) outAt = t }) {
+        val w = constraints.maxWidth.toFloat(); val h = constraints.maxHeight.toFloat()
+        Canvas(Modifier.fillMaxSize()) {
+            val c = Offset(w / 2, h * 0.42f); val r = maxOf(w, h) * 0.7f * 1.42f
+            rays(c, r, 4f, 15f, Color(0x29F5A524), prog(t, 0, 1000), (t % 14000) / 14000f * 360f, 0.55f / 1.42f * 1.4f)
+        }
+        Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+            Box(Modifier.size(168.dp), contentAlignment = Alignment.Center) {
+                // anillo que late (::before)
+                if (t > 500) {
+                    val rp = ((t - 500) % 1800) / 1800f; val e = easeOut(rp)
+                    Box(Modifier.size(168.dp).graphicsLayer { scaleX = lerp(.9f, 1.7f, e); scaleY = scaleX; alpha = lerp(.9f, 0f, e) }.border(2.dp, orange.copy(alpha = .55f), CircleShape))
+                }
+                val p = bez(prog(t, 0, 1000), .2f, .9f, .25f, 1.2f)
+                Image(painterResource(R.drawable.logo), null, Modifier.size(132.dp).graphicsLayer {
+                    alpha = p.coerceIn(0f, 1f); scaleX = lerp(.4f, 1f, p); scaleY = scaleX; rotationZ = lerp(-12f, 0f, p)
+                }.drawBehind { drawCircle(Brush.radialGradient(listOf(orange.copy(alpha = .45f), Color.Transparent), radius = size.width), radius = size.width) }.clip(RoundedCornerShape(28.dp)))
+            }
+            val up = { d: Long, dur: Long -> val e = ease(prog(t, d, dur)); Modifier.graphicsLayer { alpha = e; translationY = (1 - e) * 14.dp.toPx() } }
+            Text("HELIOS FANTASY", color = Color(0xFFE9EFFB), fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = 30.sp, letterSpacing = 6.sp, maxLines = 1, softWrap = false,
+                modifier = Modifier.padding(top = 12.dp, bottom = 4.dp).then(up(550, 800)))
+            Text("DWT", color = orange, fontWeight = FontWeight.Medium, fontSize = 13.sp, letterSpacing = 3.9.sp, modifier = up(800, 800))
+            Box(Modifier.padding(top = 34.dp).then(up(1000, 600)).size(150.dp, 3.dp).clip(RoundedCornerShape(3.dp)).background(Color.White.copy(alpha = .12f))) {
+                val bp = easeInOut(prog(t, 1000, 1500))
+                Box(Modifier.fillMaxSize().graphicsLayer { translationX = -(1 - bp) * size.width }.background(Brush.horizontalGradient(listOf(orange, Color(0xFFFF5A52)))))
+            }
+        }
+        Text("DANIVIA WORLD TECHNOLOGIES", color = Color(0xFF93A1C0).copy(alpha = .8f), fontWeight = FontWeight.Medium, fontSize = 11.sp, letterSpacing = 2.sp,
+            modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 24.dp).then(Modifier.graphicsLayer { val e = ease(prog(t, 1200, 800)); alpha = e; translationY = (1 - e) * 14.dp.toPx() }))
+    }
+}
+
+// ---------- entrada a Copa / Champions ----------
+@Composable
+fun ClIntroHost() {
+    val k = Intro.cl ?: return
+    val n = Intro.clN
+    val t = rememberClock("cli$n", 3800)
+    if (t >= 3800) { if (Intro.clN == n) Intro.cl = null; return }
+    val gold = k == "copa"
+    val fade = 1f - easeOut(prog(t, 3200, 600))
+    val dens = LocalDensity.current.density
+    BoxWithConstraints(Modifier.fillMaxSize().graphicsLayer { alpha = fade }
+        .background(if (gold) Brush.radialGradient(0f to Color(0xFF6B4A08), .48f to Color(0xFF2A1B03), 1f to Color(0xFF0C0701), radius = 1500f)
+            else Brush.radialGradient(0f to Color(0xFF2A52D0), .45f to Color(0xFF0A1A78), 1f to Color(0xFF020628), radius = 1500f))
+        .clickable(remember { MutableInteractionSource() }, null) { Intro.cl = null }) {
+        val w = constraints.maxWidth.toFloat(); val h = constraints.maxHeight.toFloat(); val vmax = maxOf(w, h) / 100f
+        val c = Offset(w / 2, h * 0.46f)
+        Canvas(Modifier.fillMaxSize()) {
+            if (gold) {
+                // focos (cli-beam)
+                val bp = easeInOut(prog(t, 100, 3400))
+                val ba = kf(bp, 0f to 0f, .25f to .9f, 1f to .55f)
+                for ((left, s, e) in listOf(Triple(true, -14f, 10f), Triple(false, 14f, -10f))) {
+                    val bw = w * .44f; val bx = if (left) -w * .12f else w - (-w * .12f) - bw; val by = -h * .1f; val bh = h * 1.3f
+                    rotate(lerp(s, e, bp), Offset(bx + bw / 2, by)) {
+                        val p = Path().apply { moveTo(bx + bw * .42f, by); lineTo(bx + bw * .58f, by); lineTo(bx + bw, by + bh); lineTo(bx, by + bh); close() }
+                        drawPath(p, Brush.verticalGradient(0f to Color(0x8CFFE18C).copy(alpha = .55f * ba), .8f to Color.Transparent, startY = by, endY = by + bh))
+                    }
+                }
+            } else {
+                // rayos (cli-rays) y estela de velocidad (cli-wp)
+                val rp = prog(t, 300, 3600); val re = easeOut(rp)
+                val ra = kf(rp, 0f to 0f, .25f to 1f, 1f to .8f)
+                withTransform({ scale(lerp(.5f, 1f, re), lerp(.5f, 1f, re), c) }) {
+                    val R = 115 * vmax * 1.414f
+                    rays(c, R, 5f, 15f, Color(150, 190, 255, 56), ra, 38f * re, .42f)
+                }
+                for (i in 0 until 44) {
+                    val a = i * 360f / 44 + (i % 3) * 3; val d = ((i * 29) % 9) / 20f * 1000; val lh = (50 + (i * 17) % 70) * dens
+                    val p = prog(t, d.toLong(), 1050); if (p <= 0f || p >= 1f) continue
+                    val e = bez(p, .5f, 0f, 1f, .6f)
+                    val al = kf(e, 0f to 0f, .2f to .95f, 1f to 0f)
+                    val ty = lerp(10 * dens, 80 * vmax, e); val sy = lerp(.2f, 2.6f, e)
+                    val ang = Math.toRadians((a + 90).toDouble())
+                    val dx = cos(ang).toFloat(); val dy = sin(ang).toFloat()
+                    val s0 = Offset(c.x + dx * ty, c.y + dy * ty); val s1 = Offset(c.x + dx * (ty + lh * sy), c.y + dy * (ty + lh * sy))
+                    drawLine(Brush.linearGradient(listOf(Color.Transparent, Color.White.copy(alpha = al)), s0, s1), s0, s1, 2 * dens)
+                }
+            }
+            // estrellas (clStars)
+            val ns = if (gold) 40 else 50
+            for (i in 0 until ns) {
+                val x = ((i * 37 + 11) % 100) / 100f * w; val y = ((i * 53 + 7) % 100) / 100f * h; val z = (1 + i % 3) * dens
+                val d = (i * 0.37f) % 4f * 1000
+                val ph = (((t - d) % 3600 + 3600) % 3600) / 3600f
+                val tw = if (t < d) 0f else (1 - cos(ph * 2 * PI).toFloat()) / 2
+                drawCircle(if (gold) Color(0xFFFFD34A) else Color.White, z / 2 * lerp(1f, 1.7f, tw), Offset(x + z / 2, y + z / 2), alpha = lerp(.12f, .95f, tw))
+            }
+            if (gold) {
+                // confeti (cli-cf)
+                val cs = listOf(Color(0xFFFFD34A), Color(0xFFFFF3B0), Color(0xFFFFB020), Color.White, Color(0xFFE8541C))
+                for (i in 0 until 46) {
+                    val d = ((((i * 37) % 18) / 10f) + .35f) * 1000; val dur = (2.1f + (i % 4) * .35f) * 1000
+                    val p = prog(t, d.toLong(), dur.toLong()); if (t < d) continue
+                    val cw = (6 + i % 5 * 2) * dens; val ch = cw * 1.7f; val r0 = ((i * 47) % 360).toFloat()
+                    val x = ((i * 23 + 7) % 100) / 100f * w; val y = -24 * dens + p * h * 1.12f
+                    val sx = abs(cos(p * 720f * PI.toFloat() / 180f)).coerceAtLeast(.08f)
+                    rotate(r0 + 540f * p, Offset(x + cw / 2, y + ch / 2)) {
+                        drawRect(cs[i % 5], Offset(x, y + ch / 2 * (1 - sx)), Size(cw, ch * sx))
+                    }
+                }
+            }
+            // ondas (cli-sh) y destello (cli-fl)
+            for ((dl, bw) in if (gold) listOf(850L to 2f, 1100L to 1f) else listOf(750L to 2f, 1050L to 1f)) {
+                val p = prog(t, dl, 1500); if (t < dl || p >= 1f) continue
+                val e = easeOut(p)
+                drawCircle(if (gold) Color(0xF2FFD76E) else Color(0xE6C8E1FF), 45 * dens * lerp(.2f, 9f, e), c, alpha = lerp(.9f, 0f, e), style = Stroke(bw * dens))
+            }
+            val fl = prog(t, if (gold) 800 else 700, 900)
+            if (fl > 0f && fl < 1f) {
+                val a = kf(easeOut(fl), 0f to 0f, .18f to 1f, 1f to 0f)
+                val R = maxOf(w, h) * .65f
+                drawRect(Brush.radialGradient(0f to (if (gold) Color(0xFFFFF7CF) else Color.White).copy(alpha = a), .25f / .65f to (if (gold) Color(0xD9FFCD50) else Color(0xD9BED7FF)).copy(alpha = .85f * a), 1f to Color.Transparent, center = c, radius = R))
+            }
+        }
+        // copa + textos (cli-c)
+        Column(Modifier.fillMaxWidth().offset(y = with(LocalDensity.current) { (c.y).toDp() } - 120.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            val ringMod = if (gold) {
+                val p = prog(t, 350, 1200); val e = bez(p, .3f, 0f, .4f, 1f)
+                val ty = kf(e, 0f to -.7f * h, .55f to 0f, .7f to -26 * dens, .85f to 0f, .93f to -8 * dens, 1f to 0f)
+                val sc = kf(e, 0f to .7f, .55f to 1.05f, .7f to 1f, 1f to 1f)
+                Modifier.graphicsLayer { translationY = ty; scaleX = sc; scaleY = sc; rotationZ = kf(e, 0f to -8f, .55f to 0f, 1f to 0f); alpha = kf(e, 0f to 0f, .55f to 1f, 1f to 1f) }
+            } else {
+                val p = prog(t, 700, 1300); val e = bez(p, .2f, 1.5f, .4f, 1f)
+                Modifier.graphicsLayer { translationY = lerp(120 * dens, 0f, e); scaleX = lerp(.2f, 1f, e); scaleY = scaleX; rotationZ = lerp(-12f, 0f, e); alpha = kf(p, 0f to 0f, .55f to 1f, 1f to 1f) }
+            }
+            val glowP = if (t > 1900) (1 - cos(((t - 1900) % 3600) / (if (gold) 1600f else 1800f) * PI.toFloat())) / 2 else 0f
+            val gc = if (gold) Color(0xFFFFC846) else Color(0xFFBED7FF)
+            Box(ringMod.size(150.dp).drawBehind {
+                drawCircle(Brush.radialGradient(listOf((if (gold) Color(0xFFFFBE32) else Color(0xFF8CBEFF)).copy(alpha = .85f), Color.Transparent), radius = size.width * .8f), radius = size.width * .8f)
+                drawCircle(if (gold) Color(0xB3FFDC78) else Color(0x99C8DCFF), radius = size.width / 2, style = Stroke(2.dp.toPx()))
+            }, contentAlignment = Alignment.Center) {
+                Box(Modifier.size(92.dp).drawBehind { drawCircle(Brush.radialGradient(listOf(gc.copy(alpha = lerp(.35f, .7f, glowP)), Color.Transparent), radius = size.width * lerp(.55f, .8f, glowP)), radius = size.width * lerp(.55f, .8f, glowP)) }) {
+                    Trophy(92, if (gold) listOf(Color(0xFFFFF3B0), Color(0xFFFFD34A), Color(0xFFB8780A)) else listOf(Color.White, Color(0xFFC7D9FF), Color(0xFF6F8FD8)))
+                }
+            }
+            val tp = bez(prog(t, 1350, 1200), .2f, .8f, .2f, 1f)
+            val ls = if (gold) .16f else .3f
+            val fs = if (gold) 34f else 38f
+            Box(Modifier.padding(top = 26.dp).graphicsLayer { alpha = tp; clip = false }) {
+                Text(if (gold) "COPA HELIOS" else "CHAMPIONS", fontFamily = Display, fontWeight = FontWeight.ExtraBold, fontSize = fs.sp, letterSpacing = (fs * lerp(.8f, ls, tp)).sp, maxLines = 1, softWrap = false,
+                    modifier = Modifier.padding(start = (fs * ls).dp),
+                    style = TextStyle(brush = Brush.verticalGradient(if (gold) listOf(Color(0xFFFFF3B0), Color(0xFFE0A418)) else listOf(Color.White, Color(0xFF9FBCFF)))))
+                // brillo que cruza el título (u)
+                val sp = easeInOut(prog(t, 2100, 1100))
+                if (t > 2100 && sp < 1f) Box(Modifier.matchParentSize().drawBehind {
+                    val x = lerp(-.4f, 1.3f, sp) * size.width; val bw = size.width * .35f
+                    drawRect(Brush.horizontalGradient(listOf(Color.Transparent, Color.White.copy(alpha = .95f), Color.Transparent), startX = x, endX = x + bw), Offset(x, 0f), Size(bw, size.height), alpha = .55f)
+                })
+            }
+            val sp2 = ease(prog(t, 1800, 1200))
+            Text("HELIOS FANTASY DWT", color = if (gold) Color(0xFFE8C777) else Color(0xFFA9C4FF), fontWeight = FontWeight.Bold, fontSize = 12.sp, letterSpacing = (12 * lerp(.8f, .34f, sp2)).sp, maxLines = 1, softWrap = false,
+                modifier = Modifier.padding(top = 10.dp).graphicsLayer { alpha = sp2 })
+        }
+    }
+}

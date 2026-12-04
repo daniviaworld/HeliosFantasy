@@ -71,10 +71,11 @@ private fun Carnet() { UiState.ver;
     val u = S.user ?: return; if (!REAL) return
     val r = ranking(true); val i = r.indexOfFirst { it.me }; if (i < 0) return; val me = r[i]
     val fc = favCol(S.fav)?.map { cssColor(it) }
-    val f1 = fc?.get(0) ?: Color(0xFFFF4D6D); val f2 = fc?.get(1) ?: Color(0xFF4A1E7A)
-    val sh = RoundedCornerShape(24.dp)
-    Box(Modifier.fillMaxWidth().padding(bottom = 14.dp).shadow(16.dp, sh).clip(sh)
-        .background(Brush.linearGradient(listOf(Color(0xFF101A4E), lerpC(f2, Color(0xFF4A1E7A), 0.55f))))
+    val f1 = KT.f1 ?: fc?.get(0) ?: Color(0xFFFF4D6D); val f2 = KT.f2 ?: fc?.get(1) ?: Color(0xFF4A1E7A)
+    val hel = Th.skin == "helios" || (Th.skin == "club" && Th.club == null)
+    val sh = RoundedCornerShape(if (hel) 24.dp else KT.rad.dp)
+    Box(Modifier.fillMaxWidth().padding(bottom = 14.dp).shadow(if (KT.hard) 0.dp else 16.dp, sh).clip(sh)
+        .background(if (hel) Brush.linearGradient(listOf(Color(0xFF101A4E), lerpC(f2, Color(0xFF4A1E7A), 0.55f))) else Brush.linearGradient(listOf(KT.ka, lerpC(f2, KT.kb, 0.45f))))
         .background(Brush.radialGradient(listOf(f1.copy(alpha = 0.45f), Color.Transparent), center = androidx.compose.ui.geometry.Offset(1000f, 0f), radius = 700f))) {
         if (S.fav.isNotEmpty()) Box(Modifier.align(Alignment.CenterEnd).offset(x = 14.dp).graphicsAlpha(0.16f)) { Crest(S.fav, 170.dp) }
         Column(Modifier.padding(16.dp)) {
@@ -94,7 +95,7 @@ private fun Carnet() { UiState.ver;
                 val jl = if (me.live) CUR else LAST
                 for ((v, l) in listOf(Pair(countUp(me.tot, "cn-tot-" + S.lg.id).toString(), "Puntos"), Pair(me.j.toString(), if (jl != 0) "Pts J$jl" else "Jornada"), Pair(fmt(me.v), "Valor"), Pair(fmt(S.cash), "Saldo")))
                     Column(Modifier.weight(2.5f + maxOf(v.length, (l.length * 0.8f).toInt())).clip(RoundedCornerShape(14.dp)).background(Color(0x61050926)).padding(vertical = 9.dp, horizontal = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(v, fontFamily = Display, fontWeight = FontWeight.ExtraBold, fontStyle = FontStyle.Italic, fontSize = 17.sp, color = Color.White, maxLines = 1)
+                        Text(v, fontFamily = Display, fontWeight = FontWeight.ExtraBold, fontStyle = FontStyle.Italic, fontSize = kSize(17f, 15f, 12f).sp, color = Color.White, maxLines = 1)
                         Text(l, color = Color.White.copy(alpha = 0.7f), fontSize = 10.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false, modifier = Modifier.padding(top = 3.dp))
                     }
             }
@@ -228,12 +229,12 @@ private fun RaceBox() { UiState.ver;
     Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(44.dp).clip(CircleShape).background(SunBrush).clickable {
             if (Race.timerOn) { Race.timerOn = false; S.racePlay = false } else { S.racePlay = true; Race.timerOn = true }
-        }, contentAlignment = Alignment.Center) { Text(if (Race.timerOn) "❚❚" else "▶", color = Color(0xFF26060B), fontWeight = FontWeight.Bold, fontSize = 16.sp) }
+        }, contentAlignment = Alignment.Center) { Text(if (Race.timerOn) "❚❚" else "▶", color = SunInk, fontWeight = FontWeight.Bold, fontSize = 16.sp) }
         Spacer(Modifier.width(10.dp))
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             for (x in D.rounds) {
                 val on = x == r
-                Text(x.toString(), fontWeight = FontWeight.Bold, fontSize = 13.sp, color = if (on) Color(0xFF26060B) else C.muted, textAlign = TextAlign.Center,
+                Text(x.toString(), fontWeight = FontWeight.Bold, fontSize = 13.sp, color = if (on) SunInk else C.muted, textAlign = TextAlign.Center,
                     modifier = Modifier.size(34.dp).clip(CircleShape).background(if (on) SunBrush else Brush.linearGradient(listOf(C.surface2, C.surface2))).clickable { Race.timerOn = false; S.racePlay = false; rr = x; S.raceR = x }.wrapContentHeight())
             }
         }
@@ -259,15 +260,18 @@ fun CopaCards() { UiState.ver;
 /** .copacard de la web: tarjeta dorada con copa de fondo. */
 @Composable
 private fun CopaCard(title: String, txt: String, go: String) { UiState.ver;
-    val sh = RoundedCornerShape(20.dp); val ink = Color(0xFF241900); val gold = Color(0xFFF6C945)
+    val sh = RoundedCornerShape(20.dp); val hel = Th.skin == "helios"
+    val gold = if (hel) Color(0xFFF6C945) else C.gold
+    val hot = if (hel) Color(0xFFFB9140) else lerpC(C.gold, C.hot, .5f)
+    val ink = if (hel || (0.2126f * gold.red + 0.7152f * gold.green + 0.0722f * gold.blue) > .45f) Color(0xFF241900) else Color.White
     Box(Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 10.dp).shadow(14.dp, sh, ambientColor = gold, spotColor = gold).clip(sh)
-        .background(Brush.linearGradient(listOf(gold, Color(0xFFFB9140)), start = androidx.compose.ui.geometry.Offset(0f, 0f), end = androidx.compose.ui.geometry.Offset(900f, 420f)))
-        .clickable { S.vm = null; S.tab = "copa"; render() }) {
+        .background(Brush.linearGradient(listOf(gold, hot), start = androidx.compose.ui.geometry.Offset(0f, 0f), end = androidx.compose.ui.geometry.Offset(900f, 420f)))
+        .clickable { copaOpen("copa") }) {
         Text("🏆", fontSize = 78.sp, modifier = Modifier.align(Alignment.BottomEnd).offset(x = 8.dp, y = 26.dp).rotate(-14f).graphicsAlpha(0.16f))
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Box(Modifier.size(52.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.38f)).border(2.dp, Color.White.copy(alpha = 0.55f), CircleShape), contentAlignment = Alignment.Center) { Text("🏆", fontSize = 28.sp) }
             Column(Modifier.weight(1f)) {
-                Text(title.uppercase(), color = ink, fontFamily = Display, fontWeight = FontWeight.ExtraBold, fontSize = 21.sp, lineHeight = 22.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(title.uppercase(), color = ink, fontFamily = Display, fontWeight = FontWeight.ExtraBold, fontSize = 21.sp, lineHeight = 22.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Text(txt, color = ink.copy(alpha = 0.85f), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             Text(go, color = gold, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, modifier = Modifier.clip(RoundedCornerShape(99.dp)).background(ink).padding(horizontal = 14.dp, vertical = 8.dp))
@@ -282,7 +286,7 @@ private fun ClCard(title: String, txt: String, go: String) { UiState.ver;
     Box(Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 10.dp).shadow(12.dp, sh, ambientColor = Color(0xFF143CC8), spotColor = Color(0xFF143CC8)).clip(sh)
         .background(Color(0xFF050C3A))
         .drawBehind { drawRect(Brush.radialGradient(0f to Color(0xFF2A52D0), 0.45f to Color(0xFF0C1F78), 1f to Color(0xFF050C3A), center = androidx.compose.ui.geometry.Offset(size.width * 0.85f, 0f), radius = size.width * 1.0f)) }
-        .border(1.dp, Color(0xFF5F86E6), sh).clickable { S.vm = null; S.tab = "cl"; render() }) {
+        .border(1.dp, Color(0xFF5F86E6), sh).clickable { copaOpen("cl") }) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Box(Modifier.size(52.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.12f)).border(1.dp, Color(0x80BED7FF), CircleShape), contentAlignment = Alignment.Center) {
                 Trophy(34, listOf(Color.White, Color(0xFFC7D9FF), Color(0xFF6F8FD8)))

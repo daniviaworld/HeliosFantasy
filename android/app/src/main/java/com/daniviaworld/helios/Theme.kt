@@ -8,6 +8,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
@@ -84,8 +85,8 @@ val Head: Color get() = SK.head
 val HeadFg: Color get() = SK.headFg
 val HeadMuted: Color get() = SK.headMuted
 val Cyan: Color get() = SK.cyan
-val PitchA = Color(0xFF16874A)
-val PitchB = Color(0xFF1A9654)
+val PitchA: Color get() = KT.g1
+val PitchB: Color get() = KT.g2
 val PPor = Color(0xFFFBBF24)
 val PDef = Color(0xFF2563EB)
 val PMed = Color(0xFF047857)
@@ -94,9 +95,11 @@ val PEnt = Color(0xFF5B6475)
 val SunBrush: Brush get() = if (Th.skin == "helios") Brush.linearGradient(listOf(Color(0xFFFF4D6D), Color(0xFFFF9A1F), Color(0xFFFFD23F))) else Brush.linearGradient(SK.sun.ifEmpty { listOf(C.hot, C.accent) })
 val PrimaryBrush: Brush get() = if (Th.skin == "helios") Brush.horizontalGradient(listOf(Color(0xFFFF4D6D), Color(0xFFFF8A1F))) else Brush.horizontalGradient(SK.sun.ifEmpty { listOf(C.hot, C.accent) })
 val GoldBrush = Brush.horizontalGradient(listOf(Color(0xFFFFB224), Color(0xFFFFD23F)))
-val TopBrush: Brush get() = if (Th.skin == "helios") Brush.linearGradient(listOf(Color(0xFF091033), Color(0xFF141C5C), Color(0xFF2B1259))) else Brush.verticalGradient(listOf(SK.head, SK.head))
+val TopBrush: Brush get() = if (Th.skin == "helios" || (Th.skin == "club" && Th.club == null)) Brush.linearGradient(listOf(Color(0xFF091033), Color(0xFF141C5C), Color(0xFF2B1259))) else KT.head ?: Brush.verticalGradient(listOf(SK.head, SK.head))
 val HeroBrush = Brush.linearGradient(listOf(Color(0xFF101A4E), Color(0xFF4A1E7A)))
-val BalBrush = Brush.verticalGradient(listOf(Color(0xFFFFF0A8), Color(0xFFFFB224)))
+val BalBrush: Brush get() = KT.bal
+/** Texto sobre el degradado --sun (botones pulsados): --k-ink del tema. */
+val SunInk: Color get() = KT.ink
 
 // compatibilidad con código antiguo
 val Bg get() = C.bg
@@ -111,7 +114,7 @@ val Bad get() = C.bad
 val Gold = Color(0xFFFFD23F)
 val GreenOk get() = C.good
 
-val Display = FontFamily(
+private val DisplayHelios = FontFamily(
     Font(R.font.cond_700_italic, FontWeight.Bold, FontStyle.Italic),
     Font(R.font.cond_800_italic, FontWeight.ExtraBold, FontStyle.Italic),
     Font(R.font.cond_700_italic, FontWeight.Normal, FontStyle.Italic),
@@ -121,6 +124,47 @@ val Display = FontFamily(
     Font(R.font.cond_700, FontWeight.Normal, FontStyle.Normal),
     Font(R.font.cond_800, FontWeight.ExtraBold, FontStyle.Normal)
 )
+private val DisplayPlayfair = FontFamily(
+    Font(R.font.serif_700, FontWeight.Normal), Font(R.font.serif_700, FontWeight.SemiBold), Font(R.font.serif_700, FontWeight.Bold), Font(R.font.serif_900, FontWeight.ExtraBold), Font(R.font.serif_900, FontWeight.Black),
+    Font(R.font.serif_700, FontWeight.Normal, FontStyle.Italic), Font(R.font.serif_700, FontWeight.SemiBold, FontStyle.Italic), Font(R.font.serif_700, FontWeight.Bold, FontStyle.Italic), Font(R.font.serif_900, FontWeight.ExtraBold, FontStyle.Italic))
+private val DisplayPlayfairIt = FontFamily(
+    Font(R.font.serif_700, FontWeight.Normal), Font(R.font.serif_700, FontWeight.SemiBold), Font(R.font.serif_700, FontWeight.Bold), Font(R.font.serif_900, FontWeight.ExtraBold), Font(R.font.serif_900, FontWeight.Black),
+    Font(R.font.serif_700_italic, FontWeight.Normal, FontStyle.Italic), Font(R.font.serif_700_italic, FontWeight.SemiBold, FontStyle.Italic), Font(R.font.serif_700_italic, FontWeight.Bold, FontStyle.Italic), Font(R.font.serif_700_italic, FontWeight.ExtraBold, FontStyle.Italic))
+private val DisplayOrbitron = FontFamily(
+    Font(R.font.orb_700, FontWeight.Normal), Font(R.font.orb_700, FontWeight.SemiBold), Font(R.font.orb_700, FontWeight.Bold), Font(R.font.orb_900, FontWeight.ExtraBold),
+    Font(R.font.orb_700, FontWeight.Normal, FontStyle.Italic), Font(R.font.orb_700, FontWeight.SemiBold, FontStyle.Italic), Font(R.font.orb_700, FontWeight.Bold, FontStyle.Italic), Font(R.font.orb_900, FontWeight.ExtraBold, FontStyle.Italic))
+private val DisplayBarlow = FontFamily(
+    Font(R.font.body_600, FontWeight.Normal), Font(R.font.body_600, FontWeight.SemiBold), Font(R.font.body_700, FontWeight.Bold), Font(R.font.body_800, FontWeight.ExtraBold),
+    Font(R.font.body_600, FontWeight.Normal, FontStyle.Italic), Font(R.font.body_600, FontWeight.SemiBold, FontStyle.Italic), Font(R.font.body_700, FontWeight.Bold, FontStyle.Italic), Font(R.font.body_800, FontWeight.ExtraBold, FontStyle.Italic))
+/** --font-display del tema activo (en Retro/Neón/Minimal la cursiva se queda recta, como --k-ital:normal). */
+val Display: FontFamily get() = when (if (Th.skin == "club" && Th.club == null) "helios" else Th.skin) { "retro" -> DisplayPlayfair; "copa" -> DisplayPlayfairIt; "neon" -> DisplayOrbitron; "minimal" -> DisplayBarlow; else -> DisplayHelios }
+/** --k-case: mayúsculas en títulos (none en Retro, Copa y Minimal). */
+val KUpper: Boolean get() = Th.skin !in listOf("retro", "copa", "minimal")
+fun kCase(t: String): String = if (KUpper) t.uppercase() else t
+/** Tamaños que la web reduce en los temas de letra ancha (neón) o seriada (retro, copa, minimal). */
+fun kSize(base: Float, serif: Float, neon: Float): Float = when (Th.skin) { "neon" -> neon; "retro", "copa", "minimal" -> serif; else -> base }
+
+/** Variables --k-* de cada tema de la web (cabecera, fondo, saldo, tinta, radios, carnet y césped). */
+class Kit(val head: Brush?, val glows: List<Triple<Offset, Float, Color>>, val bal: Brush, val ink: Color, val rad: Float, val btn: Float, val navr: Float, val f1: Color?, val f2: Color?, val g1: Color, val g2: Color, val edge: Color? = null, val hard: Boolean = false, val stripes: List<Color>? = null, val ka: Color = Color(0xFF101A4E), val kb: Color = Color(0xFF4A1E7A))
+private fun vg(vararg c: Long) = Brush.verticalGradient(c.map { Color(it) })
+private val KITS = mapOf(
+    "estadio" to Kit(vg(0xFF0B2A19, 0xFF06150D), listOf(Triple(Offset(.12f, -.08f), 1f, Color(0x2BFFFFDC)), Triple(Offset(.92f, -.08f), 1f, Color(0x1FFFFFDC))), vg(0xFFF6F0A8, 0xFFF6C945), Color(0xFF04230F), 16f, 12f, 22f, Color(0xFF3DF08A), Color(0xFF0E5A33), Color(0xFF14803F), Color(0xFF1A9A4D), ka = Color(0xFF0E3A22), kb = Color(0xFF06150D)),
+    "retro" to Kit(vg(0xFF16223E, 0xFF16223E), emptyList(), vg(0xFFF5D56A, 0xFFE9B83A), Color.White, 6f, 6f, 8f, Color(0xFFD6392F), Color(0xFF2A3A66), Color(0xFF3D7A4A), Color(0xFF468553), Color(0xFF16223E), true, ka = Color(0xFF16223E), kb = Color(0xFF2A3A66)),
+    "neon" to Kit(Brush.linearGradient(listOf(Color(0xFF09031A), Color(0xFF1A0838), Color(0xFF12063A))), listOf(Triple(Offset(1f, -.06f), 1f, Color(0x38FF2E93)), Triple(Offset(-.1f, .04f), 1f, Color(0x2B00F0FF))), vg(0xFF9DFBFF, 0xFF00F0FF), Color(0xFF0A0014), 14f, 10f, 22f, Color(0xFFFF2E93), Color(0xFF0B8FD6), Color(0xFF0C4F57), Color(0xFF0F626B), Color(0x6100F0FF), ka = Color(0xFF1B0838), kb = Color(0xFF3A0F5E)),
+    "copa" to Kit(vg(0xFF2E0A16, 0xFF1B0610), listOf(Triple(Offset(.5f, -.1f), 1.1f, Color(0x33E2B84D))), vg(0xFFFBEBB2, 0xFFE2B84D), Color(0xFF241900), 14f, 10f, 18f, Color(0xFFE2B84D), Color(0xFF8A1633), Color(0xFF1D6A3E), Color(0xFF24794A), Color(0x61E2B84D), ka = Color(0xFF4A1020), kb = Color(0xFF210711)),
+    "minimal" to Kit(vg(0xFFFFFFFF, 0xFFFFFFFF), emptyList(), vg(0xFF111827, 0xFF111827), Color.White, 12f, 10f, 18f, Color(0xFF6B7280), Color(0xFF111827), Color(0xFF3F8F5A), Color(0xFF479A62), Color(0xFFE3E6EC), ka = Color(0xFF111827), kb = Color(0xFF1F2937))
+)
+private val KIT_HELIOS = Kit(null, emptyList(), Brush.verticalGradient(listOf(Color(0xFFFFF0A8), Color(0xFFFFB224))), Color(0xFF26060B), 20f, 14f, 26f, null, null, Color(0xFF16874A), Color(0xFF1A9654))
+val KT: Kit get() {
+    val k = if (Th.skin == "club" && Th.club == null) "helios" else Th.skin
+    if (k == "club") {
+        val pr = SK.sun[0]; val se = SK.sun[1]; val D = Color(4, 6, 12)
+        val ink = if (lumC(mixC(pr, se, .5f)) > .38f) Color(0xFF10131C) else Color.White
+        return Kit(null, listOf(Triple(Offset(.12f, -.08f), 1f, pr.copy(alpha = .24f)), Triple(Offset(1f, .08f), .9f, se.copy(alpha = .12f))),
+            Brush.verticalGradient(listOf(Color.White, mixC(se, Color.White, .75f))), ink, 14f, 12f, 24f, pr, se, Color(0xFF1D7A43), Color(0xFF23904F), mixC(pr, D, .5f), stripes = listOf(pr, se), ka = mixC(pr, D, .3f), kb = mixC(pr, D, .12f))
+    }
+    return KITS[k] ?: KIT_HELIOS
+}
 val Body = FontFamily(
     Font(R.font.body_400, FontWeight.Normal),
     Font(R.font.body_500, FontWeight.Medium),

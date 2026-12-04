@@ -37,7 +37,7 @@ private class CopaSkin(val cl: Boolean) {
     val line get() = if (cl) ClLine else C.line
 }
 
-fun copaOpen(k: String) { S.vm = null; S.tab = k; Ui.close(); render() }
+fun copaOpen(k: String) { S.vm = null; S.tab = k; Ui.close(); clIntroGo(k); render() }
 
 @Composable
 fun ViewCopa() {

@@ -141,7 +141,7 @@ private fun MCard(l: Listing, nowT: Long) { UiState.ver;
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     PosChip(p.p)
                     Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
-                        Text(p.n, fontFamily = Display, fontWeight = FontWeight.ExtraBold, fontStyle = FontStyle.Italic, fontSize = 22.sp, color = C.fg, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, false)); AvailBadge(id)
+                        Text(p.n, fontFamily = Display, fontWeight = FontWeight.ExtraBold, fontStyle = FontStyle.Italic, fontSize = kSize(22f, 19f, 14f).sp, color = C.fg, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, false)); AvailBadge(id)
                     }
                     Row(verticalAlignment = Alignment.Bottom) { Small("PTS ", size = 11.sp, weight = FontWeight.SemiBold); Text(p.pts.toString(), fontFamily = Display, fontWeight = FontWeight.ExtraBold, fontStyle = FontStyle.Italic, fontSize = 24.sp, color = C.fg) }
                 }
@@ -433,7 +433,7 @@ private fun DraftView() { UiState.ver;
         Row(Modifier.padding(top = 12.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             for (x in listOf("all", "POR", "DEF", "MED", "DEL", "ENT").filter { it == "all" || (c[it] ?: 0) < (DSLOT[it] ?: 0) }) {
                 val on = pos == x; val r = RoundedCornerShape(20.dp)
-                Text(if (x == "all") "Todos" else lab(x), color = if (on) Color(0xFF26060B) else C.muted, fontWeight = FontWeight.Bold, fontSize = 14.sp,
+                Text(if (x == "all") "Todos" else lab(x), color = if (on) SunInk else C.muted, fontWeight = FontWeight.Bold, fontSize = 14.sp,
                     modifier = Modifier.clip(r).let { if (on) it.background(SunBrush) else it.background(C.surface).border(1.dp, C.line, r) }.clickable { pos = x; S.dpos = x }.padding(horizontal = 14.dp, vertical = 9.dp))
             }
         }
