@@ -48,6 +48,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.math.PI
@@ -286,6 +287,46 @@ fun ClIntroHost() {
             val sp2 = ease(prog(t, 1800, 1200))
             Text("HELIOS FANTASY DWT", color = if (gold) Color(0xFFE8C777) else Color(0xFFA9C4FF), fontWeight = FontWeight.Bold, fontSize = 12.sp, letterSpacing = (12 * lerp(.8f, .34f, sp2)).sp, maxLines = 1, softWrap = false,
                 modifier = Modifier.padding(top = 10.dp).graphicsLayer { alpha = sp2 })
+        }
+    }
+}
+
+// ---------- tarjeta de «NUEVO FICHAJE» (#fxsign de la web) ----------
+private class Cf(val x: Float, val col: Color, val dur: Long, val delay: Long)
+
+@Composable
+fun SignFx(id: Int, onClose: () -> Unit) {
+    val t = rememberClock(id, 5000)
+    val cf = remember(id) { val cs = listOf(Color(0xFFF5C453), Color(0xFFFF5A4F), Color(0xFF5ED0E8), Color(0xFF8BE9BD), Color(0xFFB58CFF)); List(28) { k -> Cf(Math.random().toFloat(), cs[k % 5], (2000 + Math.random() * 2000).toLong() / 100 * 100, (Math.random() * 800).toLong() / 100 * 100) } }
+    val tr = tierOf(id); val col = mapOf("b" to Color(0xFFCD7F32), "s" to Color(0xFFC7D0E6), "g" to Color(0xFFF5C453), "e" to Color(0xFFB58CFF))[tr] ?: Color(0xFFF5C453)
+    val nm = mapOf("b" to "Bronce", "s" to "Plata", "g" to "Oro", "e" to "Élite")[tr] ?: ""
+    val p = P[id]; val muted = Color(0xFF93A1C0)
+    val fade = ease(prog(t, 0, 300))
+    val pop = bez(prog(t, 0, 700), .2f, 1.3f, .4f, 1f)
+    Box(Modifier.fillMaxSize().graphicsLayer { alpha = fade }.background(Color(0xD1050916)).clickable(remember { MutableInteractionSource() }, null) { onClose() }, contentAlignment = Alignment.Center) {
+        Canvas(Modifier.fillMaxSize()) {
+            val w = 8.dp.toPx(); val h = 14.dp.toPx(); val top = -10.dp.toPx()
+            for (c in cf) {
+                val q = prog(t, c.delay, c.dur); if (t < c.delay) continue
+                val y = top + q * size.height * 1.1f; val x = c.x * size.width
+                rotate(q * 540f, Offset(x + w / 2, y + h / 2)) { drawRoundRect(c.col, Offset(x, y), Size(w, h), androidx.compose.ui.geometry.CornerRadius(2.dp.toPx())) }
+            }
+        }
+        val sh = RoundedCornerShape(20.dp)
+        Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier
+            .graphicsLayer { val s = .3f + .7f * pop; scaleX = s; scaleY = s; rotationY = 180f * (1f - pop); alpha = prog(t, 0, 700); cameraDistance = 12f * density }
+            .width(210.dp)
+            .drawBehind { // halo (box-shadow 0 0 40px)
+                for (i in 1..10) drawRoundRect(col.copy(alpha = .05f), Offset(-i * 2.dp.toPx(), -i * 2.dp.toPx()), Size(size.width + i * 4.dp.toPx(), size.height + i * 4.dp.toPx()), androidx.compose.ui.geometry.CornerRadius((20 + i * 2).dp.toPx()))
+            }
+            .clip(sh).background(Brush.verticalGradient(listOf(Color(0xFF16275A), Color(0xFF0B1530)))).border(2.dp, col, sh)
+            .padding(start = 16.dp, end = 16.dp, top = 22.dp, bottom = 18.dp)) {
+            Text("NUEVO FICHAJE", color = muted, fontSize = 12.sp, letterSpacing = .5.sp)
+            Ph(id, "sg"); Box(Modifier.height(8.dp))
+            Text(p.n, color = Color(0xFFE9EFFB), fontSize = 22.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, modifier = Modifier.padding(vertical = 4.dp))
+            Text((POSN[p.p] ?: "") + (TEAMN[p.t]?.let { " · $it" } ?: ""), color = muted, fontSize = 12.sp, letterSpacing = .5.sp, textAlign = TextAlign.Center)
+            Text(nm + " · " + fmt(VAL[id]), color = col, fontWeight = FontWeight.ExtraBold, fontStyle = FontStyle.Italic, fontSize = 16.sp, textAlign = TextAlign.Center)
+            Text("Toca para seguir", color = muted, fontSize = 12.sp, letterSpacing = .5.sp, modifier = Modifier.padding(top = 10.dp))
         }
     }
 }

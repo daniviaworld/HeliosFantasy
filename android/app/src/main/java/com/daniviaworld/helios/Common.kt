@@ -133,7 +133,8 @@ fun Btn(t: String, kind: String = "", sm: Boolean = false, full: Boolean = false
     val r = RoundedCornerShape(if (Th.skin == "helios") (if (sm) 12.dp else 14.dp) else KT.btn.dp)
     var m = modifier
     if (full) m = m.padding(top = 12.dp).fillMaxWidth()
-    m = m.heightIn(min = if (sm) 38.dp else 46.dp).clip(r)
+    // .btn[disabled]{opacity:.55}: atenúa el botón entero (fondo incluido), no solo el texto
+    m = m.alpha(if (enabled) 1f else 0.55f).heightIn(min = if (sm) 38.dp else 46.dp).clip(r)
     m = when (kind) {
         "primary" -> m.background(PrimaryBrush)
         "gold" -> m.background(GoldBrush)
@@ -141,7 +142,7 @@ fun Btn(t: String, kind: String = "", sm: Boolean = false, full: Boolean = false
         "danger" -> if (Th.skin == "helios") segOff(m, r) else m.background(C.surface).border(1.dp, C.bad.copy(alpha = 0.6f), r)
         else -> segOff(m, r)
     }
-    m = m.alpha(if (enabled) 1f else 0.55f).clickable(enabled = enabled) { onClick() }.padding(horizontal = if (sm) 12.dp else 16.dp)
+    m = m.clickable(enabled = enabled) { onClick() }.padding(horizontal = if (sm) 12.dp else 16.dp)
     val col = when (kind) { "primary" -> SunInk; "gold" -> Color(0xFF1B1400); "ghost" -> HeadFg; "danger" -> C.bad; else -> segFg() }
     Box(m, contentAlignment = Alignment.Center) { Text(t, color = col, fontWeight = FontWeight.Bold, fontSize = if (sm) 14.sp else 15.sp, textAlign = TextAlign.Center) }
 }
@@ -267,14 +268,24 @@ fun Crest(code: String, size: Dp = 20.dp) { UiState.ver;
 @Composable
 fun Ph(id: Int?, size: String = "", modifier: Modifier = Modifier) { UiState.ver;
     val p = if (id != null && id < P.size) P[id] else null
-    val (w, h, rad) = when (size) { "lg" -> Triple(68.dp, 80.dp, 15.dp); "xl" -> Triple(78.dp, 94.dp, 12.dp); "mk" -> Triple(104.dp, 124.dp, 18.dp); else -> Triple(40.dp, 48.dp, 8.dp) }
+    val (w, h, rad) = when (size) { "lg" -> Triple(68.dp, 80.dp, 15.dp); "xl" -> Triple(78.dp, 94.dp, 12.dp); "mk" -> Triple(104.dp, 124.dp, 18.dp); "sg" -> Triple(96.dp, 96.dp, 8.dp); "mc" -> Triple(84.dp, 100.dp, 12.dp); else -> Triple(40.dp, 48.dp, 8.dp) }
     val sh = if (size == "lg") RoundedCornerShape(topStart = rad, topEnd = rad) else RoundedCornerShape(rad)
     val hh = hue(p?.t ?: "X").toFloat()
     val tr = if (id != null) tierOf(id) else ""
     var m = modifier.size(w, h).clip(sh).background(Brush.linearGradient(listOf(hslColor(hh, 0.55f, 0.34f), hslColor(hh, 0.62f, 0.16f))))
-    if (tr.isNotEmpty() && size != "") m = m.border(2.dp, tierCol[tr]!!, sh)
+    val big = size == "lg" || size == "xl"
+    // web: .ph[class*=" t-"] aro interior de 2px; en .lg/.xl en su lugar sombra interior y brillo inferior del color de la categoría
+    if (tr.isNotEmpty() && size != "" && !big) m = m.border(2.dp, tierCol[tr]!!, sh)
     Box(m, contentAlignment = Alignment.BottomCenter) {
         val shirt = hslColor(hh, 0.68f, 0.5f)
+        if (big) Canvas(Modifier.fillMaxSize()) {
+            val e = 8.dp.toPx(); val k = Color.Black.copy(alpha = .28f)
+            drawRect(Brush.verticalGradient(listOf(k, Color.Transparent), 0f, e))
+            drawRect(Brush.verticalGradient(listOf(Color.Transparent, k), this.size.height - e, this.size.height))
+            drawRect(Brush.horizontalGradient(listOf(k, Color.Transparent), 0f, e))
+            drawRect(Brush.horizontalGradient(listOf(Color.Transparent, k), this.size.width - e, this.size.width))
+            tierCol[tr]?.let { tc -> drawRect(Brush.verticalGradient(listOf(Color.Transparent, tc.copy(alpha = .55f)), this.size.height - 14.dp.toPx(), this.size.height)) }
+        }
         Canvas(Modifier.fillMaxSize()) {
             val sx = this.size.width / 40f; val sy = this.size.height / 48f; val s = maxOf(sx, sy); val ox = (this.size.width - 40 * s) / 2; val oy = this.size.height - 48 * s
             fun o(x: Float, y: Float) = Offset(ox + x * s, oy + y * s)
@@ -287,6 +298,11 @@ fun Ph(id: Int?, size: String = "", modifier: Modifier = Modifier) { UiState.ver
         if (p != null && p.num > 0) Text(p.num.toString(), color = Color.White, fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = (h.value / 6f).sp, modifier = Modifier.padding(bottom = 1.dp))
         if (p != null && p.a != 0L && p.a > -1_000_000L) {
             AsyncImage(model = IMGP + (if (p.p == "ENT") "coachs/" + (-p.a) else "players/" + p.a) + ".png", contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop, alignment = Alignment.TopCenter)
+        }
+        // brillos de la categoría por encima de la foto (.ph.t-g.lg::before, .ph.t-e::before)
+        if (tr == "g" && big) Canvas(Modifier.fillMaxSize()) { drawRect(Brush.linearGradient(0f to Color(0x47FFE182), .45f to Color.Transparent, start = Offset.Zero, end = Offset(this.size.width, this.size.height))) }
+        if (tr == "e") Canvas(Modifier.fillMaxSize()) {
+            drawRect(Brush.sweepGradient(listOf(Color(0x477EF0FF), Color(0x3DFF78DC), Color(0x47FFE678), Color(0x477EF0FF))), blendMode = androidx.compose.ui.graphics.BlendMode.Screen)
         }
     }
 }

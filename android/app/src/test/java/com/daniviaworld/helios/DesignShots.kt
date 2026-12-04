@@ -66,6 +66,12 @@ class DesignShots {
         S.rsLoaded = true; S.mLoaded = true; S.r0 = 1
         settleRounds(); S.saved = true
         members["me"] = payload()
+        run { // bajas de prueba (lesión, duda y sanción) para comparar las marcas con la web
+            val sq = listOf0(members["me"]!!["squad"]).mapNotNull { numL(it) }
+            val inj = linkedMapOf<String, Any?>(sq[0].toString() to mapOf("s" to "Out", "n" to "Rodilla"), sq[3].toString() to mapOf("s" to "Duda", "n" to "Tobillo"))
+            val sus = linkedMapOf<String, Any?>(sq[5].toString() to mapOf("k" to "roja", "r" to (Fake.DONE + 1).toLong()), sq[0].toString() to mapOf("k" to "roja", "r" to (Fake.DONE + 1).toLong()))
+            rules["inj"] = inj; rules["sus"] = sus; S.rules["inj"] = inj; S.rules["sus"] = sus
+        }
         val free = P.map { it.a }.filter { a -> members.values.none { m -> listOf0(m["squad"]).any { numL(it) == a } } }
         val mkt = mapOf("end" to (Fake.now + 9 * 3600000L), "round" to 5L, "values" to emptyMap<String, Any?>(), "listings" to free.filter { it > 0 }.take(16) + free.filter { it < 0 }.take(2))
         S.mkt = mkt; applyMarket()
@@ -106,6 +112,12 @@ class DesignShots {
                 clIntroGo(k); androidx.compose.runtime.snapshots.Snapshot.sendApplyNotifications(); rule.mainClock.advanceTimeBy(16); at = 0
                 for (ms in listOf(400L, 900L, 1500L, 2400L)) frame("anim-$k-$ms", ms)
                 rule.mainClock.advanceTimeBy(2000); Intro.cl = null
+            }
+            run { // tarjeta de «NUEVO FICHAJE»
+                val sid = S.squad.first { P[it].p != "ENT" }
+                Ui.signId = sid; androidx.compose.runtime.snapshots.Snapshot.sendApplyNotifications(); rule.mainClock.advanceTimeBy(16); at = 0
+                for (ms in listOf(250L, 450L, 1500L)) frame("anim-sign-$ms", ms)
+                Ui.signId = null; File(dir, "sign.txt").writeText(sid.toString())
             }
             rule.mainClock.autoAdvance = true
             return

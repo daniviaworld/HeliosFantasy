@@ -279,19 +279,7 @@ private var lastSheet: (@Composable ColumnScope.() -> Unit)? = null
 private fun SignHost() { UiState.ver;
     val id = Ui.signId ?: return
     LaunchedEffect(id) { delay(5000); if (Ui.signId == id) Ui.signNext() }
-    val tr = tierOf(id); val col = tierCol[tr] ?: Color(0xFFF5C453)
-    val nm = mapOf("b" to "Bronce", "s" to "Plata", "g" to "Oro", "e" to "Élite")[tr] ?: ""
-    Box(Modifier.fillMaxSize().background(Color(0xD9020410)).clickable(remember { MutableInteractionSource() }, null) { Ui.signNext() }, contentAlignment = Alignment.Center) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.clip(RoundedCornerShape(24.dp)).background(HeroBrush).border(2.dp, col, RoundedCornerShape(24.dp)).padding(28.dp)) {
-            Small("NUEVO FICHAJE", col, size = 13.sp, weight = FontWeight.Bold)
-            Gap(12); Ph(id, "mk"); Gap(12)
-            Big(P[id].n, 30.sp, Color.White)
-            Small((POSN[P[id].p] ?: "") + (TEAMN[P[id].t]?.let { " · $it" } ?: ""), HeadMuted)
-            Gap(8)
-            Text(nm + " · " + fmt(VAL[id]), color = col, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-            Gap(10); Small("Toca para seguir", HeadMuted)
-        }
-    }
+    SignFx(id) { Ui.signNext() }
 }
 
 @Composable

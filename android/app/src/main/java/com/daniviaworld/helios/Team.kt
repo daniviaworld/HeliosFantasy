@@ -16,6 +16,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
@@ -135,16 +136,18 @@ private fun TeamLineup() { UiState.ver;
     }
     Small("Arrastra un jugador sobre otro para cambiarlos de sitio. Mantén pulsado y arrastra.", modifier = Modifier.padding(start = 2.dp, end = 2.dp, top = 8.dp))
     AvailWarn()
-    Row(Modifier.padding(top = 14.dp).fillMaxWidth(), verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Column(Modifier.weight(1f)) {
+    Row(Modifier.padding(top = 12.dp).fillMaxWidth().height(IntrinsicSize.Min), verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.Center) {
             Text(if (S.saved) "Alineación guardada" else "Cambios sin guardar", fontWeight = FontWeight.Bold, color = C.fg)
             Btn(if (S.saved) "Alineación guardada" else "Guardar alineación", "primary", full = true, enabled = !S.saved) { saveLineup() }
             if (rb("cap")) Small(if (S.cap != null && S.cap!! < P.size) "Capitán: " + shortN(P[S.cap!!].n) else "Elige capitán: toca un titular y pulsa «Poner de capitán».", modifier = Modifier.padding(top = 6.dp))
         }
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Small("Entrenador", size = 12.sp, weight = FontWeight.SemiBold)
+        // .coachbox: recuadro con borde y fondo de superficie
+        val cb = RoundedCornerShape(if (Th.skin == "helios") 20.dp else minOf(20f, KT.rad).dp)
+        Column(Modifier.clip(cb).background(C.surface).background(Brush.verticalGradient(0f to Color.White.copy(alpha = .045f), .7f to Color.Transparent)).border(1.dp, C.line, cb).padding(start = 10.dp, end = 10.dp, top = 8.dp, bottom = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Small("Entrenador", size = 12.sp, weight = FontWeight.Bold)
             val c = S.coach?.takeIf { it < P.size }
-            Box(Modifier.padding(top = 4.dp).clickable { sheetCoach() }) { Slot("ENT", c, showRival = false) }
+            Box(Modifier.padding(top = 6.dp, bottom = 2.dp).clickable { sheetCoach() }) { Slot("ENT", c, showRival = false) }
         }
     }
     if (S.cash < 0) Panel(Modifier.padding(top = 12.dp), pad = true) { Text("Con saldo negativo no puntúas, aunque guardes la alineación.", color = C.bad, fontWeight = FontWeight.SemiBold) }
@@ -164,11 +167,19 @@ private fun AvailWarn() { UiState.ver;
     val out = ArrayList<Pair<String, String>>()
     for (pos in POS) for (id in S.lineup[pos]!!) { if (id == null) continue; val t = availTxt(id); if (t.isNotEmpty()) out.add(Pair(shortN(P[id].n), t)) }
     if (out.isEmpty()) return
-    val r = RoundedCornerShape(16.dp)
-    Column(Modifier.padding(top = 12.dp).fillMaxWidth().clip(r).background(C.bad.copy(alpha = 0.12f)).border(1.dp, C.bad.copy(alpha = 0.5f), r).padding(14.dp)) {
+    val r = RoundedCornerShape(18.dp)
+    // .avwarn: degradado rojo a 120° sobre la superficie, lista con viñetas y nombre en negrita
+    Column(Modifier.padding(top = 10.dp).fillMaxWidth().clip(r).background(C.surface)
+        .background(Brush.linearGradient(0f to Color(0x2EE5213B), .75f to Color.Transparent, start = androidx.compose.ui.geometry.Offset.Zero, end = androidx.compose.ui.geometry.Offset(900f, 520f)))
+        .border(1.dp, Color(0x80E5213B), r).padding(horizontal = 14.dp, vertical = 12.dp)) {
         Text(if (out.size == 1) "Tienes 1 jugador de baja en tu once" else "Tienes " + out.size + " jugadores de baja en tu once", fontWeight = FontWeight.Bold, color = C.fg)
-        for ((n, t) in out) Text("• $n · $t", fontSize = 13.sp, color = C.fg, modifier = Modifier.padding(top = 4.dp))
-        Small("No puntuarán si no juegan. Cámbialos por un suplente antes de que empiece la jornada.", modifier = Modifier.padding(top = 6.dp))
+        Column(Modifier.padding(vertical = 6.dp)) {
+            for ((n, t) in out) Row(Modifier.padding(vertical = 2.dp)) {
+                Text("•", fontSize = 14.sp, color = C.fg, modifier = Modifier.width(18.dp).padding(start = 4.dp))
+                Text(androidx.compose.ui.text.buildAnnotatedString { pushStyle(androidx.compose.ui.text.SpanStyle(fontWeight = FontWeight.Bold)); append(n); pop(); append(" · $t") }, fontSize = 14.sp, color = C.fg)
+            }
+        }
+        Small("No puntuarán si no juegan. Cámbialos por un suplente antes de que empiece la jornada.")
     }
 }
 @Composable

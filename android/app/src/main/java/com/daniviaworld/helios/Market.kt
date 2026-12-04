@@ -134,7 +134,7 @@ private fun MCard(l: Listing, nowT: Long) { UiState.ver;
         Box(Modifier.matchParentSize()) { Box(Modifier.width(3.dp).fillMaxHeight().background(Brush.verticalGradient(listOf(Cyan, Cyan.copy(alpha = 0.35f))))) }
         Row(Modifier.padding(10.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Box(Modifier.size(84.dp, 100.dp).clickable { sheetPlayer(id) }) {
-                Ph(id, "xl", Modifier.align(Alignment.Center))
+                Ph(id, "mc", Modifier.align(Alignment.Center))
                 Box(Modifier.align(Alignment.TopEnd).padding(top = 4.dp, end = 4.dp)) { Crest(p.t, 22.dp) }
             }
             Column(Modifier.weight(1f).heightIn(min = 100.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {

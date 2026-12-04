@@ -26,6 +26,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
@@ -331,7 +332,7 @@ fun ViewLiga() { UiState.ver;
                 val mk = if (m.me) S.lg.admin else (adminUid != null && m.uid == adminUid)
                 val fc = favCol(m.fav)?.map { cssColor(it) }
                 val rsh = RoundedCornerShape(16.dp)
-                Box(Modifier.fillMaxWidth().let { if (fc != null) it.padding(vertical = 2.dp).clip(rsh).background(Brush.horizontalGradient(0f to fc[0].copy(alpha = 0.30f), 0.62f to fc.getOrElse(1) { fc[0] }.copy(alpha = 0.15f), 1f to Color.Transparent)).padding(horizontal = 8.dp) else it }
+                Box(Modifier.fillMaxWidth().let { if (fc != null) it.layout { me, c -> val e = 8.dp.roundToPx(); val pl = me.measure(c.copy(minWidth = c.maxWidth + 2 * e, maxWidth = c.maxWidth + 2 * e)); layout(c.maxWidth, pl.height) { pl.place(-e, 0) } }.padding(vertical = 2.dp).clip(rsh).background(Brush.horizontalGradient(0f to fc[0].copy(alpha = 0.30f), 0.62f to fc.getOrElse(1) { fc[0] }.copy(alpha = 0.15f), 1f to Color.Transparent)).padding(horizontal = 8.dp) else it }
                     .let { if (m.me) it.background(Brush.horizontalGradient(listOf(Cyan.copy(alpha = 0.17f), Color.Transparent))) else it }) {
                     if (fc != null) Box(Modifier.matchParentSize()) { Box(Modifier.align(Alignment.CenterEnd).wrapContentSize(unbounded = true).offset(x = 14.dp).rotate(-8f).graphicsAlpha(0.13f)) { Crest(m.fav, 92.dp) } }
                     if (m.me) Box(Modifier.align(Alignment.CenterStart).width(3.dp).height(60.dp).background(Cyan))
