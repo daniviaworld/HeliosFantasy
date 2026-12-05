@@ -76,7 +76,7 @@ const val CLAUSE_MULT = 1.5
 const val SHIELD_MS = 48 * 3600000L
 const val SHIELD_EVERY = 7 * 86400000L
 const val MULTIPOS = false
-val FOUNDER_UIDS = listOf("i7UylKpfryc5g6HWMfAnlFU6M5I2")
+var FOUNDER_UIDS = listOf("i7UylKpfryc5g6HWMfAnlFU6M5I2")
 
 /** Contador de redibujado: las pantallas lo leen y se recomponen al cambiar (equivale a render() de la web). */
 object UiState {

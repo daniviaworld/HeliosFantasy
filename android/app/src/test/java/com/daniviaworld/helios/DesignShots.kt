@@ -181,6 +181,10 @@ class DesignShots {
             S.tab = "liga"; S.vm = null; render(); shot("liga-ll")
             S.tab = "ll"; render(); shot("ll"); S.tab = "liga"; render()
         }
+        run { // fila del fundador (marco de oro y corona)
+            val old = FOUNDER_UIDS; FOUNDER_UIDS = old + S.user!!.uid
+            S.tab = "liga"; S.vm = null; S.sort = "tot"; render(); shot("fundador"); FOUNDER_UIDS = old; render()
+        }
         println("CAPTURAS EN " + dir.absolutePath)
     }
 }
