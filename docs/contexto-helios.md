@@ -936,6 +936,24 @@ Madrid es REA).
 -   **Panel de control** (admin.html): hoy de solo lectura; el usuario
     pidió dejarlo así por ahora.
 
+-   **Supercopa y Supercopa de Europa (idea para más adelante, NO
+    hacer todavía).** Primero hay que probar unas jornadas la Liga de
+    ligas. Entre dos ligas con un cruce activo de la Liga de ligas
+    (lclash st 'on'): Supercopa = campeón de Copa de una liga contra el
+    de la otra; Supercopa de Europa = lo mismo con los campeones de
+    Champions. Decidido por el usuario (5 dic 2026):
+    -   **Opción A:** se juega en cuanto las dos ligas tienen campeón,
+        en la misma temporada (al año siguiente los equipos serían muy
+        distintos).
+    -   La **jornada 38 es la fecha límite** de las supercopas, así que
+        habría que impedir que la Copa y la Champions de una liga
+        terminen en la última jornada.
+    -   Idea técnica: un admin la propone y el otro acepta (como lclash);
+        partido a una jornada (o ida y vuelta) con los puntos de la
+        alineación y capitán doble; lo resuelve el servidor en una
+        colección nueva (solo campos nuevos) con su regla de Firestore;
+        tarjeta, animación de entrada y medalla en la sala de trofeos.
+
 ### App Android (Kotlin)
 
 -   Esqueleto de 13 archivos (unas 1.700 líneas) con inicio de sesión,
