@@ -15,6 +15,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.scale
@@ -346,7 +348,10 @@ fun SquadCard(id: Int, listed: Boolean, rvm: Rv?) { UiState.ver;
         val c = center; val dx = (Math.cos(ang) * d).toFloat(); val dy = (Math.sin(ang) * d * size.height / size.width).toFloat()
         drawRoundRect(Brush.linearGradient(*frame.toTypedArray(), start = Offset(c.x - dx, c.y - dy), end = Offset(c.x + dx, c.y + dy)), Offset(-e, -e), androidx.compose.ui.geometry.Size(size.width + 2 * e, size.height + 2 * e), androidx.compose.ui.geometry.CornerRadius(rr))
     } }) {
-        Row(Modifier.fillMaxWidth().clip(r).background(C.surface).let { if (tint != null) it.background(tint) else it }.border(1.dp, edge, r).clickable { sheetPlayer(id) }.padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+        Box(Modifier.fillMaxWidth().clip(r).background(C.surface).let { if (tint != null) it.background(tint) else it }.border(1.dp, edge, r)) {
+        // escudo del equipo de fondo, como en las tarjetas del mercado (.sqc .fwm de la web)
+        if (favCol(p.t) != null) Box(Modifier.align(Alignment.CenterEnd).offset(x = 10.dp).rotate(-8f).alpha(0.1f)) { Crest(p.t, 110.dp) }
+        Row(Modifier.fillMaxWidth().clickable { sheetPlayer(id) }.padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             Ph(id, "xl", if (tc == null) Modifier else Modifier.drawBehind { val e = 2.dp.toPx(); drawRoundRect(tc, Offset(-e, -e), androidx.compose.ui.geometry.Size(size.width + 2 * e, size.height + 2 * e), androidx.compose.ui.geometry.CornerRadius(14.dp.toPx())) })
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) { Text(p.n, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = C.fg, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, false)); AvailBadge(id) }
@@ -371,6 +376,7 @@ fun SquadCard(id: Int, listed: Boolean, rvm: Rv?) { UiState.ver;
                 Small("PUNTOS", size = 10.sp, weight = FontWeight.Bold); Big(p.pts.toString(), 26.sp)
                 Small("MEDIA", size = 10.sp, weight = FontWeight.Bold); Text(if (n > 0) num(avg, 2) else "–", color = C.fg, fontSize = 14.sp)
             }
+        }
         }
         val rb = RoundedCornerShape(bottomStart = 20.dp, bottomEnd = 20.dp)
         // .sqact: botones a todo el ancho, en rejilla de dos columnas como en la web

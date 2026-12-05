@@ -741,6 +741,10 @@ main{padding-bottom:calc(108px + env(safe-area-inset-bottom,0px))}
 .mcard>*{position:relative;z-index:1}
 .mcard>.fwrap{position:absolute;z-index:0}
 .mcard .fwm{right:-10px;opacity:.1}
+.sqc{position:relative;overflow:hidden}
+.sqc>*{position:relative;z-index:1}
+.sqc>.fwrap{position:absolute;inset:0;z-index:0;overflow:hidden;border-radius:inherit;pointer-events:none}
+.sqc .fwm{right:-10px;opacity:.1}
 .mcard.usr{box-shadow:inset 4px 0 0 #FFB224}
 .mcard.cmp{box-shadow:inset 4px 0 0 var(--cyan)}
 /* actividad: línea de tiempo */
@@ -3052,7 +3056,7 @@ function squadCard(id,listed,rvm){
     if(locked)money+='<span class="mny lkr"><i class="ic">'+LK_ON+'</i><b>'+leftTxt(pu)+'</b></span>'+(rvm?'':'<span class="mny lkg"><i class="ic">'+LK_OFF+'</i><b>'+eur(clauseIn(pm,id))+'</b></span>');
     else money+='<span class="mny lkg"><i class="ic">'+LK_OFF+'</i><b>'+eur(clauseIn(pm,id))+'</b></span>';
   }
-  var card='<button class="sqc" data-a="player" data-id="'+id+'">'+avatar(id,'xl')+'<span class="sm"><span class="nm">'+esc(p.n)+availBadge(id)+'</span><span class="sub">'+crest(p.t,16)+' '+chip(p.p)+(!rvm&&S.role&&S.role[id]&&S.role[id]!==p.p?' <span class="tag warn">Juega de '+lab(S.role[id])+'</span>':'')+(!rvm&&loanIn(id)?' <span class="tag warn">Cedido · vuelve '+fmtD(loanIn(id).u)+'</span>':'')+(listed?' <span class="tag warn">En venta</span>':'')+(!rvm&&isCap(id)?' <span class="tag ok">Capitán</span>':'')+'</span><span class="mrows">'+money+'</span>'+formChips(id)+'</span><span class="sr"><small>PUNTOS</small><b>'+p.pts+'</b><small>MEDIA</small><span>'+(n?num(avg,2):'–')+'</span></span></button>';
+  var card='<button class="sqc" data-a="player" data-id="'+id+'">'+(favCol(p.t)?'<span class="fwrap" aria-hidden="true"><span class="fwm">'+crest(p.t,110)+'</span></span>':'')+avatar(id,'xl')+'<span class="sm"><span class="nm">'+esc(p.n)+availBadge(id)+'</span><span class="sub">'+crest(p.t,16)+' '+chip(p.p)+(!rvm&&S.role&&S.role[id]&&S.role[id]!==p.p?' <span class="tag warn">Juega de '+lab(S.role[id])+'</span>':'')+(!rvm&&loanIn(id)?' <span class="tag warn">Cedido · vuelve '+fmtD(loanIn(id).u)+'</span>':'')+(listed?' <span class="tag warn">En venta</span>':'')+(!rvm&&isCap(id)?' <span class="tag ok">Capitán</span>':'')+'</span><span class="mrows">'+money+'</span>'+formChips(id)+'</span><span class="sr"><small>PUNTOS</small><b>'+p.pts+'</b><small>MEDIA</small><span>'+(n?num(avg,2):'–')+'</span></span></button>';
   var act=rvm
     ?'<div class="sqact"><button class="btn sm" data-a="offerSheet" data-id="'+id+'">Hacer oferta</button><button class="btn sm" data-a="swapSheet" data-id="'+id+'">Intercambio</button><button class="btn sm" data-a="loanSheet" data-id="'+id+'">Cesión</button>'+(clOn?'<button class="btn sm primary" data-a="clauseSheet" data-id="'+id+'"'+(locked?' disabled':'')+'>'+(locked?'Protegido · '+leftTxt(pu):'Pagar cláusula')+'</button>':'')+'</div>'
     :(loanIn(id)?'<div class="sqact"><span class="small muted" style="padding:6px 2px">Cedido por '+esc(admName(loanIn(id).f))+' hasta el '+fmtD(loanIn(id).u)+'</span></div>':'<div class="sqact"><button class="btn sm" data-a="ownAct" data-id="'+id+'">Acciones</button></div>');
