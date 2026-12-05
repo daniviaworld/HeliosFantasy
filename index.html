@@ -1643,6 +1643,20 @@ h3.hpos .pos{font-size:11px;padding:3px 7px;box-shadow:0 2px 6px rgba(0,0,0,.35)
 .llcard .cc-g{flex:none;padding:8px 14px;border-radius:99px;font-weight:800;font-size:13px;background:#fff;color:#06463a}
 .llcard .ll-dot{position:absolute;top:8px;left:52px;min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:#FF4D6D;color:#fff;font:800 12px/20px var(--font-body);text-align:center;box-shadow:0 0 0 2px #062a2e}
 .llp{padding-bottom:20px}
+/* Copa, Champions y Liga de ligas: tres fichas compactas en una fila (no quitan protagonismo a la clasificación) */
+.cmprow{display:flex;gap:8px;margin:12px 0 14px}
+.cmprow>button{flex:1 1 0;min-width:0;margin:0;flex-direction:column;align-items:center;justify-content:flex-start;gap:7px;padding:12px 6px 11px;text-align:center;border-radius:16px}
+.cmprow>.copacard{box-shadow:0 6px 16px color-mix(in srgb,var(--gold,#F6C945) 30%,transparent),inset 0 1px 0 rgba(255,255,255,.5)}
+.cmprow>.clcard,.cmprow>.llcard{box-shadow:0 5px 14px rgba(0,0,0,.25)}
+.cmprow .cc-i{width:42px;height:42px;font-size:23px}
+.cmprow .clcard .cc-i svg{width:27px;height:27px}
+.cmprow .cc-t{flex:none;width:100%;align-items:center;gap:3px}
+.cmprow .cc-t b{font-size:12.5px;line-height:1.1;letter-spacing:.05em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.cmprow .cc-t small{font-size:11px;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.cmprow .cc-g{display:none}
+.cmprow .copacard::after{font-size:62px;right:-16px;bottom:-16px}
+.cmprow .llcard .ll-dot{left:auto;right:7px;top:7px;box-shadow:0 0 0 2px #0b5a52}
+
 .ll-hero{position:relative;overflow:hidden;margin-top:12px;text-align:center;padding:22px 16px 18px;border-radius:20px;color:#fff;border:1px solid rgba(120,240,200,.45);background:radial-gradient(110% 120% at 50% 0%,#18b585 0,#0b5a52 45%,#052326 100%);box-shadow:0 10px 30px rgba(10,140,110,.3)}
 .ll-hero .ll-x{font-size:40px;line-height:1}
 .ll-hero h2{margin:8px 0 6px;font:italic 800 30px/1 var(--font-display);letter-spacing:.06em;text-transform:uppercase}
@@ -3272,7 +3286,7 @@ function viewLiga(){
     var fc=REAL?favCol(m.fav):null;
     return '<button class="prow'+(m.me?' me':'')+(fnd?' fnd':'')+(fc?' fav':'')+'"'+(fc?' style="--f1:'+fc[0]+';--f2:'+fc[1]+'"':'')+' data-a="mgr" data-n="'+esc(m.n)+'">'+(fc?'<span class="fwrap" aria-hidden="true"><span class="fwm">'+crest(m.fav,92)+'</span></span>':'')+'<span class="pos-n">'+(i+1)+'</span>'+mav(m)+'<span class="pmain"><span class="pname">'+esc(m.n)+(REAL?medTag(m.me&&S.user?S.user.uid:m.uid):'')+(fnd?'<span class="fndtag"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18 2 7l5.5 4.5L12 4l4.5 7.5L22 7l-1 11z"/></svg>Fundador</span>':'')+(mk&&!fnd?'<span class="mktag">Creador</span>':'')+'</span><span class="psub">'+sub+'</span></span><span class="pright"><b>'+main+'</b>'+trendHtml(pm,m,i+1)+'</span></button>';
   }).slice(pod?3:0).join('');
-  return carnet()+'<h2>Clasificación</h2><div class="small muted" style="margin:2px 0 12px">'+esc(S.lg.name)+' · '+(S.rv.length+1)+(S.rv.length?' mánagers':' mánager')+' · jornada '+(REAL&&CUR?CUR:8)+' de 38</div>'+copaCard()+clCard()+llCard()+seg+(raceOn?raceHtml():(REAL&&k==='j'&&rkOpts().length?rkBar():'')+(pod?podiumHtml(r,k,pm):'')+(rows?'<div class="list'+(pod?' rest':'')+'" style="margin-top:12px">'+rows+'</div>':''))+
+  return carnet()+'<h2>Clasificación</h2><div class="small muted" style="margin:2px 0 12px">'+esc(S.lg.name)+' · '+(S.rv.length+1)+(S.rv.length?' mánagers':' mánager')+' · jornada '+(REAL&&CUR?CUR:8)+' de 38</div>'+cmpRow()+seg+(raceOn?raceHtml():(REAL&&k==='j'&&rkOpts().length?rkBar():'')+(pod?podiumHtml(r,k,pm):'')+(rows?'<div class="list'+(pod?' rest':'')+'" style="margin-top:12px">'+rows+'</div>':''))+
   (S.rv.length===0?'<div class="panel pad" style="margin-top:12px"><b>Invita a tus amigos</b><p class="small muted" style="margin:4px 0 10px">Comparte el código <b>'+S.lg.code+'</b> para que se unan a la liga.</p><button class="btn sm" data-a="copyInvite">Copiar invitación</button></div>':'')+
   (S.lg.admin&&!CLOUD?'<button class="btn full" data-a="addfriend">Simular que se une un amigo (demo)</button><p class="small muted" style="margin:8px 2px 0">Así verás cómo crece la clasificación cuando tus amigos entren con tu código.</p>':'');
 }
@@ -3563,7 +3577,7 @@ function copaCard0(){
   if(!br)txt='Pendiente de sorteo';
   else if(br.champ){txt='Campeón: '+esc(copaName(br.champ))}
   else{var m=copaMine(br);txt=!m?'Mira el cuadro':m.st==='grp'?'Grupo '+m.g.name+' · vas '+m.pos+'º':m.st==='outg'?'Eliminado en la fase de grupos':m.st==='out'?'Eliminado en '+m.R.stage.toLowerCase():m.st==='champ'?'¡Eres el campeón!':m.R.stage+' · '+copaJ(m.R)}
-  return '<button class="copacard" data-a="copaOpen"><span class="cc-i">🏆</span><span class="cc-t"><b>Copa de la liga</b><small>'+txt+'</small></span><span class="cc-g">Ver cuadro</span></button>';
+  return '<button class="copacard" data-a="copaOpen"><span class="cc-i">🏆</span><span class="cc-t"><b>Copa</b><small>'+txt+'</small></span><span class="cc-g">Ver cuadro</span></button>';
 }
 function viewCopa(){return withCmp('copa',viewCopa0)}
 function viewCopa0(){
@@ -5511,11 +5525,12 @@ function llTable(){
   t.sort(function(a,b){return b.tot-a.tot});
   return {s0:s0,rows:t,end:done.indexOf(38)>-1};
 }
+function cmpRow(){var h=copaCard()+clCard()+llCard();return h?'<div class="cmprow">'+h+'</div>':''}
 function llCard(){
   if(!REAL||!S.lg.id)return '';
   var on=llOn(),inc=(S.llc||[]).filter(function(c){return c.st==='pending'&&c.b===S.lg.id}).length,T=llTable(),txt;
-  if(T){var p=T.rows.map(function(x){return x.l}).indexOf(S.lg.id)+1;txt=(T.end?(p===1?'¡Campeones de la Liga de ligas!':'Temporada terminada · '+p+'.ª de '+T.rows.length):'Tu liga va '+p+'.ª de '+T.rows.length+' ligas')}
-  else txt=S.lg.admin?'Reta a otra liga con su código':'Tu liga aún no compite contra otras';
+  if(T){var p=T.rows.map(function(x){return x.l}).indexOf(S.lg.id)+1;txt=(T.end?(p===1?'¡Campeones!':'Final: '+p+'.ª de '+T.rows.length):'Vas '+p+'.ª de '+T.rows.length+' ligas')}
+  else txt=S.lg.admin?'Reta a otra liga':'Sin rivales aún';
   return '<button class="llcard" data-a="llOpen"><span class="cc-i">⚔️</span><span class="cc-t"><b>Liga de ligas</b><small>'+esc(txt)+'</small></span>'+(inc&&S.lg.admin?'<span class="ll-dot">'+inc+'</span>':'')+'<span class="cc-g">Entrar</span></button>';
 }
 function viewLL(){

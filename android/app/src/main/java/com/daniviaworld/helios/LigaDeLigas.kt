@@ -151,31 +151,20 @@ object LL {
 private val LlG1 = Color(0xFF14A37A); private val LlG2 = Color(0xFF0B5A52); private val LlG3 = Color(0xFF062A2E)
 private val LlGreen = Color(0xFF12A36B)
 
-/** .llcard de la web: tarjeta verde con las espadas. */
+/** .llcard de la web, en ficha: verde con las espadas. */
 @Composable
-fun LlCard() { UiState.ver
-    if (!REAL || S.lg.id == null) return
+fun RowScope.LlTile() { UiState.ver
     val T = LL.table(); val inc = LL.llc.count { it["st"] == "pending" && it["b"] == S.lg.id }
-    val txt = if (T != null) { val p = T.rows.indexOfFirst { it.l == S.lg.id } + 1; if (T.end) (if (p == 1) "¡Campeones de la Liga de ligas!" else "Temporada terminada · $p.ª de ${T.rows.size}") else "Tu liga va $p.ª de ${T.rows.size} ligas" }
-        else if (S.lg.admin) "Reta a otra liga con su código" else "Tu liga aún no compite contra otras"
-    val sh = RoundedCornerShape(18.dp)
-    Box(Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 10.dp).shadow(12.dp, sh, ambientColor = Color(0xFF0A8C6E), spotColor = Color(0xFF0A8C6E)).clip(sh).background(LlG3)
-        .drawBehind { drawRect(Brush.radialGradient(0f to LlG1, .45f to LlG2, 1f to LlG3, center = Offset(size.width * .85f, 0f), radius = size.width)) }
-        .border(1.dp, Color(0xFF2FC79A), sh).clickable { S.vm = null; S.tab = "ll"; LL.err = ""; clIntroGo("ll"); render() }) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Box {
-                Box(Modifier.size(52.dp).clip(CircleShape).background(Color.White.copy(alpha = .12f)).border(1.dp, Color(0x80AAFFE1), CircleShape), contentAlignment = Alignment.Center) { Text("⚔️", fontSize = 28.sp) }
-                if (inc > 0 && S.lg.admin) Text(inc.toString(), color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center,
-                    modifier = Modifier.align(Alignment.TopEnd).offset(x = 6.dp, y = (-6).dp).border(2.dp, LlG3, RoundedCornerShape(10.dp)).clip(RoundedCornerShape(10.dp)).background(Color(0xFFFF4D6D)).widthIn(min = 20.dp).padding(horizontal = 6.dp, vertical = 1.dp))
-            }
-            Column(Modifier.weight(1f)) {
-                Text("LIGA DE LIGAS", fontFamily = Display, fontWeight = FontWeight.ExtraBold, fontSize = 21.sp, lineHeight = 22.sp, letterSpacing = 2.1.sp, maxLines = 1,
-                    style = androidx.compose.ui.text.TextStyle(brush = Brush.verticalGradient(listOf(Color.White, Color(0xFFA8FFE0)))))
-                Text(txt, color = Color(0xFFC4F5E4), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
-            Text("Entrar", color = Color(0xFF06463A), fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, modifier = Modifier.clip(RoundedCornerShape(99.dp)).background(Color.White).padding(horizontal = 14.dp, vertical = 8.dp))
-        }
-    }
+    val txt = if (T != null) { val p = T.rows.indexOfFirst { it.l == S.lg.id } + 1; if (T.end) (if (p == 1) "¡Campeones!" else "Final: $p.ª de ${T.rows.size}") else "Vas $p.ª de ${T.rows.size} ligas" }
+        else if (S.lg.admin) "Reta a otra liga" else "Sin rivales aún"
+    val sh = RoundedCornerShape(16.dp)
+    CmpTile(sh, Modifier.shadow(8.dp, sh).clip(sh).background(LlG3)
+        .drawBehind { drawRect(Brush.radialGradient(0f to LlG1, .45f to LlG2, 1f to LlG3, center = Offset(size.width * .85f, 0f), radius = size.width * 1.2f)) }
+        .border(1.dp, Color(0xFF2FC79A), sh),
+        { S.vm = null; S.tab = "ll"; LL.err = ""; clIntroGo("ll"); render() },
+        { Box(Modifier.size(42.dp).clip(CircleShape).background(Color.White.copy(alpha = .12f)).border(1.dp, Color(0x80AAFFE1), CircleShape), contentAlignment = Alignment.Center) { Text("⚔️", fontSize = 22.sp) } },
+        { TileTitle("Liga de ligas", brush = Brush.verticalGradient(listOf(Color.White, Color(0xFFA8FFE0)))) }, txt, Color(0xFFC4F5E4),
+        badge = if (S.lg.admin) inc else 0, badgeRing = LlG2)
 }
 
 @Composable

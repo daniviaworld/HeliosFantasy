@@ -34,6 +34,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.text.font.FontStyle
@@ -286,65 +287,68 @@ private fun RaceBox() { UiState.ver;
     }
 }
 
-// ---------- tarjetas de Copa y Champions ----------
+// ---------- Copa, Champions y Liga de ligas: tres fichas compactas en una fila (.cmprow de la web) ----------
 @Composable
 fun CopaCards() { UiState.ver;
     if (!REAL) return
-    for ((k, title, go) in listOf(Triple("copa", "Copa de la liga", "Ver cuadro"), Triple("cl", "Champions", "Entrar"))) {
-        val c = withCmp(k) { copaCfg() } ?: continue
+    val tiles = ArrayList<@Composable RowScope.() -> Unit>()
+    for (k in listOf("copa", "cl")) {
+        withCmp(k) { copaCfg() } ?: continue
         val txt = withCmp(k) {
             val br = copaBracket()
             if (br == null) "Pendiente de sorteo"
             else if (br.champ != null) "Campeón: " + copaName(br.champ)
             else { val m = copaMine(br); when { m == null -> "Mira el cuadro"; m.st == "grp" -> "Grupo " + m.g!!.name + " · vas " + m.pos + "º"; m.st == "outg" -> "Eliminado en la fase de grupos"; m.st == "out" -> "Eliminado en " + m.R!!.stage.lowercase(); m.st == "champ" -> "¡Eres el campeón!"; k == "cl" && m.st != "next" -> "Sigue el cuadro"; else -> m.R!!.stage + " · " + copaJ(m.R) } }
         }
-        if (k == "cl") ClCard(title, txt, go) else CopaCard(title, txt, go)
+        tiles.add(if (k == "cl") ({ ClTile(txt) }) else ({ CopaTile(txt) }))
     }
-    LlCard()
+    if (S.lg.id != null) tiles.add { LlTile() }
+    if (tiles.isEmpty()) return
+    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max).padding(top = 4.dp, bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) { for (t in tiles) t() }
 }
 
-/** .copacard de la web: tarjeta dorada con copa de fondo. */
+/** Una ficha: icono redondo, nombre y una línea de estado (máx. 2 líneas). */
 @Composable
-private fun CopaCard(title: String, txt: String, go: String) { UiState.ver;
-    val sh = RoundedCornerShape(20.dp); val hel = Th.skin == "helios"
+fun RowScope.CmpTile(sh: Shape, bg: Modifier, onClick: () -> Unit, icon: @Composable () -> Unit, title: @Composable () -> Unit, txt: String, txtColor: Color, badge: Int = 0, badgeRing: Color = Color.Transparent, deco: @Composable BoxScope.() -> Unit = {}) {
+    Box(Modifier.weight(1f).fillMaxHeight().then(bg).clickable { onClick() }) {
+        deco()
+        Column(Modifier.fillMaxWidth().padding(start = 6.dp, end = 6.dp, top = 12.dp, bottom = 11.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Box(Modifier.size(42.dp), contentAlignment = Alignment.Center) { icon() }
+            Box(Modifier.padding(top = 7.dp)) { title() }
+            Text(txt, color = txtColor, fontSize = 11.sp, lineHeight = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 3.dp))
+        }
+        if (badge > 0) Text(badge.toString(), color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center,
+            modifier = Modifier.align(Alignment.TopEnd).padding(7.dp).border(2.dp, badgeRing, RoundedCornerShape(10.dp)).clip(RoundedCornerShape(10.dp)).background(Color(0xFFFF4D6D)).widthIn(min = 20.dp).padding(horizontal = 6.dp, vertical = 1.dp))
+    }
+}
+@Composable fun TileTitle(t: String, color: Color? = null, brush: Brush? = null, ls: Float = .05f) =
+    Text(t.uppercase(), color = color ?: Color.Unspecified, fontFamily = Display, fontWeight = FontWeight.ExtraBold, fontSize = 12.5.sp, lineHeight = 14.sp, letterSpacing = (12.5f * ls).sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+        style = if (brush != null) androidx.compose.ui.text.TextStyle(brush = brush) else androidx.compose.ui.text.TextStyle.Default)
+
+/** .copacard de la web, en ficha: dorada con copa de fondo. */
+@Composable
+private fun RowScope.CopaTile(txt: String) { UiState.ver;
+    val sh = RoundedCornerShape(16.dp); val hel = Th.skin == "helios"
     val gold = if (hel) Color(0xFFF6C945) else C.gold
     val hot = if (hel) Color(0xFFFB9140) else lerpC(C.gold, C.hot, .5f)
     val ink = if (hel || (0.2126f * gold.red + 0.7152f * gold.green + 0.0722f * gold.blue) > .45f) Color(0xFF241900) else Color.White
-    Box(Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 10.dp).shadow(14.dp, sh, ambientColor = gold, spotColor = gold).clip(sh)
-        .background(Brush.linearGradient(listOf(gold, hot), start = androidx.compose.ui.geometry.Offset(0f, 0f), end = androidx.compose.ui.geometry.Offset(900f, 420f)))
-        .clickable { copaOpen("copa") }) {
-        Text("🏆", fontSize = 78.sp, modifier = Modifier.align(Alignment.BottomEnd).offset(x = 8.dp, y = 26.dp).rotate(-14f).graphicsAlpha(0.16f))
-        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Box(Modifier.size(52.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.38f)).border(2.dp, Color.White.copy(alpha = 0.55f), CircleShape), contentAlignment = Alignment.Center) { Text("🏆", fontSize = 28.sp) }
-            Column(Modifier.weight(1f)) {
-                Text(title.uppercase(), color = ink, fontFamily = Display, fontWeight = FontWeight.ExtraBold, fontSize = 21.sp, lineHeight = 22.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                Text(txt, color = ink.copy(alpha = 0.85f), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
-            Text(go, color = gold, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, modifier = Modifier.clip(RoundedCornerShape(99.dp)).background(ink).padding(horizontal = 14.dp, vertical = 8.dp))
-        }
-    }
+    CmpTile(sh, Modifier.shadow(8.dp, sh, ambientColor = gold, spotColor = gold).clip(sh).background(Brush.linearGradient(listOf(gold, hot), start = androidx.compose.ui.geometry.Offset(0f, 0f), end = androidx.compose.ui.geometry.Offset(400f, 420f))),
+        { copaOpen("copa") },
+        { Box(Modifier.size(42.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.38f)).border(2.dp, Color.White.copy(alpha = 0.55f), CircleShape), contentAlignment = Alignment.Center) { Text("🏆", fontSize = 22.sp) } },
+        { TileTitle("Copa", color = ink) }, txt, ink.copy(alpha = .85f),
+        deco = { Text("🏆", fontSize = 48.sp, modifier = Modifier.align(Alignment.BottomEnd).offset(x = 14.dp, y = 14.dp).rotate(-14f).graphicsAlpha(0.16f)) })
 }
 
-/** .clcard de la web: tarjeta azul noche con el trofeo plateado. */
+/** .clcard de la web, en ficha: azul noche con el trofeo plateado. */
 @Composable
-private fun ClCard(title: String, txt: String, go: String) { UiState.ver;
-    val sh = RoundedCornerShape(18.dp)
-    Box(Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 10.dp).shadow(12.dp, sh, ambientColor = Color(0xFF143CC8), spotColor = Color(0xFF143CC8)).clip(sh)
-        .background(Color(0xFF050C3A))
-        .drawBehind { drawRect(Brush.radialGradient(0f to Color(0xFF2A52D0), 0.45f to Color(0xFF0C1F78), 1f to Color(0xFF050C3A), center = androidx.compose.ui.geometry.Offset(size.width * 0.85f, 0f), radius = size.width * 1.0f)) }
-        .border(1.dp, Color(0xFF5F86E6), sh).clickable { copaOpen("cl") }) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Box(Modifier.size(52.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.12f)).border(1.dp, Color(0x80BED7FF), CircleShape), contentAlignment = Alignment.Center) {
-                Trophy(34, listOf(Color.White, Color(0xFFC7D9FF), Color(0xFF6F8FD8)))
-            }
-            Column(Modifier.weight(1f)) {
-                Text(title.uppercase(), fontFamily = Display, fontWeight = FontWeight.ExtraBold, fontSize = 21.sp, lineHeight = 22.sp, letterSpacing = 2.9.sp, maxLines = 1,
-                    style = androidx.compose.ui.text.TextStyle(brush = Brush.verticalGradient(listOf(Color.White, Color(0xFFAAC4FF)))))
-                Text(txt, color = Color(0xFFC9DBFF), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
-            Text(go, color = Color(0xFF0A1A66), fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, modifier = Modifier.clip(RoundedCornerShape(99.dp)).background(Color.White).padding(horizontal = 14.dp, vertical = 8.dp))
-        }
-    }
+private fun RowScope.ClTile(txt: String) { UiState.ver;
+    val sh = RoundedCornerShape(16.dp)
+    CmpTile(sh, Modifier.shadow(8.dp, sh).clip(sh).background(Color(0xFF050C3A))
+        .drawBehind { drawRect(Brush.radialGradient(0f to Color(0xFF2A52D0), 0.45f to Color(0xFF0C1F78), 1f to Color(0xFF050C3A), center = androidx.compose.ui.geometry.Offset(size.width * 0.85f, 0f), radius = size.width * 1.2f)) }
+        .border(1.dp, Color(0xFF5F86E6), sh),
+        { copaOpen("cl") },
+        { Box(Modifier.size(42.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.12f)).border(1.dp, Color(0x80BED7FF), CircleShape), contentAlignment = Alignment.Center) { Trophy(27, listOf(Color.White, Color(0xFFC7D9FF), Color(0xFF6F8FD8))) } },
+        { TileTitle("Champions", brush = Brush.verticalGradient(listOf(Color.White, Color(0xFFAAC4FF)))) }, txt, Color(0xFFC9DBFF))
 }
 
 @Composable
