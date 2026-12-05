@@ -1107,6 +1107,15 @@ Functions (para runDeals) y la de mensajería (FCM).
     enviarlo también con firebase-admin. Es un cambio de servidor y hay
     que redesplegar las Functions.
 
+    **Pendiente para la noche del 5 de diciembre de 2026:** hacerlo.
+    El código de las Functions está en el PC del usuario en
+    `Helios Fantasy\carpetas\helios-lote7\FIREBASE\functions` (la copia
+    más reciente; ahí está desplegar.bat). Para leerlo: Remote Control
+    desde la app de escritorio de Claude o subirlo al repositorio con
+    empaquetar-functions.bat (deja fuera claves, .env y node_modules).
+    Las reglas de Firestore ya están en firestore.rules (copia de la
+    consola; las que valen son las publicadas en Firebase).
+
 8.  **Reglas de Firestore.** Revisarlas antes de abrir la app a más
     gente: la economía sigue siendo cliente-confiada.
 
