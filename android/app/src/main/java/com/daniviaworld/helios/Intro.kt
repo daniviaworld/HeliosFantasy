@@ -67,7 +67,7 @@ object Intro {
     var clN by mutableStateOf(0)
 }
 
-/** clIntroGo(k) de la web. */
+/** clIntroGo(k) de la web ("copa", "cl" o "ll" para la Liga de ligas). */
 fun clIntroGo(k: String) { Intro.cl = k; Intro.clN++ }
 
 // ---------- utilidades de tiempo (keyframes CSS) ----------
@@ -174,6 +174,7 @@ fun ClIntroHost() {
     if (t >= 3800) { if (Intro.clN == n) Intro.cl = null; return }
     val gold = k == "copa"
     val fade = 1f - easeOut(prog(t, 3200, 600))
+    if (k == "ll") { LlIntro(t, fade); return }
     val dens = LocalDensity.current.density
     BoxWithConstraints(Modifier.fillMaxSize().graphicsLayer { alpha = fade }
         .background(if (gold) Brush.radialGradient(0f to Color(0xFF6B4A08), .48f to Color(0xFF2A1B03), 1f to Color(0xFF0C0701), radius = 1500f)
@@ -286,6 +287,95 @@ fun ClIntroHost() {
             }
             val sp2 = ease(prog(t, 1800, 1200))
             Text("HELIOS FANTASY DWT", color = if (gold) Color(0xFFE8C777) else Color(0xFFA9C4FF), fontWeight = FontWeight.Bold, fontSize = 12.sp, letterSpacing = (12 * lerp(.8f, .34f, sp2)).sp, maxLines = 1, softWrap = false,
+                modifier = Modifier.padding(top = 10.dp).graphicsLayer { alpha = sp2 })
+        }
+    }
+}
+
+// ---------- entrada a la Liga de ligas (#clIntro.ll): dos espadas que chocan ----------
+private fun DrawScope.sword(k: Float) {
+    // llSword() de la web: viewBox 24x100, k = px por unidad
+    val blade = Path().apply { moveTo(12 * k, 0f); lineTo(15.4f * k, 8 * k); lineTo(15.4f * k, 66 * k); lineTo(8.6f * k, 66 * k); lineTo(8.6f * k, 8 * k); close() }
+    drawPath(blade, Brush.horizontalGradient(0f to Color(0xFF9FB4BF), .5f to Color.White, 1f to Color(0xFF7F97A3), startX = 8.6f * k, endX = 15.4f * k))
+    drawLine(Color.White.copy(alpha = .8f), Offset(12 * k, 6 * k), Offset(12 * k, 64 * k), 1 * k)
+    val gold = Brush.verticalGradient(listOf(Color(0xFFFFF3B0), Color(0xFFC8900F)), startY = 65 * k, endY = 98.6f * k)
+    drawRoundRect(gold, Offset(1 * k, 65 * k), Size(22 * k, 5.5f * k), androidx.compose.ui.geometry.CornerRadius(2.5f * k))
+    drawRoundRect(Color(0xFF1D5A49), Offset(9.6f * k, 70.5f * k), Size(4.8f * k, 19 * k), androidx.compose.ui.geometry.CornerRadius(1.5f * k))
+    drawCircle(gold, 4.6f * k, Offset(12 * k, 94 * k))
+}
+
+@Composable
+private fun LlIntro(t: Long, fade: Float) {
+    val dens = LocalDensity.current.density
+    BoxWithConstraints(Modifier.fillMaxSize().graphicsLayer { alpha = fade }
+        .background(Brush.radialGradient(0f to Color(0xFF17A37C), .45f to Color(0xFF07463F), 1f to Color(0xFF021614), radius = 1500f))
+        .clickable(remember { MutableInteractionSource() }, null) { Intro.cl = null }) {
+        val w = constraints.maxWidth.toFloat(); val h = constraints.maxHeight.toFloat(); val vmax = maxOf(w, h) / 100f
+        val c = Offset(w / 2, h * 0.46f - 45 * dens) // centro del emblema (donde chocan las espadas)
+        // temblor del impacto (lliShake)
+        val shP = prog(t, 750, 500); val shake = if (t < 750) 0f else kf(easeOut(shP), 0f to 0f, .15f to -8f, .3f to 7f, .45f to -5f, .6f to 3f, .8f to -1f, 1f to 0f) * dens
+        Canvas(Modifier.fillMaxSize()) {
+            val rp = prog(t, 300, 3600); val re = easeOut(rp)
+            withTransform({ scale(lerp(.5f, 1f, re), lerp(.5f, 1f, re), c) }) { rays(c, 115 * vmax * 1.414f, 5f, 15f, Color(120, 255, 200, 51), kf(rp, 0f to 0f, .25f to 1f, 1f to .8f), 38f * re, .42f) }
+            for (i in 0 until 46) { // estrellas
+                val x = ((i * 37 + 11) % 100) / 100f * w; val y = ((i * 53 + 7) % 100) / 100f * h; val z = (1 + i % 3) * dens
+                val d = (i * 0.37f) % 4f * 1000; val ph = (((t - d) % 3600 + 3600) % 3600) / 3600f
+                val tw = if (t < d) 0f else (1 - cos(ph * 2 * PI).toFloat()) / 2
+                drawCircle(Color(0xFF9FFFD8), z / 2 * lerp(1f, 1.7f, tw), Offset(x + z / 2, y + z / 2), alpha = lerp(.12f, .95f, tw))
+            }
+            for ((dl, bw) in listOf(750L to 2f, 1050L to 1f)) { // ondas
+                val p = prog(t, dl, 1500); if (t < dl || p >= 1f) continue
+                val e = easeOut(p); drawCircle(Color(0xE6AAFFDC), 45 * dens * lerp(.2f, 9f, e), c, alpha = lerp(.9f, 0f, e), style = Stroke(bw * dens))
+            }
+            val fl = prog(t, 700, 900) // destello
+            if (fl > 0f && fl < 1f) {
+                val a = kf(easeOut(fl), 0f to 0f, .18f to 1f, 1f to 0f); val R = maxOf(w, h) * .65f
+                drawRect(Brush.radialGradient(0f to Color.White.copy(alpha = a), .25f / .65f to Color(0xD98CFFD2).copy(alpha = .85f * a), 1f to Color.Transparent, center = c, radius = R))
+            }
+            for (i in 0 until 26) { // chispas del choque
+                val a = i * 360f / 26 + (i % 4) * 5; val d = 740L + ((i * 13) % 5) * 10L
+                val p = prog(t, d, 700); if (t < d || p >= 1f) continue
+                val e = bez(p, .1f, .7f, .3f, 1f); val al = kf(e, 0f to 0f, .1f to 1f, 1f to 0f)
+                val ty = (70 + (i * 29) % 110) * dens * e; val lh = (14 + (i * 11) % 22) * dens * lerp(.3f, 1f, e)
+                val ang = Math.toRadians((a + 90).toDouble()); val dx = cos(ang).toFloat(); val dy = sin(ang).toFloat()
+                val s0 = Offset(c.x + dx * ty, c.y + dy * ty); val s1 = Offset(s0.x + dx * lh, s0.y + dy * lh)
+                drawLine(Brush.linearGradient(0f to Color.White.copy(alpha = al), .6f to Color(0xFF7DFFC8).copy(alpha = al), 1f to Color.Transparent, start = s0, end = s1), s0, s1, 3 * dens)
+            }
+            // halo y aro del emblema (aparecen con el choque)
+            val ra = ease(prog(t, 750, 300))
+            if (ra > 0f) {
+                val glowP = if (t > 1900) (1 - cos(((t - 1900) % 3600) / 1800f * PI.toFloat())) / 2 else 0f
+                val cc = Offset(c.x + shake, c.y); val R = 75 * dens
+                drawCircle(Brush.radialGradient(listOf(Color(0xFF3CE6AA).copy(alpha = .85f * ra), Color.Transparent), center = cc, radius = R * 1.6f), R * 1.6f, cc)
+                drawCircle(Brush.radialGradient(listOf(Color(0xFFBEFFE6).copy(alpha = lerp(.15f, .45f, glowP) * ra), Color.Transparent), center = cc, radius = R * lerp(.7f, 1f, glowP)), R * lerp(.7f, 1f, glowP), cc)
+                drawCircle(Color(0xB3AAFFDC), R, cc, alpha = ra, style = Stroke(2 * dens))
+            }
+            // las dos espadas: entran desde abajo a los lados y se cruzan en el centro
+            val sp = prog(t, 200, 550); val se = bez(sp, .5f, 0f, .9f, .5f); val sa = kf(sp, 0f to 0f, .2f to 1f, 1f to 1f)
+            if (sa > 0f) for (left in listOf(true, false)) {
+                val sx = (if (left) -70f else 70f) * w / 100f * (1 - se) + shake; val sy = 40f * h / 100f * (1 - se)
+                val kk = 44 * dens / 24f
+                withTransform({ translate(c.x + sx, c.y + sy); rotate(if (left) 45f else -45f, Offset.Zero); translate(-12 * kk, -35 * kk) }) {
+                    drawContext.canvas.saveLayer(androidx.compose.ui.geometry.Rect(-20 * kk, -20 * kk, 44 * kk, 120 * kk), androidx.compose.ui.graphics.Paint().apply { alpha = sa })
+                    sword(kk)
+                    drawContext.canvas.restore()
+                }
+            }
+        }
+        // textos (cli-c b / span)
+        Column(Modifier.fillMaxWidth().offset(y = with(LocalDensity.current) { c.y.toDp() } + 75.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            val tp = bez(prog(t, 1350, 1200), .2f, .8f, .2f, 1f); val fs = 32f; val ls = .12f
+            Box(Modifier.padding(top = 26.dp).graphicsLayer { alpha = tp; clip = false }) {
+                Text("LIGA DE LIGAS", fontFamily = Display, fontWeight = FontWeight.ExtraBold, fontSize = fs.sp, letterSpacing = (fs * lerp(.8f, ls, tp)).sp, maxLines = 1, softWrap = false,
+                    modifier = Modifier.padding(start = (fs * ls).dp), style = TextStyle(brush = Brush.verticalGradient(listOf(Color.White, Color(0xFF8DFFD2)))))
+                val shn = easeInOut(prog(t, 2100, 1100))
+                if (t > 2100 && shn < 1f) Box(Modifier.matchParentSize().drawBehind {
+                    val x = lerp(-.4f, 1.3f, shn) * size.width; val bw = size.width * .35f
+                    drawRect(Brush.horizontalGradient(listOf(Color.Transparent, Color.White.copy(alpha = .95f), Color.Transparent), startX = x, endX = x + bw), Offset(x, 0f), Size(bw, size.height), alpha = .55f)
+                })
+            }
+            val sp2 = ease(prog(t, 1800, 1200))
+            Text("HELIOS FANTASY DWT", color = Color(0xFF9EE8CC), fontWeight = FontWeight.Bold, fontSize = 12.sp, letterSpacing = (12 * lerp(.8f, .34f, sp2)).sp, maxLines = 1, softWrap = false,
                 modifier = Modifier.padding(top = 10.dp).graphicsLayer { alpha = sp2 })
         }
     }

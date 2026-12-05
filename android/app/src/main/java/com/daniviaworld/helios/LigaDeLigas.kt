@@ -161,7 +161,7 @@ fun LlCard() { UiState.ver
     val sh = RoundedCornerShape(18.dp)
     Box(Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 10.dp).shadow(12.dp, sh, ambientColor = Color(0xFF0A8C6E), spotColor = Color(0xFF0A8C6E)).clip(sh).background(LlG3)
         .drawBehind { drawRect(Brush.radialGradient(0f to LlG1, .45f to LlG2, 1f to LlG3, center = Offset(size.width * .85f, 0f), radius = size.width)) }
-        .border(1.dp, Color(0xFF2FC79A), sh).clickable { S.vm = null; S.tab = "ll"; LL.err = ""; render() }) {
+        .border(1.dp, Color(0xFF2FC79A), sh).clickable { S.vm = null; S.tab = "ll"; LL.err = ""; clIntroGo("ll"); render() }) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Box {
                 Box(Modifier.size(52.dp).clip(CircleShape).background(Color.White.copy(alpha = .12f)).border(1.dp, Color(0x80AAFFE1), CircleShape), contentAlignment = Alignment.Center) { Text("⚔️", fontSize = 28.sp) }

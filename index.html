@@ -1233,6 +1233,25 @@ body.cl-on{background:#030a2e!important}
 @keyframes cliBeam{0%{opacity:0;transform:rotate(var(--s))}25%{opacity:.9}100%{opacity:.55;transform:rotate(var(--e))}}
 #clIntro .cli-cf{position:absolute;top:-24px;width:var(--w);height:calc(var(--w)*1.7);background:var(--c);border-radius:1px;opacity:0;animation:cliCf var(--s) linear var(--d) both}
 @keyframes cliCf{0%{opacity:1;transform:translateY(0) rotate(var(--r)) rotateX(0)}100%{opacity:1;transform:translateY(112vh) rotate(calc(var(--r) + 540deg)) rotateX(720deg)}}
+#clIntro.ll{background:radial-gradient(120% 90% at 50% 40%,#17a37c 0,#07463f 45%,#021614 100%)}
+#clIntro.ll .cl-sk i{background:#9fffd8}
+#clIntro.ll .cli-rays{background:repeating-conic-gradient(from 0deg,rgba(120,255,200,.2) 0 5deg,transparent 5deg 15deg)}
+#clIntro.ll .cli-sh{border-color:rgba(170,255,220,.9);top:calc(46% - 40px)}
+#clIntro.ll .cli-rays{top:calc(46% - 40px)}
+#clIntro.ll .cli-fl{background:radial-gradient(circle at 50% calc(46% - 40px),#fff 0,rgba(140,255,210,.85) 25%,transparent 65%)}
+#clIntro.ll .cli-ring{box-shadow:none;animation:lliShake .5s ease-out .75s both}
+#clIntro.ll .cli-ring:before{content:"";position:absolute;inset:0;border-radius:50%;box-shadow:0 0 0 2px rgba(170,255,220,.7),0 0 60px rgba(60,230,170,.85);opacity:0;animation:cliTx .3s ease-out .75s both}
+#clIntro.ll .lli-sw{position:absolute;left:50%;top:50%;width:44px;height:184px;margin:-64px 0 0 -22px;transform-origin:50% 35%;filter:drop-shadow(0 0 10px rgba(140,255,210,.6))}
+#clIntro.ll .lli-sw.l{animation:lliL .55s cubic-bezier(.5,0,.9,.5) .2s both,lliGlow 1.8s ease-in-out 1.9s infinite alternate}
+#clIntro.ll .lli-sw.r{animation:lliR .55s cubic-bezier(.5,0,.9,.5) .2s both,lliGlow 1.8s ease-in-out 1.9s infinite alternate}
+@keyframes lliL{0%{opacity:0;transform:translate(-70vw,40vh) rotate(45deg)}20%{opacity:1}100%{opacity:1;transform:rotate(45deg)}}
+@keyframes lliR{0%{opacity:0;transform:translate(70vw,40vh) rotate(-45deg)}20%{opacity:1}100%{opacity:1;transform:rotate(-45deg)}}
+@keyframes lliShake{0%{transform:none}15%{transform:translateX(-8px)}30%{transform:translateX(7px)}45%{transform:translateX(-5px)}60%{transform:translateX(3px)}80%{transform:translateX(-1px)}100%{transform:none}}
+@keyframes lliGlow{0%{filter:drop-shadow(0 0 8px rgba(140,255,210,.6))}100%{filter:drop-shadow(0 0 24px rgba(190,255,230,1))}}
+#clIntro.ll .lli-sp{position:absolute;left:50%;top:calc(46% - 40px);width:3px;height:var(--h);margin-left:-1.5px;border-radius:2px;background:linear-gradient(180deg,#fff,#7dffc8 60%,transparent);transform-origin:50% 0;opacity:0;animation:lliSp .7s cubic-bezier(.1,.7,.3,1) var(--d) both}
+@keyframes lliSp{0%{opacity:0;transform:rotate(var(--a)) translateY(0) scaleY(.3)}10%{opacity:1}100%{opacity:0;transform:rotate(var(--a)) translateY(var(--l)) scaleY(1)}}
+#clIntro.ll .cli-c b{white-space:nowrap;background:linear-gradient(180deg,#fff,#8dffd2);-webkit-background-clip:text;background-clip:text;color:transparent;font-size:32px;letter-spacing:.12em;text-indent:.12em}
+#clIntro.ll .cli-c span{color:#9ee8cc}
 /* selector de cambios: fotos de los jugadores disponibles */
 .pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:14px 8px;justify-items:center;margin:12px 0 4px}
 .pgrid .slot{width:70px}
@@ -3587,11 +3606,18 @@ var clIntroDone=0;
 function clTrophy(){return '<svg class="cl-tr" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="clg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".5" stop-color="#c7d9ff"/><stop offset="1" stop-color="#6f8fd8"/></linearGradient></defs><path d="M20 6h24v15c0 9-5 15-12 17-7-2-12-8-12-17z" fill="url(#clg)"/><path d="M20 10H9c0 9 4 14 11 15M44 10h11c0 9-4 14-11 15" fill="none" stroke="url(#clg)" stroke-width="3" stroke-linecap="round"/><rect x="29" y="37" width="6" height="10" fill="url(#clg)"/><path d="M21 47h22l3 9H18z" fill="url(#clg)"/><path d="M26 11c0 7 2 12 6 14" fill="none" stroke="rgba(255,255,255,.7)" stroke-width="2" stroke-linecap="round"/></svg>'}
 function clStars(n){var h='',i;for(i=0;i<n;i++){var x=(i*37+11)%100,y=(i*53+7)%100,d=(i*0.37)%4,z=1+(i%3);h+='<i style="left:'+x+'%;top:'+y+'%;width:'+z+'px;height:'+z+'px;animation-delay:'+d.toFixed(2)+'s"></i>'}return '<div class="cl-sk" aria-hidden="true">'+h+'</div>'}
 function cpTrophy(){return '<svg class="cl-tr" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="cpg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3b0"/><stop offset=".45" stop-color="#ffd34a"/><stop offset="1" stop-color="#b8780a"/></linearGradient></defs><path d="M19 6h26v14c0 10-6 16-13 18-7-2-13-8-13-18z" fill="url(#cpg)"/><path d="M19 9H8c0 10 5 15 12 16M45 9h11c0 10-5 15-12 16" fill="none" stroke="url(#cpg)" stroke-width="3.2" stroke-linecap="round"/><path d="M29 38h6v8h-6z" fill="url(#cpg)"/><path d="M20 46h24l3 4v6H17v-6z" fill="url(#cpg)"/><path d="M25 10c0 7 2 12 6 15" fill="none" stroke="rgba(255,255,255,.75)" stroke-width="2" stroke-linecap="round"/></svg>'}
+function llSword(c){return '<svg class="lli-sw '+c+'" viewBox="0 0 24 100" aria-hidden="true"><defs><linearGradient id="llb'+c+'" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#9fb4bf"/><stop offset=".5" stop-color="#ffffff"/><stop offset="1" stop-color="#7f97a3"/></linearGradient><linearGradient id="llg'+c+'" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3b0"/><stop offset="1" stop-color="#c8900f"/></linearGradient></defs><path d="M12 0l3.4 8v58H8.6V8z" fill="url(#llb'+c+')"/><path d="M12 6v58" stroke="rgba(255,255,255,.8)" stroke-width="1"/><rect x="1" y="65" width="22" height="5.5" rx="2.5" fill="url(#llg'+c+')"/><rect x="9.6" y="70.5" width="4.8" height="19" rx="1.5" fill="#1d5a49"/><circle cx="12" cy="94" r="4.6" fill="url(#llg'+c+')"/></svg>'}
 function clIntroGo(k){
   if(window.matchMedia&&window.matchMedia('(prefers-reduced-motion:reduce)').matches)return;
-  var gold=k==='copa',i,h='';
+  var gold=k==='copa',ll=k==='ll',i,h='';
   var old=$('#clIntro');if(old)old.remove();
-  var el=document.createElement('div');el.id='clIntro';if(gold)el.className='gold';el.setAttribute('data-a','clIntroX');
+  var el=document.createElement('div');el.id='clIntro';if(gold)el.className='gold';if(ll)el.className='ll';el.setAttribute('data-a','clIntroX');
+  if(ll){
+    h+='<div class="cli-rays"></div>'+clStars(46)+'<div class="cli-sh s1"></div><div class="cli-sh s2"></div><div class="cli-fl"></div>';
+    for(i=0;i<26;i++){h+='<i class="lli-sp" style="--a:'+((i*360/26)+(i%4)*5).toFixed(1)+'deg;--d:'+(.74+((i*13)%5)/100).toFixed(2)+'s;--h:'+(14+(i*11)%22)+'px;--l:'+(70+(i*29)%110)+'px"></i>'}
+    h+='<div class="cli-c"><div class="cli-ring">'+llSword('l')+llSword('r')+'</div><b>LIGA DE LIGAS<u></u></b><span>HELIOS FANTASY DWT</span></div>';
+    el.innerHTML=h;document.body.appendChild(el);setTimeout(function(){var e=$('#clIntro');if(e)e.remove()},3800);return;
+  }
   if(gold){
     h+='<div class="cli-beam b1"></div><div class="cli-beam b2"></div>';
     for(i=0;i<46;i++){var cs=['#ffd34a','#fff3b0','#ffb020','#ffffff','#e8541c'][i%5];h+='<i class="cli-cf" style="left:'+((i*23+7)%100)+'%;--d:'+(((i*37)%18)/10+.35).toFixed(2)+'s;--r:'+((i*47)%360)+'deg;--c:'+cs+';--w:'+(6+i%5*2)+'px;--s:'+(2.1+(i%4)*.35).toFixed(2)+'s"></i>'}
@@ -5518,7 +5544,7 @@ function viewLL(){
   return h;
 }
 Object.assign(A,{
-  llOpen:function(){S.vm=null;S.tab='ll';LLERR='';window.scrollTo(0,0);render()},
+  llOpen:function(){S.vm=null;S.tab='ll';LLERR='';clIntroGo('ll');window.scrollTo(0,0);render()},
   llBack:function(){S.tab='liga';window.scrollTo(0,0);render()},
   llReq:function(){
     if(!S.lg.admin||LLBUSY)return;var inp=$('#llCode'),er=$('#llErr'),code=((inp&&inp.value)||'').trim().toUpperCase().replace(/\s+/g,'');

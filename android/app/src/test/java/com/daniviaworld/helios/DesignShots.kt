@@ -118,9 +118,9 @@ class DesignShots {
             S.tab = "liga"; render()
             for (ms in listOf(300L, 900L, 1600L, 2500L)) frame("anim-splash-$ms", ms)
             rule.mainClock.advanceTimeBy(1500); Intro.splash = false
-            for (k in listOf("cl", "copa")) {
+            for (k in listOf("cl", "copa", "ll")) {
                 clIntroGo(k); androidx.compose.runtime.snapshots.Snapshot.sendApplyNotifications(); rule.mainClock.advanceTimeBy(16); at = 0
-                for (ms in listOf(400L, 900L, 1500L, 2400L)) frame("anim-$k-$ms", ms)
+                for (ms in if (k == "ll") listOf(650L, 800L, 1400L, 3000L) else listOf(400L, 900L, 1500L, 2400L)) frame("anim-$k-$ms", ms)
                 rule.mainClock.advanceTimeBy(2000); Intro.cl = null
             }
             run { // tarjeta de «NUEVO FICHAJE»
