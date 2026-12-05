@@ -4,7 +4,7 @@
 // Variables: FIREBASE_SERVICE_ACCOUNT (obligatoria salvo DRY_RUN=1), FULL=1 (rescanear toda la temporada), SEASON_START (AAAA-MM-DD)
 import fs from 'node:fs';
 import { norm } from './lib.mjs';
-import { planSettle, planAdvSettle, planBonus, planIdeal, payIdeal } from './rounds-lib.mjs';
+import { planSettle, planAdvSettle, planBonus, planIdeal, payIdeal, bornRound, bornAdjust, bornAdvRounds, totalPts, leagueStats, doneRounds } from './rounds-lib.mjs';
 import { parseBiwenger, parseLaLigaFantasy, parseScoreboard, assignRounds, currentRound, lastCompleteRound, markAdvanced, medianPlayed, shiftRounds, makeTeamMap, makeMatcher, scoreMatch, finalizePoints, coachPoints, resolveUnmatched, statArr, addStat , planSuspensions, parseInjuries, parseApiInjuries, parseBiwengerStatus } from './results-lib.mjs';
 
 const DRY = !!process.env.DRY_RUN, FULL = !!process.env.FULL;
@@ -391,18 +391,42 @@ try {
   }
 } catch (e) { console.error('Error en sanciones/lesiones:', e.message); }
 
+// jornada en juego (empezada y sin cerrar) con sus puntos provisionales, para la media en directo de la Liga de ligas
+const LLIVE = (() => {
+  try {
+    const dn = new Set(doneRounds(compact)), st = [...new Set(compact.filter((m) => (m.st === 'in' || m.st === 'post') && m.r != null && !dn.has(m.r)).map((m) => m.r))].sort((a, b) => a - b);
+    if (!st.length) return null;
+    const r = st[0], pl = {}, coach = {};
+    for (const x of Object.values(liveM)) if (x.r === r) { Object.assign(pl, x.pl || {}); Object.assign(coach, x.coach || {}); }
+    return { r, pl, coach };
+  } catch (e) { return null; }
+})();
+
 // 3) cierre de jornadas en el servidor: rellena los puntos de los mánagers que aún no han abierto la app
 try {
   const leagues = await db.collection('leagues').get();
   let filled = 0;
   for (const L of leagues.docs) {
     const rules = L.data().rules || {};
-    const members = {}; (await L.ref.collection('members').get()).forEach((d) => { members[d.id] = d.data(); });
+    const members0 = {}; (await L.ref.collection('members').get()).forEach((d) => { members0[d.id] = d.data(); });
+    const ca = L.data().createdAt, born = ca ? (typeof ca.toMillis === 'function' ? ca.toMillis() : (+ca || 0)) : 0;
+    const br = bornRound(compact, born), members = { ...bornAdjust(members0, br) }; // liga creada a mitad de jornada: esa jornada no cuenta
     const snaps = {}, advSnaps = {};
     (await L.ref.collection('rounds').get()).forEach((d) => {
       if (/^\d+$/.test(d.id)) snaps[+d.id] = (d.data() || {}).elig || {};
       else if (/^a\d+$/.test(d.id)) advSnaps[+d.id.slice(1)] = (d.data() || {}).elig || {}; // primera parte de una jornada con adelantados
     });
+    // adelantados jugados antes de crear la liga: su primera parte vale 0 (y se corrige si ya se había apuntado)
+    for (const r of bornAdvRounds(compact, born)) {
+      if (!Object.keys(advSnaps[r] || {}).length) advSnaps[r] = { _nacida: { ok: false } };
+      for (const [uid, m] of Object.entries(members)) {
+        if (!((m.adv || {})[r]) || (m.rp || {})[r] != null) continue;
+        const adv = { ...m.adv, [r]: 0 }, tot = totalPts(m.rp || {}, adv);
+        await L.ref.collection('members').doc(uid).update({ ['adv.' + r]: 0, tot, rev: (m.rev || 0) + 1 });
+        members[uid] = { ...m, adv, tot, rev: (m.rev || 0) + 1 };
+        console.log(`${m.name} en ${L.data().name}: primera parte de la jornada ${r} anulada (la liga se creó después de los adelantados)`);
+      }
+    }
     // 3a) primera parte de jornadas con adelantados: se cierra al terminar todos sus adelantados
     const aOut = planAdvSettle({ matches: compact, members, snaps: advSnaps, season, base: byApi, capOn: !!rules.cap, scored: (id) => season.done[id] != null });
     const membersA = {};
@@ -429,6 +453,14 @@ try {
       if (ao && ao.added.length) console.log(`${members[uid].name} en ${L.data().name}: primera parte de la jornada ${ao.added.join(', ')} (adelantados) cerrada: ${ao.added.map((r) => ao.adv[r]).join(', ')} pts`);
       filled++; console.log(`${members[uid].name} en ${L.data().name}:`, o ? `jornadas ${o.added.join(', ')} cerradas (total ${o.tot})` : '', b ? `prima ${fmtM(b.credit)}` : '');
     }
+    // Liga de ligas: medias por jornada (y la provisional de la jornada en juego) para competir contra otras ligas
+    try {
+      const st = leagueStats({ members: merged, matches: compact, snaps, season, base: byApi, capOn: !!rules.cap, live: LLIVE, br });
+      const doc = { name: L.data().name || '', n: Object.keys(members).length, avg: st.avg, live: st.live };
+      const sref = db.collection('lstats').doc(L.id), old = await sref.get();
+      const o = old.exists ? old.data() : null;
+      if (!o || JSON.stringify({ name: o.name, n: o.n, avg: o.avg, live: o.live || null }) !== JSON.stringify(doc)) await sref.set({ ...doc, upd: Date.now() });
+    } catch (e) { console.error('Liga de ligas en', L.data().name, ':', e.message); }
   }
   console.log('Mánagers con jornadas cerradas por el servidor:', filled);
 } catch (e) { console.error('Error al cerrar jornadas:', e.message); }

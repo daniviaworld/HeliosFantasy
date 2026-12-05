@@ -300,6 +300,7 @@ fun CopaCards() { UiState.ver;
         }
         if (k == "cl") ClCard(title, txt, go) else CopaCard(title, txt, go)
     }
+    LlCard()
 }
 
 /** .copacard de la web: tarjeta dorada con copa de fondo. */

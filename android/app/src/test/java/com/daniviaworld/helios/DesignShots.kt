@@ -168,6 +168,19 @@ class DesignShots {
             S.tab = "team"; S.ttab = "pts"; render(); shot("team-live"); S.ttab = "lineup"
             Ui.duelK = cplTies().firstOrNull()?.k; render(); shot("duelo"); Ui.duelK = null; render()
         }
+        run { // liga de ligas (mismos datos que la prueba de la web ll-t.js)
+            val me = S.lg.id!!; val cur = CUR
+            fun mk(b: Int): Map<String, Any?> { val o = HashMap<String, Any?>(); for (r in cur - 4 until cur) o[r.toString()] = Math.round((b + ((r * 7) % 11)) * 10.0) / 10.0; return o }
+            LL.llc = listOf(
+                mapOf("id" to "c1", "a" to me, "an" to "Liga Helios", "b" to "L2", "bn" to "Liga Benidorm", "by" to "me", "st" to "on", "r0" to (cur - 4).toLong()),
+                mapOf("id" to "c2", "a" to "L3", "an" to "Los Galácticos", "b" to me, "bn" to "Liga Helios", "by" to "x", "st" to "on", "r0" to (cur - 3).toLong()),
+                mapOf("id" to "c3", "a" to "L4", "an" to "Peña DWT", "b" to me, "bn" to "", "by" to "y", "st" to "pending"))
+            LL.lls[me] = mapOf("name" to "Liga Helios", "n" to 8L, "avg" to mk(52), "live" to mapOf("r" to cur.toLong(), "avg" to 31.4, "n" to 8L))
+            LL.lls["L2"] = mapOf("name" to "Liga Benidorm", "n" to 12L, "avg" to mk(49), "live" to mapOf("r" to cur.toLong(), "avg" to 35.2, "n" to 12L))
+            LL.lls["L3"] = mapOf("name" to "Los Galácticos", "n" to 6L, "avg" to mk(55), "live" to mapOf("r" to cur.toLong(), "avg" to 22.8, "n" to 6L))
+            S.tab = "liga"; S.vm = null; render(); shot("liga-ll")
+            S.tab = "ll"; render(); shot("ll"); S.tab = "liga"; render()
+        }
         println("CAPTURAS EN " + dir.absolutePath)
     }
 }

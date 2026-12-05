@@ -87,7 +87,7 @@ export function totalPts(rp, advPts) {
 }
 // Puntos de un once en la jornada r. part: null = todo (jornada normal); 'rest' = sin los equipos que tienen partido adelantado
 // (su parte ya se contó); 'only' = solo esos equipos (primera parte). E = Set de códigos de equipo adelantados.
-function scoreOnce({ L, bn, rl, r, capOn, pj, cj, has, base, E, part }) {
+function scoreOnce({ L, bn, rl, r, capOn, pj, cj, has, base, E, part, done }) {
   let lu = L.lu, co = L.co, cp = L.cp;
   if (part) {
     const inE = (a) => { const t = base[a] && base[a].t; return !!(t && E && E.has(t)); };
@@ -99,7 +99,7 @@ function scoreOnce({ L, bn, rl, r, capOn, pj, cj, has, base, E, part }) {
   let pts = 0;
   for (const p of POS4) for (const a of lu[p] || []) if (a != null) pts += pj(a, r) * (capOn && cp != null && String(a) === String(cp) ? 2 : 1);
   if (co != null) pts += cj(co, r);
-  for (const s of subsFor({ lu, bn, rl }, { played: has, done: () => true, line: (b, rl2) => (rl2 && rl2[b]) || (base[b] && base[b].p) })) pts += pj(s.in, r);
+  for (const s of subsFor({ lu, bn, rl }, { played: has, done: done || (() => true), line: (b, rl2) => (rl2 && rl2[b]) || (base[b] && base[b].p) })) pts += pj(s.in, r);
   return pts;
 }
 const ctxOf = (season, base) => {
@@ -110,6 +110,66 @@ const ctxOf = (season, base) => {
 };
 const onceOf = (e, m) => (e && e.lu ? { lu: e.lu, cp: e.cp, co: e.co } : { lu: m.lineup || {}, cp: m.cap == null ? null : m.cap, co: m.coach == null ? null : m.coach });
 
+// Liga creada con una jornada ya empezada: esa jornada no cuenta para nadie (la liga empieza en la siguiente).
+// born = instante de creación de la liga (ms). Devuelve la primera jornada que cuenta (0 si no hay dato).
+export function bornRound(matches, born) {
+  if (!born) return 0;
+  const f = {};
+  for (const m of matches || []) { if (m.adv || m.r == null || !m.d) continue; const t = +new Date(m.d); if (f[m.r] == null || t < f[m.r]) f[m.r] = t; }
+  let best = 0;
+  for (const r of Object.keys(f)) if (f[r] < born && +r + 1 > best) best = +r + 1;
+  return best;
+}
+// Jornadas cuyos partidos ADELANTADOS empezaron antes de crear la liga: esa primera parte no cuenta para la liga (vale 0).
+export function bornAdvRounds(matches, born) {
+  if (!born) return [];
+  const f = {};
+  for (const m of matches || []) { if (!m.adv || m.r == null || !m.d) continue; const t = +new Date(m.d); if (f[m.r] == null || t < f[m.r]) f[m.r] = t; }
+  return Object.keys(f).filter((r) => f[r] < born).map(Number);
+}
+// Sube r0 hasta bornRound solo a quien aún no tiene ninguna jornada apuntada en ese tramo (no toca historiales ya cerrados).
+export function bornAdjust(members, br) {
+  if (!br) return members;
+  const out = {};
+  for (const [uid, m] of Object.entries(members)) {
+    const rp = m.rp || {};
+    out[uid] = (m.r0 != null && m.r0 < br && !Object.keys(rp).some((k) => +k >= m.r0 && +k < br)) ? { ...m, r0: br } : m;
+  }
+  return out;
+}
+// ---- Liga de ligas: media de puntos por mánager de una liga en cada jornada (lstats/{liga}) ----
+// members con sus rp ya cerrados; br = primera jornada de la liga (bornRound). live = {r, pl:{a:pts}, coach:{equipo:pts}}
+// con los puntos provisionales de la jornada en juego: se calcula la media provisional con la foto de la jornada (snaps[r]).
+// Cuentan los mánagers desde su r0; quien no cumple (ok:false) suma 0, como al cerrar la jornada.
+export function leagueStats({ members, matches, snaps = {}, season, base, capOn = false, live = null, br = 0 }) {
+  const sums = {}, ns = {};
+  const from = (m) => Math.max(m.r0 == null ? 1e9 : m.r0, br || 0);
+  for (const m of Object.values(members)) {
+    for (const [k, v] of Object.entries(m.rp || {})) { const r = +k; if (r < from(m) || v == null) continue; sums[r] = (sums[r] || 0) + (+v || 0); ns[r] = (ns[r] || 0) + 1; }
+  }
+  const avg = {}; for (const r of Object.keys(sums)) avg[r] = Math.round((sums[r] / ns[r]) * 10) / 10;
+  let lv = null;
+  if (live && live.r) {
+    const r = live.r, sn = snaps[r] || {}, E = advTeams(matches)[r];
+    const { pj, cj, has } = ctxOf(season, base);
+    const lp = live.pl || {}, lc = live.coach || {};
+    const pjL = (a, rr) => pj(a, rr) + (rr === r ? (lp[a] || 0) : 0);
+    const cjL = (a, rr) => { const t = base[a] && base[a].t; return cj(a, rr) + (rr === r && t ? (lc[t] || 0) : 0); };
+    const playedL = (a) => has(r)(a) || lp[a] != null;
+    const doneT = (a) => { const t = base[a] && base[a].t; const ms = (matches || []).filter((m) => m.r === r && (m.h === t || m.a === t)); return ms.length > 0 && ms.every((m) => m.st === 'post'); };
+    let s = 0, n = 0;
+    for (const [uid, m] of Object.entries(members)) {
+      if (r < from(m)) continue;
+      if ((m.rp || {})[r] != null) { s += +m.rp[r] || 0; n++; continue; }
+      const e = sn[uid]; if (!e) continue; // sin foto de la jornada: entró tarde, no puntúa
+      let pts = E ? ((m.adv || {})[r] || 0) : 0;
+      if (e.ok !== false) pts += scoreOnce({ L: onceOf(e, m), bn: e.bn, rl: e.rl, r, capOn, pj: pjL, cj: cjL, has: playedL, base, E, part: E ? 'rest' : null, done: doneT });
+      s += pts; n++;
+    }
+    if (n) lv = { r, avg: Math.round((s / n) * 10) / 10, n };
+  }
+  return { avg, live: lv };
+}
 // members: {uid:{rp,adv,r0,lineup,cap,coach,tot}}, snaps: {round:{uid:{ok,lu,cp,co}}}, season: {pl:{a:{j}},coach:{team:{j}}}, base: {a:{t}}
 // Devuelve {uid:{rp:{r:pts}, tot, j}} solo con las jornadas que faltaban.
 // Si la jornada tuvo partidos adelantados, su primera parte ya está en m.adv[r] y aquí solo se suma el resto de equipos.

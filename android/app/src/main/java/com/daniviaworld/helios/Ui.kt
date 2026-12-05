@@ -343,6 +343,7 @@ private fun MainView(clock: Long) {
             S.tab == "perfil" -> ViewPerfil()
             S.tab == "copa" -> withCmp("copa") { ViewCopa() }
             S.tab == "cl" -> withCmp("cl") { ViewCopa() }
+            S.tab == "ll" -> ViewLL()
             else -> ViewLeagues()
         }
     }

@@ -1614,6 +1614,48 @@ h3.hpos .pos{font-size:11px;padding:3px 7px;box-shadow:0 2px 6px rgba(0,0,0,.35)
 @keyframes duFade{to{opacity:1}}
 #duel.skip .du-intro{display:none}#duel.skip .du-in{animation:none}
 @media (prefers-reduced-motion:reduce){#duel .du-intro{display:none}#duel *{animation:none!important}}
+/* ---- Liga de ligas ---- */
+.llcard{position:relative;overflow:hidden;display:flex;align-items:center;gap:14px;width:100%;margin:0 0 14px;padding:14px 16px;border:1px solid #2fc79a;border-radius:18px;text-align:left;color:#fff;background:radial-gradient(120% 140% at 85% 0%,#14a37a 0,#0b5a52 45%,#062a2e 100%);box-shadow:0 6px 22px rgba(10,140,110,.32)}
+.llcard:active{transform:scale(.985)}.llcard:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.llcard .cc-i{flex:none;width:52px;height:52px;border-radius:50%;display:grid;place-items:center;font-size:28px;background:rgba(255,255,255,.12);border:1px solid rgba(170,255,225,.5)}
+.llcard .cc-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.llcard .cc-t b{font:800 21px/1.05 var(--font-display);letter-spacing:.1em;text-transform:uppercase;background:linear-gradient(180deg,#fff,#a8ffe0);-webkit-background-clip:text;background-clip:text;color:transparent}
+.llcard .cc-t small{font-size:14px;font-weight:600;color:#c4f5e4}
+.llcard .cc-g{flex:none;padding:8px 14px;border-radius:99px;font-weight:800;font-size:13px;background:#fff;color:#06463a}
+.llcard .ll-dot{position:absolute;top:8px;left:52px;min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:#FF4D6D;color:#fff;font:800 12px/20px var(--font-body);text-align:center;box-shadow:0 0 0 2px #062a2e}
+.llp{padding-bottom:20px}
+.ll-hero{position:relative;overflow:hidden;margin-top:12px;text-align:center;padding:22px 16px 18px;border-radius:20px;color:#fff;border:1px solid rgba(120,240,200,.45);background:radial-gradient(110% 120% at 50% 0%,#18b585 0,#0b5a52 45%,#052326 100%);box-shadow:0 10px 30px rgba(10,140,110,.3)}
+.ll-hero .ll-x{font-size:40px;line-height:1}
+.ll-hero h2{margin:8px 0 6px;font:italic 800 30px/1 var(--font-display);letter-spacing:.06em;text-transform:uppercase}
+.ll-hero p{margin:0;font-size:14px;line-height:1.4;color:#d4fbef}
+.ll-h{margin:20px 0 8px}
+.ll-card{border-radius:16px;background:var(--surface);border:1px solid var(--line);overflow:hidden;margin-bottom:10px;padding:0}
+.ll-card.ll-empty,.ll-card.ll-req,.ll-card:has(.ll-form){padding:14px}
+.ll-empty p{margin:6px 0 0;color:var(--muted);font-size:14px}
+.ll-tr{display:grid;grid-template-columns:30px minmax(0,1fr) 46px 64px;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line)}
+.ll-tr:last-child{border-bottom:0}
+.ll-th{font-size:12px;font-weight:700;color:var(--muted);padding:8px 12px}
+.ll-tr>span:nth-child(3),.ll-tr>span:nth-child(4){text-align:right}
+.ll-tr.llme{background:color-mix(in srgb,#18b585 14%,transparent)}
+.ll-pos{font:italic 800 18px/1 var(--font-display);color:var(--muted)}.ll-pos.g{color:#E0A100}
+.ll-n{min-width:0}.ll-n b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ll-n small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
+.ll-lv{font-style:normal;color:#12A36B;font-weight:700}
+.ll-p{font:italic 800 20px/1 var(--font-display)}
+.ll-note{margin:6px 2px 0;color:var(--muted);font-size:12.5px;line-height:1.4}
+.ll-duel{padding-bottom:6px}
+.ll-dh{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:10px;padding:12px 12px 4px}
+.ll-dh span{font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ll-dh .ll-ot{text-align:right}
+.ll-dh b{font:italic 800 24px/1 var(--font-display);white-space:nowrap}
+.ll-sub{padding:0 12px 8px;text-align:center;color:var(--muted);font-size:12px;border-bottom:1px solid var(--line)}
+.ll-row{display:grid;grid-template-columns:minmax(0,1fr) 56px 14px 56px;align-items:center;gap:6px;padding:8px 12px;font-size:14px}
+.ll-row b{text-align:center;font:italic 800 18px/1 var(--font-display);color:var(--muted)}.ll-row b.w{color:var(--fg)}
+.ll-row i{font-style:normal;color:var(--muted);text-align:center}
+.ll-row.live{background:color-mix(in srgb,#FF4060 8%,transparent)}.ll-row.live em{font-style:normal;font-size:11px;font-weight:800;color:#E5334F;margin-left:4px}
+.ll-row.emp{display:block;color:var(--muted);font-size:13px}
+.ll-end{margin:4px 12px 6px}
+.ll-req small{color:var(--muted)}
+.ll-btns{display:flex;gap:8px;margin-top:10px}
+.ll-form{display:flex;gap:8px}.ll-form input{flex:1;min-width:0;text-transform:uppercase}
 /*THEME-END*/
 </style>
 
@@ -1731,7 +1773,12 @@ function liveOf(kind,key){
 }
 // quien entra en la liga cuando la jornada ya ha empezado (existe la foto y no está en ella) no puntúa esa jornada
 function lateIn(r,uid){var sn=S.rsnap&&S.rsnap[r];return !!(sn&&Object.keys(sn).length&&uid&&!sn[uid])}
-function liveEligible(uid){if(CUR&&lateIn(CUR,uid))return false;var e=S.rsnap&&CUR&&S.rsnap[CUR]&&S.rsnap[CUR][uid];return !(e&&e.ok===false)}
+// liga creada con una jornada ya empezada: esa jornada no cuenta para nadie de la liga (empieza en la siguiente)
+function bornMs(){var x=S.lg&&S.lg.id&&LD[S.lg.id],c=x&&x.createdAt;if(!c)return 0;try{return c.toMillis?c.toMillis():(c.seconds!=null?c.seconds*1000:(+c||0))}catch(e){return 0}}
+function bornRound(){var b=bornMs();if(!b||!FIX||!FIX.matches)return 0;var f={},best=0;FIX.matches.forEach(function(m){if(m.adv||m.r==null||!m.d)return;var t=+new Date(m.d);if(f[m.r]==null||t<f[m.r])f[m.r]=t});Object.keys(f).forEach(function(r){if(f[r]<b&&+r+1>best)best=+r+1});return best}
+// partidos adelantados jugados antes de crear la liga: esa primera parte no cuenta (vale 0)
+function bornAdv(){var b=bornMs(),o={};if(!b||!FIX||!FIX.matches)return o;var f={};FIX.matches.forEach(function(m){if(!m.adv||m.r==null||!m.d)return;var t=+new Date(m.d);if(f[m.r]==null||t<f[m.r])f[m.r]=t});Object.keys(f).forEach(function(r){if(f[r]<b)o[r]=1});return o}
+function liveEligible(uid){if(CUR&&lateIn(CUR,uid))return false;if(CUR&&CUR<bornRound())return false;var e=S.rsnap&&CUR&&S.rsnap[CUR]&&S.rsnap[CUR][uid];return !(e&&e.ok===false)}
 // el once de cada mánager al empezar la jornada (foto del servidor); si no existe, se usa el actual
 function snapOf(r,uid){var e=S.rsnap&&S.rsnap[r]&&S.rsnap[r][uid];return e&&e.lu?e:null}
 function ptsLineup(r,uid,cur){var e=snapOf(r,uid);return e?{lu:e.lu,co:e.co,cp:e.cp,bn:e.bn,rl:e.rl,snap:true}:cur}
@@ -1823,6 +1870,8 @@ function settleRounds(){
   S.rp=S.rp||{};
   if(S.r0==null){S.r0=(CUR||1)+(lateIn(CUR,S.user.uid)?1:0);ch=true}
   else if(CUR&&S.r0===CUR&&lateIn(CUR,S.user.uid)&&S.rp[CUR]==null){S.r0=CUR+1;ch=true}
+  var br=bornRound();if(br&&S.r0<br&&!Object.keys(S.rp).some(function(k){return +k>=S.r0&&+k<br})){S.r0=br;ch=true}
+  var ba=bornAdv();S.adv=S.adv||{};Object.keys(ba).forEach(function(r){if(S.adv[r]&&S.rp[r]==null){S.adv[r]=0;ch=true}});
   done.forEach(function(r){
     if(r<S.r0||S.rp[r]!=null)return;
     var el=S.rsnap&&S.rsnap[r]&&S.rsnap[r][S.user.uid];
@@ -2128,7 +2177,7 @@ function applyMember(d){
   if(d.formation)S.formation=d.formation;
   S.saved=!!d.saved;S.myTot=d.tot||0;
 }
-function detachMembers(){S.clog=[];S.ann={art:{},j:{},la:{},lj:{}};S.deals=[];S.bpub=[];S.rsnap={};S.rsLoaded=false;['members','market','news','deals','bidpub','rounds','draft','clog','ann'].forEach(function(k){if(unsubs[k]){try{unsubs[k]()}catch(x){}delete unsubs[k]}})}
+function detachMembers(){try{llDetach()}catch(x){}S.clog=[];S.ann={art:{},j:{},la:{},lj:{}};S.deals=[];S.bpub=[];S.rsnap={};S.rsLoaded=false;['members','market','news','deals','bidpub','rounds','draft','clog','ann'].forEach(function(k){if(unsubs[k]){try{unsubs[k]()}catch(x){}delete unsubs[k]}})}
 function detachAll(){Object.keys(unsubs).forEach(function(k){try{unsubs[k]()}catch(x){}delete unsubs[k]})}
 function startAuth(){
   auth.onAuthStateChanged(function(u){
@@ -2265,6 +2314,7 @@ function cloudEnter(id){
         if(S.lg.id!==id)return;
         var a=[];qs.forEach(function(d){a.push(d.data())});S.clog=a;softRender();
       },function(e){});
+      try{llAttach(id)}catch(x){}
       unsubs.ann=ref.collection('announce').onSnapshot(function(qs){
         if(S.lg.id!==id)return;
         var a={art:{},j:{},la:{},lj:{}};qs.forEach(function(d){var x=d.data();if(d.id==='art')a.art=x;else if(d.id==='artl')a.la=x;else if(/^j\d+$/.test(d.id))a.j[d.id.slice(1)]=x;else if(/^l\d+$/.test(d.id))a.lj[d.id.slice(1)]=x});
@@ -2281,6 +2331,7 @@ function goTo(lid){
   pendingEnter=lid;
   if(S.leagues.some(function(l){return l.id===lid})){pendingEnter=null;cloudEnter(lid)}
 }
+var MAXM=16; // máximo de mánagers por liga
 function cloudCreate(name,budget,src,cap,clause,start){
   var uid=S.user.uid,lid=db.collection('leagues').doc().id,tries=0,bt=$('[data-a="doCreate"]');
   busy=true;showCreated=true;if(bt)bt.disabled=true;saveNow();
@@ -2306,7 +2357,9 @@ function cloudJoin(code){
     if(S.leagues.some(function(l){return l.id===lid}))throw {code:'helios/already'};
     return db.collection('leagues').doc(lid).update({memberUids:FB.firestore.FieldValue.arrayUnion(uid)});
   }).then(function(){return db.collection('leagues').doc(lid).get()}).then(function(d){
-    var x=d.data()||{},r=mergeRules(x.rules);
+    var x=d.data()||{},r=mergeRules(x.rules),mu=x.memberUids||[];
+    // liga llena (máximo MAXM mánagers): se deshace la entrada
+    if(mu.length>MAXM&&mu.indexOf(uid)>=MAXM)return db.collection('leagues').doc(lid).update({memberUids:FB.firestore.FieldValue.arrayRemove(uid)}).then(function(){throw {code:'helios/full'}});
     return db.collection('leagues').doc(lid).collection('market').doc('draft').get().catch(function(){return {exists:false}}).then(function(dd){
       return db.collection('leagues').doc(lid).collection('members').get().then(function(qs){
         SEED_EX=takenBy(qs);var pm=genMember(r.budget,r.src,{admin:false,name:x.name,code:x.code,draft:r.start==='draft'&&!dd.exists});SEED_EX=[];
@@ -2315,7 +2368,7 @@ function cloudJoin(code){
     });
   }).then(function(){busy=false;closeSheet();toast('Te has unido a la liga');goTo(lid)}).catch(function(e){
     busy=false;var er=$('#joinErr');
-    if(er){er.textContent=e&&e.code==='helios/nocode'?'No existe ninguna liga con ese código.':e&&e.code==='helios/already'?'Ya estás en esa liga.':fbErr(e);er.hidden=false}
+    if(er){er.textContent=e&&e.code==='helios/nocode'?'No existe ninguna liga con ese código.':e&&e.code==='helios/already'?'Ya estás en esa liga.':e&&e.code==='helios/full'?'Esa liga está llena: ya tiene '+MAXM+' mánagers.':fbErr(e);er.hidden=false}
     if(bt)bt.disabled=false;
   });
 }
@@ -3200,7 +3253,7 @@ function viewLiga(){
     var fc=REAL?favCol(m.fav):null;
     return '<button class="prow'+(m.me?' me':'')+(fnd?' fnd':'')+(fc?' fav':'')+'"'+(fc?' style="--f1:'+fc[0]+';--f2:'+fc[1]+'"':'')+' data-a="mgr" data-n="'+esc(m.n)+'">'+(fc?'<span class="fwrap" aria-hidden="true"><span class="fwm">'+crest(m.fav,92)+'</span></span>':'')+'<span class="pos-n">'+(i+1)+'</span>'+mav(m)+'<span class="pmain"><span class="pname">'+esc(m.n)+(REAL?medTag(m.me&&S.user?S.user.uid:m.uid):'')+(fnd?'<span class="fndtag"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18 2 7l5.5 4.5L12 4l4.5 7.5L22 7l-1 11z"/></svg>Fundador</span>':'')+(mk&&!fnd?'<span class="mktag">Creador</span>':'')+'</span><span class="psub">'+sub+'</span></span><span class="pright"><b>'+main+'</b>'+trendHtml(pm,m,i+1)+'</span></button>';
   }).slice(pod?3:0).join('');
-  return carnet()+'<h2>Clasificación</h2><div class="small muted" style="margin:2px 0 12px">'+esc(S.lg.name)+' · '+(S.rv.length+1)+(S.rv.length?' mánagers':' mánager')+' · jornada '+(REAL&&CUR?CUR:8)+' de 38</div>'+copaCard()+clCard()+seg+(raceOn?raceHtml():(REAL&&k==='j'&&rkOpts().length?rkBar():'')+(pod?podiumHtml(r,k,pm):'')+(rows?'<div class="list'+(pod?' rest':'')+'" style="margin-top:12px">'+rows+'</div>':''))+
+  return carnet()+'<h2>Clasificación</h2><div class="small muted" style="margin:2px 0 12px">'+esc(S.lg.name)+' · '+(S.rv.length+1)+(S.rv.length?' mánagers':' mánager')+' · jornada '+(REAL&&CUR?CUR:8)+' de 38</div>'+copaCard()+clCard()+llCard()+seg+(raceOn?raceHtml():(REAL&&k==='j'&&rkOpts().length?rkBar():'')+(pod?podiumHtml(r,k,pm):'')+(rows?'<div class="list'+(pod?' rest':'')+'" style="margin-top:12px">'+rows+'</div>':''))+
   (S.rv.length===0?'<div class="panel pad" style="margin-top:12px"><b>Invita a tus amigos</b><p class="small muted" style="margin:4px 0 10px">Comparte el código <b>'+S.lg.code+'</b> para que se unan a la liga.</p><button class="btn sm" data-a="copyInvite">Copiar invitación</button></div>':'')+
   (S.lg.admin&&!CLOUD?'<button class="btn full" data-a="addfriend">Simular que se une un amigo (demo)</button><p class="small muted" style="margin:8px 2px 0">Así verás cómo crece la clasificación cuando tus amigos entren con tu código.</p>':'');
 }
@@ -4347,7 +4400,7 @@ function render(){
 function renderMain(){
   var b=$('#bal');b.className='bal'+(S.cash<0?' neg':'');var pb=pendingBids();b.innerHTML='<small>Saldo</small><b>'+fmt(S.cash)+'</b>'+(pb>0?'<span class="balx pend">\u2212'+fmt(pb)+' en pujas</span><span class="balx'+(availCash()<0?' neg':'')+'">'+fmt(availCash())+' disponible</span>':'');
   try{balFx(b)}catch(e){}
-  CMP='copa';var views={home:viewHome,market:viewMarket,team:viewTeam,liga:viewLiga,set:viewSet,perfil:viewPerfil,copa:viewCopa,cl:function(){return withCmp('cl',viewCL)},leagues:viewLeagues};
+  CMP='copa';var views={home:viewHome,market:viewMarket,team:viewTeam,liga:viewLiga,set:viewSet,perfil:viewPerfil,copa:viewCopa,ll:viewLL,cl:function(){return withCmp('cl',viewCL)},leagues:viewLeagues};
   document.body.classList.toggle('cl-on',S.tab==='cl');
   $('#brandSub').textContent=S.lg.name;
   cleanRoles();
@@ -5390,6 +5443,112 @@ function applyTheme(){
   var mt=$('meta[name="theme-color"]');if(mt&&mt.setAttribute)mt.setAttribute('content',EK!=='helios'?SK.head:(THEME==='dark'?'#0C1630':'#0F1E3D'));
 }
 A.pcFlip=function(d,el){if(el)el.classList.toggle('fl')};
+S.llc=S.llc||[];S.lls=S.lls||{};
+/* ---- Liga de ligas: tu liga compite contra otras ligas (conexiones en lclash; medias por jornada en lstats, las escribe el servidor) ---- */
+var LLU={},LLBUSY=false,LLERR='',LLCODE='';
+function llAttach(id){
+  llDetach();
+  var on=function(k,q){unsubs[k]=q.onSnapshot(function(qs){
+    if(S.lg.id!==id)return;var m={};(S.llc||[]).forEach(function(x){if(x._k!==k)m[x.id]=x});
+    qs.forEach(function(d){var x=d.data()||{};x.id=d.id;x._k=k;m[d.id]=x});
+    S.llc=Object.keys(m).map(function(i){return m[i]});llStats(id);softRender();
+  },function(e){})};
+  on('llA',db.collection('lclash').where('a','==',id));
+  on('llB',db.collection('lclash').where('b','==',id));
+  llStats(id);
+}
+function llStats(id){
+  var want={};want[id]=1;(S.llc||[]).forEach(function(c){if(c.st==='on'){want[c.a]=1;want[c.b]=1}});
+  Object.keys(LLU).forEach(function(l){if(!want[l]){try{LLU[l]()}catch(e){}delete LLU[l];delete S.lls[l]}});
+  Object.keys(want).forEach(function(l){if(LLU[l])return;LLU[l]=db.collection('lstats').doc(l).onSnapshot(function(d){if(S.lg.id!==id)return;S.lls[l]=d.exists?d.data():null;softRender()},function(e){})});
+}
+function llDetach(){['llA','llB'].forEach(function(k){if(unsubs[k]){try{unsubs[k]()}catch(x){}delete unsubs[k]}});Object.keys(LLU).forEach(function(l){try{LLU[l]()}catch(e){}});LLU={};S.llc=[];S.lls={}}
+function llOn(){return (S.llc||[]).filter(function(c){return c.st==='on'})}
+function llOther(c){return c.a===S.lg.id?c.b:c.a}
+function llName(l){var s=S.lls&&S.lls[l];if(s&&s.name)return s.name;if(l===S.lg.id)return S.lg.name;var c=(S.llc||[]).filter(function(x){return x.a===l||x.b===l})[0];return c?(c.a===l?c.an:c.bn)||'Liga':'Liga'}
+function llAvg(l,r){var s=S.lls&&S.lls[l];return s&&s.avg&&s.avg[r]!=null?+s.avg[r]:null}
+function llLive(l){var s=S.lls&&S.lls[l];return s&&s.live&&s.live.r===CUR&&roundsDone().indexOf(CUR)<0?s.live:null}
+function llF(x){return x==null?'–':(Math.round(x*10)/10).toFixed(1).replace('.',',')}
+// primera jornada que aún no ha empezado (desde ahí cuenta una conexión nueva)
+function llNextR(){if(!CUR)return 1;var t=null;((FIX&&FIX.matches)||[]).forEach(function(m){if(m.r===CUR&&!m.adv&&m.d){var x=+new Date(m.d);if(t==null||x<t)t=x}});return (roundsDone().indexOf(CUR)>-1||(t!=null&&t<=Date.now()))?CUR+1:CUR}
+function llDuel(c){
+  var me=S.lg.id,o=llOther(c),done=roundsDone(),w=0,d=0,l=0,pf=0,pa=0,rows=[];
+  done.forEach(function(r){if(r<(c.r0||1))return;var a=llAvg(me,r),b=llAvg(o,r);if(a==null||b==null)return;pf+=a;pa+=b;var k=Math.round(a*10)===Math.round(b*10)?'d':a>b?'w':'l';if(k==='w')w++;else if(k==='d')d++;else l++;rows.push({r:r,a:a,b:b,k:k})});
+  var la=llLive(me),lb=llLive(o),live=(CUR>=(c.r0||1)&&la&&lb)?{r:CUR,a:la.avg,b:lb.avg}:null;
+  return {o:o,w:w,d:d,l:l,pts:w*3+d,pf:pf,pa:pa,rows:rows,live:live};
+}
+function llTable(){
+  var on=llOn();if(!on.length)return null;
+  var s0=Math.min.apply(null,on.map(function(c){return c.r0||1})),ids=[S.lg.id];on.forEach(function(c){var o=llOther(c);if(ids.indexOf(o)<0)ids.push(o)});
+  var done=roundsDone();
+  var t=ids.map(function(l){var tot=0,n=0,last=null;done.forEach(function(r){if(r<s0)return;var v=llAvg(l,r);if(v!=null){tot+=v;n++;last=v}});var lv=llLive(l);var lvOk=lv&&CUR>=s0;return {l:l,n:n,tot:tot+(lvOk?lv.avg:0),last:last,live:lvOk?lv.avg:null,mg:(S.lls[l]&&S.lls[l].n)||null}});
+  t.sort(function(a,b){return b.tot-a.tot});
+  return {s0:s0,rows:t,end:done.indexOf(38)>-1};
+}
+function llCard(){
+  if(!REAL||!S.lg.id)return '';
+  var on=llOn(),inc=(S.llc||[]).filter(function(c){return c.st==='pending'&&c.b===S.lg.id}).length,T=llTable(),txt;
+  if(T){var p=T.rows.map(function(x){return x.l}).indexOf(S.lg.id)+1;txt=(T.end?(p===1?'¡Campeones de la Liga de ligas!':'Temporada terminada · '+p+'.ª de '+T.rows.length):'Tu liga va '+p+'.ª de '+T.rows.length+' ligas')}
+  else txt=S.lg.admin?'Reta a otra liga con su código':'Tu liga aún no compite contra otras';
+  return '<button class="llcard" data-a="llOpen"><span class="cc-i">⚔️</span><span class="cc-t"><b>Liga de ligas</b><small>'+esc(txt)+'</small></span>'+(inc&&S.lg.admin?'<span class="ll-dot">'+inc+'</span>':'')+'<span class="cc-g">Entrar</span></button>';
+}
+function viewLL(){
+  if(!REAL||!S.lg.id)return '';
+  var me=S.lg.id,T=llTable(),on=llOn(),adm=!!S.lg.admin;
+  var h='<div class="llp"><button class="btn ghost sm" data-a="llBack" aria-label="Volver">‹ Clasificación</button>'+
+    '<div class="ll-hero"><div class="ll-x">⚔️</div><h2>Liga de ligas</h2><p>Tu liga contra otras ligas. Cuenta la <b>media de puntos por mánager</b> de cada jornada, así da igual cuántos mánagers tenga cada liga.</p></div>';
+  if(T){
+    h+='<h3 class="ll-h">Clasificación'+(T.end?' final':'')+'</h3><div class="ll-card"><div class="ll-tr ll-th"><span>#</span><span>Liga</span><span>Jorn.</span><span>Puntos</span></div>'+
+      T.rows.map(function(x,i){return '<div class="ll-tr'+(x.l===me?' llme':'')+'"><span class="ll-pos'+(i===0?' g':'')+'">'+(i+1)+'</span><span class="ll-n"><b>'+esc(llName(x.l))+'</b><small>'+(x.mg?x.mg+' mánagers · ':'')+'última '+llF(x.last)+(x.live!=null?' · <em class="ll-lv">en directo '+llF(x.live)+'</em>':'')+'</small></span><span>'+x.n+'</span><span class="ll-p">'+llF(x.tot)+'</span></div>'}).join('')+
+      '</div><p class="ll-note">Suma de las medias desde la jornada '+T.s0+(T.rows.some(function(x){return x.live!=null})?', con la jornada en juego provisional':'')+'. '+(T.end?'¡Temporada terminada!':'Gana la liga con más puntos al acabar la temporada.')+'</p>';
+    h+='<h3 class="ll-h">Cruces</h3>'+on.map(function(c){
+      var D=llDuel(c),last=D.rows.slice(-6).reverse();
+      return '<div class="ll-card ll-duel"><div class="ll-dh"><span class="ll-me">'+esc(S.lg.name)+'</span><b>'+D.w+' · '+D.d+' · '+D.l+'</b><span class="ll-ot">'+esc(llName(D.o))+'</span></div>'+
+        '<div class="ll-sub">Desde la jornada '+(c.r0||1)+' · ganadas · empatadas · perdidas · <b>'+D.pts+' pts</b></div>'+
+        (D.live?'<div class="ll-row live"><span>J'+D.live.r+' <em>EN DIRECTO</em></span><b class="'+(D.live.a>D.live.b?'w':'')+'">'+llF(D.live.a)+'</b><i>–</i><b class="'+(D.live.b>D.live.a?'w':'')+'">'+llF(D.live.b)+'</b></div>':'')+
+        (last.length?last.map(function(x){return '<div class="ll-row"><span>Jornada '+x.r+'</span><b class="'+(x.k==='w'?'w':'')+'">'+llF(x.a)+'</b><i>–</i><b class="'+(x.k==='l'?'w':'')+'">'+llF(x.b)+'</b></div>'}).join(''):(D.live?'':'<div class="ll-row emp">Aún no se ha jugado ninguna jornada del cruce.</div>'))+
+        (adm?'<button class="btn ghost sm ll-end" data-a="llEnd" data-id="'+esc(c.id)+'">Terminar cruce</button>':'')+'</div>';
+    }).join('');
+  }else h+='<div class="ll-card ll-empty"><b>Tu liga aún no compite contra ninguna otra.</b><p>'+(adm?'Pide el código de invitación al admin de otra liga y rétala aquí abajo.':'El admin de tu liga puede retar a otra liga con su código de invitación.')+'</p></div>';
+  var inc=(S.llc||[]).filter(function(c){return c.st==='pending'&&c.b===me}),out=(S.llc||[]).filter(function(c){return c.st==='pending'&&c.a===me});
+  if(inc.length)h+='<h3 class="ll-h">Retos recibidos</h3>'+inc.map(function(c){return '<div class="ll-card ll-req"><div><b>'+esc(c.an||'Una liga')+'</b> quiere competir contra tu liga.</div>'+(adm?'<div class="ll-btns"><button class="btn sm" data-a="llAcc" data-id="'+esc(c.id)+'">Aceptar</button><button class="btn ghost sm" data-a="llRej" data-id="'+esc(c.id)+'">Rechazar</button></div>':'<small>Solo el admin puede aceptarlo.</small>')+'</div>'}).join('');
+  if(out.length)h+='<h3 class="ll-h">Retos enviados</h3>'+out.map(function(c){return '<div class="ll-card ll-req"><div>Esperando a que la otra liga acepte.</div>'+(adm?'<div class="ll-btns"><button class="btn ghost sm" data-a="llRej" data-id="'+esc(c.id)+'">Cancelar</button></div>':'')+'</div>'}).join('');
+  if(adm)h+='<h3 class="ll-h">Retar a otra liga</h3><div class="ll-card"><p class="ll-note" style="margin:0 0 8px">Escribe el código de invitación de la otra liga. Su admin tendrá que aceptar el reto. El cruce cuenta desde la próxima jornada que empiece.</p><div class="ll-form"><input id="llCode" value="'+esc(LLCODE)+'" placeholder="Código, p. ej. HELIOS-7K2P" autocomplete="off" autocapitalize="characters"><button class="btn" data-a="llReq"'+(LLBUSY?' disabled':'')+'>Retar</button></div><p class="err" id="llErr"'+(LLERR?'':' hidden')+'>'+esc(LLERR)+'</p></div>';
+  h+='<details class="cup-how"><summary>Cómo funciona</summary><ol><li>Cada jornada se calcula la <b>media de puntos por mánager</b> de cada liga.</li><li><b>Cruces:</b> en cada jornada gana la liga con mejor media (3 puntos; empate 1).</li><li><b>Clasificación:</b> se suman las medias de todas las jornadas desde que empezó la competición. Al acabar la temporada gana la liga con más puntos.</li><li>Solo cuentan las jornadas que empiezan después de conectar las ligas. Las medias las calcula el servidor al cerrar cada jornada y, mientras se juega, hay una provisional.</li></ol></details></div>';
+  return h;
+}
+Object.assign(A,{
+  llOpen:function(){S.vm=null;S.tab='ll';LLERR='';window.scrollTo(0,0);render()},
+  llBack:function(){S.tab='liga';window.scrollTo(0,0);render()},
+  llReq:function(){
+    if(!S.lg.admin||LLBUSY)return;var inp=$('#llCode'),er=$('#llErr'),code=((inp&&inp.value)||'').trim().toUpperCase().replace(/\s+/g,'');
+    var bad=function(t){LLERR=t;var e2=$('#llErr');if(e2){e2.textContent=t;e2.hidden=false}};LLERR='';LLCODE=code;
+    if(!code)return bad('Escribe el código de la otra liga.');
+    if(code===String(S.lg.code||'').toUpperCase())return bad('Ese es el código de tu propia liga.');
+    LLBUSY=true;
+    db.collection('codes').doc(code).get().then(function(c){
+      if(!c.exists)throw {m:'No existe ninguna liga con ese código.'};
+      var o=c.data().leagueId;if(!o||o===S.lg.id)throw {m:'Ese es el código de tu propia liga.'};
+      if((S.llc||[]).some(function(x){return x.st!=='off'&&(x.a===o||x.b===o)}))throw {m:'Ya tienes un reto o un cruce con esa liga.'};
+      return db.collection('lclash').doc().set({a:S.lg.id,an:S.lg.name||'',b:o,bn:'',by:S.user.uid,st:'pending',at:Date.now()});
+    }).then(function(){LLBUSY=false;LLERR='';LLCODE='';toast('Reto enviado. Falta que la otra liga lo acepte');render()}).catch(function(e){LLBUSY=false;render();bad(e&&e.m?e.m:fbErr(e))});
+  },
+  llAcc:function(d){
+    if(!S.lg.admin)return;var c=(S.llc||[]).filter(function(x){return x.id===d.id})[0];if(!c)return;
+    var r0=llNextR();
+    if(!askOk('¿Aceptar el reto de «'+(c.an||'la otra liga')+'»? Las dos ligas competirán desde la jornada '+r0+'.'))return;
+    db.collection('lclash').doc(c.id).update({st:'on',bn:S.lg.name||'',r0:r0,acc:S.user.uid,at2:Date.now()}).then(function(){toast('¡Reto aceptado! Empezáis en la jornada '+r0)}).catch(function(e){toast(fbErr(e))});
+  },
+  llRej:function(d){
+    if(!S.lg.admin)return;var c=(S.llc||[]).filter(function(x){return x.id===d.id})[0];if(!c)return;
+    db.collection('lclash').doc(c.id).update({st:'off',end:S.user.uid,at3:Date.now()}).then(function(){toast(c.a===S.lg.id?'Reto cancelado':'Reto rechazado')}).catch(function(e){toast(fbErr(e))});
+  },
+  llEnd:function(d){
+    if(!S.lg.admin)return;var c=(S.llc||[]).filter(function(x){return x.id===d.id})[0];if(!c)return;
+    if(!askOk('¿Terminar el cruce con «'+llName(llOther(c))+'»? Dejará de contar para las dos ligas.'))return;
+    db.collection('lclash').doc(c.id).update({st:'off',end:S.user.uid,at3:Date.now()}).then(function(){toast('Cruce terminado')}).catch(function(e){toast(fbErr(e))});
+  }
+});
 A.pdSet=function(d){
   if(!REAL||!S.user||!CUR)return;
   if(lineupLocked()){toast('La jornada '+CUR+' ya ha empezado: la quiniela está cerrada');render();return}

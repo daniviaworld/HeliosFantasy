@@ -229,8 +229,26 @@ fun liveOf(kind: String, key: String): Int {
     return t
 }
 fun lateIn(r: Int, uid: String?): Boolean { val sn = S.rsnap[r]; return sn != null && sn.isNotEmpty() && uid != null && sn[uid] == null }
+/** Liga creada con una jornada ya empezada: esa jornada no cuenta para nadie de la liga (empieza en la siguiente). */
+fun bornMs(): Long {
+    val c = Cloud.LD[S.lg.id ?: return 0]?.get("createdAt") ?: return 0
+    return try { when (c) { is com.google.firebase.Timestamp -> c.toDate().time; is Number -> c.toLong(); is java.util.Date -> c.time; else -> 0L } } catch (e: Exception) { 0L }
+}
+fun bornRound(): Int {
+    val b = bornMs(); val fx = FIX ?: return 0; if (b == 0L) return 0
+    val f = HashMap<Int, Long>(); for (m in fx.matches) { if (m.adv) continue; val r = m.r ?: continue; if (m.d.isEmpty()) continue; val t = m.t; if (f[r] == null || t < f[r]!!) f[r] = t }
+    var best = 0; for ((r, t) in f) if (t < b && r + 1 > best) best = r + 1
+    return best
+}
+/** Partidos adelantados jugados antes de crear la liga: esa primera parte no cuenta (vale 0). */
+fun bornAdv(): Set<Int> {
+    val b = bornMs(); val fx = FIX ?: return emptySet(); if (b == 0L) return emptySet()
+    val f = HashMap<Int, Long>(); for (m in fx.matches) { if (!m.adv) continue; val r = m.r ?: continue; if (m.d.isEmpty()) continue; if (f[r] == null || m.t < f[r]!!) f[r] = m.t }
+    return f.filter { it.value < b }.keys
+}
 fun liveEligible(uid: String?): Boolean {
     if (CUR != 0 && lateIn(CUR, uid)) return false
+    if (CUR != 0 && CUR < bornRound()) return false
     val e = if (CUR != 0) S.rsnap[CUR]?.get(uid) else null
     return !(e != null && e.okFalse)
 }
@@ -351,6 +369,8 @@ fun settleRounds() {
     val done = roundsDone(); var ch = false
     if (S.r0 == null) { S.r0 = (if (CUR != 0) CUR else 1) + (if (lateIn(CUR, u.uid)) 1 else 0); ch = true }
     else if (CUR != 0 && S.r0 == CUR && lateIn(CUR, u.uid) && S.rp[CUR] == null) { S.r0 = CUR + 1; ch = true }
+    val br = bornRound(); if (br != 0 && S.r0!! < br && S.rp.keys.none { it >= S.r0!! && it < br }) { S.r0 = br; ch = true }
+    for (r in bornAdv()) if ((S.adv[r] ?: 0) != 0 && S.rp[r] == null) { S.adv[r] = 0; ch = true }
     for (r in done) {
         if (r < S.r0!! || S.rp[r] != null) continue
         val el = S.rsnap[r]?.get(u.uid)

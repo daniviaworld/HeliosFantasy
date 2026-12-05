@@ -219,6 +219,7 @@ object Cloud {
     fun detachMembers() {
         S.clog = emptyList(); S.ann = Ann(); S.deals = emptyList(); S.bpub = emptyList(); S.rsnap = emptyMap(); S.rsLoaded = false
         for (k in listOf("members", "market", "news", "deals", "bidpub", "rounds", "draft", "clog", "ann")) unsubs.remove(k)?.remove()
+        LL.detach()
     }
     fun detachAll() { for (r in unsubs.values) r.remove(); unsubs.clear() }
 
@@ -383,6 +384,7 @@ object Cloud {
             softRender()
         }
         unsubs["clog"] = ref.collection("clausulazos").addSnapshotListener { qs, _ -> if (qs == null || S.lg.id != id) return@addSnapshotListener; S.clog = qs.documents.mapNotNull { it.data }; softRender() }
+        LL.attach(id)
         unsubs["ann"] = ref.collection("announce").addSnapshotListener { qs, _ ->
             if (qs == null || S.lg.id != id) return@addSnapshotListener
             var art: Map<String, Any?> = emptyMap(); var la: Map<String, Any?> = emptyMap(); val j = HashMap<String, Map<String, Any?>>(); val lj = HashMap<String, Map<String, Any?>>()
@@ -436,6 +438,8 @@ object Cloud {
             } catch (e: Exception) { busy = false; showCreated = false; onErr(fbErr(e)) }
         }
     }
+    /** Máximo de mánagers por liga (igual que MAXM en la web). */
+    val MAXM = 16
     fun cloudJoin(code: String, onDone: () -> Unit, onErr: (String) -> Unit) {
         val u = S.user ?: return
         busy = true; saveNow()
@@ -447,6 +451,9 @@ object Cloud {
                 if (S.leagues.any { it.id == lid }) throw HeliosErr("helios/already")
                 db.collection("leagues").document(lid).update("memberUids", FieldValue.arrayUnion(u.uid)).await()
                 val d = db.collection("leagues").document(lid).get().await()
+                // liga llena (máximo MAXM mánagers): se deshace la entrada
+                val mu = listOf0(d.data?.get("memberUids")).map { it.toString() }
+                if (mu.size > MAXM && mu.indexOf(u.uid) >= MAXM) { db.collection("leagues").document(lid).update("memberUids", FieldValue.arrayRemove(u.uid)).await(); throw HeliosErr("helios/full") }
                 val r = mergeRules(mapOf0(d.data?.get("rules")))
                 val dd = try { db.collection("leagues").document(lid).collection("market").document("draft").get().await().exists() } catch (e: Exception) { false }
                 val qs = db.collection("leagues").document(lid).collection("members").get().await()
@@ -457,7 +464,7 @@ object Cloud {
                 busy = false; onDone(); toast("Te has unido a la liga"); goTo(lid)
             } catch (e: Exception) {
                 busy = false
-                onErr(when ((e as? HeliosErr)?.code) { "helios/nocode" -> "No existe ninguna liga con ese código."; "helios/already" -> "Ya estás en esa liga."; else -> fbErr(e) })
+                onErr(when ((e as? HeliosErr)?.code) { "helios/nocode" -> "No existe ninguna liga con ese código."; "helios/already" -> "Ya estás en esa liga."; "helios/full" -> "Esa liga está llena: ya tiene $MAXM mánagers."; else -> fbErr(e) })
             }
         }
     }
