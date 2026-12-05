@@ -5525,7 +5525,7 @@ function llTable(){
   var on=llOn();if(!on.length)return null;
   var s0=Math.min.apply(null,on.map(function(c){return c.r0||1})),ids=[S.lg.id];on.forEach(function(c){var o=llOther(c);if(ids.indexOf(o)<0)ids.push(o)});
   var done=roundsDone();
-  var t=ids.map(function(l){var tot=0,n=0,last=null;done.forEach(function(r){if(r<s0)return;var v=llAvg(l,r);if(v!=null){tot+=v;n++;last=v}});var lv=llLive(l);var lvOk=lv&&CUR>=s0;return {l:l,n:n,tot:tot+(lvOk?lv.avg:0),last:last,live:lvOk?lv.avg:null,mg:(S.lls[l]&&S.lls[l].n)||null}});
+  var t=ids.map(function(l){var tot=0,n=0,last=null;done.forEach(function(r){if(r<s0)return;var v=llAvg(l,r);if(v!=null){tot+=v;n++;last=v}});var lv=llLive(l);var lvOk=lv&&CUR>=s0;return {l:l,n:n,tot:tot+(lvOk?lv.avg:0),last:last,live:lvOk?lv.avg:null,mg:l===S.lg.id?(S.rv||[]).length+1:((S.lls[l]&&S.lls[l].n)||null)}});
   t.sort(function(a,b){return b.tot-a.tot});
   return {s0:s0,rows:t,end:done.indexOf(38)>-1};
 }

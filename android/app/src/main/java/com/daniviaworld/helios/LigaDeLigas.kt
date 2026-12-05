@@ -107,7 +107,7 @@ object LL {
             var tot = 0.0; var n = 0; var last: Double? = null
             for (r in done) { if (r < s0) continue; val v = avg(l, r) ?: continue; tot += v; n++; last = v }
             val lv = live(l)?.takeIf { CUR >= s0 }
-            TRow(l, n, tot + (lv ?: 0.0), last, lv, lls[l]?.get("n")?.let { numI(it) })
+            TRow(l, n, tot + (lv ?: 0.0), last, lv, if (l == S.lg.id) S.rv.size + 1 else lls[l]?.get("n")?.let { numI(it) })
         }.sortedByDescending { it.tot }
         return Table(s0, t, done.contains(38))
     }
