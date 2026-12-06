@@ -452,6 +452,24 @@ estos campos. El servidor, en cambio, lo toca con update parcial
                                   de diciembre de 2026 y la app 0.5.0).
   -----------------------------------------------------------------------
 
+Carnet de mánager (web de diciembre de 2026 y app 0.6.3): users/{uid}
+guarda, además de la ficha de conexión, cr{ligaId_temporada:{n, ss, j,
+g, s, b, lg, cup, cl, lc, pos, of, at}} (una entrada por liga y
+temporada, se escribe con merge en beat()), crx (puntos de carrera) y
+crc (categoría). Puntos de carrera: jornada +1, 1.º/2.º/3.º de jornada
++6/+3/+2, logro +8, Copa o Champions +25, liga ganada al final +40,
+cada liga +5, cada temporada +15. Categorías: Debutante 0, Aficionado
+30, Promesa 80, Profesional 160, Veterano 280, Élite 450, Leyenda 700.
+Cada uno lee su propia ficha (regla de users). Nº de mánager = HF- y dos
+FNV-1a del uid en base 36 (igual en web y app).
+
+Soporte y contacto: colección support/{id} con {uid, name, email, k
+(bug/idea/duda/otro), w (dónde), x (texto, 10-2000), tech (opcional),
+lid, ln, ts, st:'new', plat, ver}. El mánager crea y lee solo los suyos;
+los administradores (/admins) los ven en admin.html y solo cambian st
+(seen/done), re (respuesta) y rts. Si la escritura falla, la app y la
+web ofrecen mandarlo por correo a daniviaworld@gmail.com.
+
 La regla que no se puede romper: el formato de members lo comparten la
 web y los scripts del servidor. Cambiar un nombre de campo en un sitio
 sin cambiarlo en el otro corrompe la liga.

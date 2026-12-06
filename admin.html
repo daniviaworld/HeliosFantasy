@@ -99,6 +99,7 @@ function start(){
   draw();
 }
 function draw(){
+  var ae=document.activeElement;if(ae&&ae.classList&&ae.classList.contains('supr')&&D&&!D.failed){return}
   if(!user){
     $app.innerHTML='<div class="login"><h1 style="font-size:40px;margin-bottom:4px">HELIOS</h1><div class="mut" style="margin-bottom:16px">Panel de control</div><form class="card" id="f" style="padding:22px"><label for="m">Correo</label><input id="m" type="email" autocomplete="username" required><label for="p">Contraseña</label><input id="p" type="password" autocomplete="current-password" required><button class="btn pri" style="width:100%;margin-top:16px" '+(busy?'disabled':'')+'>Entrar</button>'+(err?'<div class="err">'+esc(err)+'</div>':'')+'</form></div>';
     document.getElementById('f').onsubmit=function(e){e.preventDefault();busy=true;err='';draw();auth.signInWithEmailAndPassword(document.getElementById('m').value.trim().toLowerCase(),document.getElementById('p').value).catch(function(x){var c=(x&&x.code)||'';err=/invalid-credential|wrong-password|user-not-found|invalid-login/.test(c)?'Correo o contraseña incorrectos. Usa el mismo correo con el que entras en la app.':/too-many/.test(c)?'Demasiados intentos. Espera unos minutos y vuelve a probar.':/network/.test(c)?'Sin conexión con Firebase. Revisa tu internet.':/invalid-email/.test(c)?'El correo no es válido.':/unauthorized-domain|operation-not-allowed|api-key/.test(c)?'Firebase no permite entrar desde esta dirección ('+c+').':'No se pudo entrar ('+(c||(x&&x.message)||'error')+').'}).then(function(){busy=false;if(!auth.currentUser)draw()})};
@@ -149,8 +150,8 @@ function load(){
     if(!a.exists){out.denied=true;return null}
     return Promise.all([
       get(db.collection('users')),get(db.collection('leagues')),
-      get(db.doc('points/season')),get(db.doc('points/avail')),get(db.doc('points/live')),get(db.doc('catalog/fixtures')),get(db.doc('catalog/main'))
-    ]).then(function(r){
+      get(db.doc('points/season')),get(db.doc('points/avail')),get(db.doc('points/live')),get(db.doc('catalog/fixtures')),get(db.doc('catalog/main')),soft(db.collection('support').orderBy('ts','desc').limit(100))
+    ]).then(function(r){out.sup=docs(r[7]);
       out.users=docs(r[0]);out.leagues=docs(r[1]);
       out.season=r[2]&&r[2].exists?r[2].data():null;out.avail=r[3]&&r[3].exists?r[3].data():null;out.live=r[4]&&r[4].exists?r[4].data():null;out.fx=r[5]&&r[5].exists?r[5].data():null;out.cat=r[6]&&r[6].exists?r[6].data():null;
       return Promise.all(out.leagues.map(function(L){
@@ -163,6 +164,34 @@ function load(){
   }).then(function(){D=out;err=''},function(e){D={at:Date.now(),denied:e&&e.code==='permission-denied',failed:true};err=e&&e.message||''}).then(function(){lb=false;draw();extra(false);if(!timer)timer=setInterval(load,60000)});
 }
 
+
+/* ---------- soporte: mensajes de los mánagers (support/) ---------- */
+var SUPD={},SUPO=null;
+var SUPK={bug:'🐞 Fallo',idea:'💡 Idea',duda:'❓ Duda',otro:'💬 Otro'};
+function secSup(){
+  var L=D.sup||[],nw=L.filter(function(x){return x.st==='new'}).length;
+  var stT=function(s){return s==='done'?'<span class="tag" style="color:#4CD18C">Resuelto</span>':s==='seen'?'<span class="tag" style="color:#8DB4FF">En revisión</span>':'<span class="tag" style="color:#FF7A6E;border-color:#FF7A6E">Nuevo</span>'};
+  return '<section><div style="display:flex;gap:10px;align-items:center;margin-bottom:8px"><h2>Soporte</h2><span class="tag">'+L.length+'</span>'+(nw?'<span class="tag" style="color:#FF7A6E;border-color:#FF7A6E">'+nw+' sin leer</span>':'')+'</div><div class="card">'+
+   (L.length?L.map(function(x){var o=SUPO===x._id;
+     return '<div class="row" style="flex-direction:column;align-items:stretch;gap:6px"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;cursor:pointer" data-sp="'+esc(x._id)+'"><b>'+(SUPK[x.k]||'💬')+'</b>'+stT(x.st)+'<span>'+esc(x.name||'')+'</span><span class="mut" style="font-size:12px">'+esc(x.email||'')+'</span><span class="mut" style="font-size:12px;margin-left:auto">'+dt(x.ts)+'</span></div>'+
+       '<div style="white-space:pre-wrap;font-size:14px'+(o?'':';max-height:3.2em;overflow:hidden')+'">'+esc(x.x||'')+'</div>'+
+       (o?'<div class="mut" style="font-size:12px">'+[x.w?'Dónde: '+esc(x.w):'',x.ln?'Liga: '+esc(x.ln):'',x.plat?'Plataforma: '+esc(x.plat)+' '+esc(x.ver||''):''].filter(Boolean).join(' · ')+'</div>'+(x.tech?'<div class="mut" style="font-size:11px;word-break:break-all">'+esc(x.tech)+'</div>':'')+
+         (x.re?'<div style="font-size:13px;border-left:3px solid #F5A524;padding-left:8px">Tu respuesta ('+dt(x.rts)+'): '+esc(x.re)+'</div>':'')+
+         '<textarea class="supr" data-id="'+esc(x._id)+'" rows="3" placeholder="Escribe la respuesta que verá el mánager en la app" style="width:100%;box-sizing:border-box;border-radius:10px;border:1px solid var(--line);background:var(--s2);color:inherit;padding:8px;font:inherit">'+esc(SUPD[x._id]!=null?SUPD[x._id]:'')+'</textarea>'+
+         '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" data-sr="'+esc(x._id)+'">Responder y marcar resuelto</button><button class="btn" data-ss="'+esc(x._id)+'" data-v="seen">En revisión</button><button class="btn" data-ss="'+esc(x._id)+'" data-v="done">Resuelto sin responder</button>'+(x.email?'<a class="btn" style="text-decoration:none;color:inherit" href="mailto:'+esc(x.email)+'?subject='+encodeURIComponent('Helios Fantasy · tu mensaje')+'">Contestar por correo</a>':'')+'</div>':'')+
+       '</div>'}).join(''):'<div class="row mut">Todavía no hay mensajes. Llegan desde «Soporte y contacto» en el menú de la app y de la web.</div>')+'</div></section>';
+}
+function supUpd(id,o,msg){
+  db.collection('support').doc(id).update(o).then(function(){(D.sup||[]).forEach(function(x){if(x._id===id)Object.assign(x,o)});if(o.re!=null)delete SUPD[id];try{document.activeElement.blur()}catch(x){}draw();toastA(msg)}).catch(function(e){toastA('No se pudo guardar: '+((e&&e.message)||e))});
+}
+function toastA(m){var t=document.getElementById('tA');if(!t){t=document.createElement('div');t.id='tA';t.style.cssText='position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#222c45;color:#fff;padding:10px 16px;border-radius:12px;z-index:99;font-size:14px';document.body.appendChild(t)}t.textContent=m;t.style.display='block';clearTimeout(t._t);t._t=setTimeout(function(){t.style.display='none'},2600)}
+document.addEventListener('input',function(e){if(e.target.classList&&e.target.classList.contains('supr'))SUPD[e.target.dataset.id]=e.target.value});
+document.addEventListener('click',function(e){
+  var t=e.target.closest('[data-sp],[data-sr],[data-ss]');if(!t)return;
+  if(t.dataset.sp){SUPO=SUPO===t.dataset.sp?null:t.dataset.sp;var x=(D.sup||[]).filter(function(y){return y._id===SUPO})[0];if(x&&x.st==='new')supUpd(x._id,{st:'seen'},'Marcado en revisión');else draw();return}
+  if(t.dataset.sr){var r=(SUPD[t.dataset.sr]||'').trim();if(r.length<2){toastA('Escribe la respuesta primero');return}supUpd(t.dataset.sr,{re:r.slice(0,2000),rts:Date.now(),st:'done'},'Respuesta enviada');return}
+  if(t.dataset.ss){supUpd(t.dataset.ss,{st:t.dataset.v},'Estado cambiado')}
+});
 
 /* ---------- utilidades del grupo A ---------- */
 var REPO='https://api.github.com/repos/daniviaworld/HeliosFantasy/';
@@ -374,6 +403,7 @@ function body(){
   h+='<section><h2>Estado del sistema</h2><div class="card"><div class="row"><span class="dot '+st(B.seT,12,36)+'"></span>Puntos y resultados<span class="t">'+ago(B.seT)+'</span></div><div class="row"><span class="dot '+st(B.avT,3,8)+'"></span>Lesionados y sancionados · '+(D.avail?Object.keys(D.avail.inj||{}).length+' lesionados, '+Object.keys(D.avail.sus||{}).length+' sancionados':'sin datos')+'<span class="t">'+ago(B.avT)+'</span></div><div class="row"><span class="dot '+st(B.fxT,24,72)+'"></span>Calendario · jornada actual '+esc(D.fx&&D.fx.round!=null?D.fx.round:(D.fx&&D.fx.cur)||'—')+'<span class="t">'+ago(B.fxT)+'</span></div></div>'+
    '<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px"><button class="btn pri" id="wf"'+(wf.busy?' disabled':'')+'>'+(wf.busy?'Lanzando…':'Actualizar lesionados y sancionados')+'</button></div>'+
    (wf.msg?'<div class="'+(wf.bad?'err':'mut')+'" style="margin-top:8px;font-size:14px">'+esc(wf.msg)+'</div>':'')+secGh()+'</section>';
+  h+=secSup();
   h+='<section><h2>Avisos</h2><div class="card">'+(B.alerts.length?B.alerts.map(function(a){return '<div class="alert'+(a.bad?' bad':'')+'">'+a.t+'</div>'}).join(''):'<div class="row"><span class="dot ok"></span>Todo en orden.</div>')+'</div></section>';
   h+=J.h;
   h+=ligas(U);

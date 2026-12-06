@@ -188,6 +188,13 @@ class DesignShots {
         run { // récords de la liga (sustituye a la carrera)
             S.tab = "liga"; S.vm = null; S.race = true; Rx.show = false; render(); shot("records"); S.race = false; render()
         }
+        run { // menú, carnet de mánager (con sello de fundador) y soporte
+            S.tab = "liga"; S.vm = null; render(); sheetMenu(); shot("menu")
+            val old = FOUNDER_UIDS; FOUNDER_UIDS = old + S.user!!.uid
+            sheetCarnet(); shot("carnet"); FOUNDER_UIDS = old
+            Sup.list = listOf(mapOf("k" to "bug", "x" to "Al vender a un jugador el saldo no se actualizó hasta recargar.", "ts" to 1764950000000L, "st" to "done", "re" to "¡Gracias! Ya está arreglado en la versión 0.6.3.", "rts" to 1764990000000L))
+            S.tab = "market"; sheetSupport(); shot("soporte"); Ui.close(); S.tab = "liga"; render()
+        }
         println("CAPTURAS EN " + dir.absolutePath)
     }
 }

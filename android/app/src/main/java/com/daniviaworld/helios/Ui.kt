@@ -202,6 +202,7 @@ private fun Header() { UiState.ver;
             if (S.lg.id != null) {
                 Box(Modifier.size(36.dp).clip(RoundedCornerShape(10.dp)).clickable { sheetMenu() }, contentAlignment = Alignment.Center) {
                     Column(verticalArrangement = Arrangement.spacedBy(4.5.dp)) { repeat(3) { Box(Modifier.size(20.dp, 2.2.dp).clip(RoundedCornerShape(1.dp)).background(HeadFg)) } }
+                    if (supNew() > 0) Box(Modifier.align(Alignment.TopEnd).padding(top = 5.dp, end = 3.dp).size(9.dp).clip(CircleShape).background(Color(0xFFFF5A52)))
                 }
                 Spacer(Modifier.width(8.dp))
             }
@@ -415,11 +416,15 @@ fun sheetMenu() = Ui.open {
     Column(Modifier.padding(top = 8.dp)) {
         fun go(t: String) { S.vm = null; S.tab = t; Ui.close(); render() }
         if (S.user != null) MenuRow("Mi perfil", "Tu foto, equipo favorito, modo claro u oscuro y cuenta") { go("perfil") }
+        if (S.user != null) MenuRow("🆔 Carnet de mánager", "Tu categoría, tu carrera y cómo subir") { sheetCarnet() }
         if (REAL && withCmp("copa") { copaCfg() } != null) MenuRow("🏆 Copa", "Cuadro y tu próximo cruce") { go("copa") }
         if (REAL && withCmp("cl") { copaCfg() } != null) MenuRow("⭐ Champions", "Cuadro y tu próximo cruce") { go("cl") }
+        if (REAL && S.lg.id != null) MenuRow("⚔️ Liga de ligas", "Tu liga contra otras ligas") { go("ll") }
         if (S.lg.id != null) MenuRow("Ajustes de la liga", "Reglas, código de invitación y fórmula de puntos de " + S.lg.name) { go("set") }
         MenuRow("Mis ligas", "Cambiar de liga, crear o unirte con código") { go("leagues") }
         if (S.lg.id != null) MenuRow("Invitar amigos", "Copiar el código " + S.lg.code) { Ui.copy(inviteText(), "Invitación copiada") }
+        val sn = supNew()
+        MenuRow("📩 Soporte y contacto" + (if (sn > 0) " 🔴" else ""), if (sn > 0) "Tienes " + (if (sn == 1) "una respuesta nueva" else "$sn respuestas nuevas") else "Cuéntanos un fallo, una idea o una duda") { sheetSupport() }
         if (S.user != null) MenuRow("Cerrar sesión", S.user!!.email, last = true) { Ui.close(); Cloud.signOut() }
     }
 }

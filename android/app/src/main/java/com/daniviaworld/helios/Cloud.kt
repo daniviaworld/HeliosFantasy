@@ -133,7 +133,7 @@ object Cloud {
             S.user = User(u.uid, u.displayName?.takeIf { it.isNotEmpty() } ?: pendingName.ifEmpty { (u.email ?: "").substringBefore('@').ifEmpty { "Mánager" } }, u.email ?: "")
             S.ph = Prefs.get("helios.ph." + u.uid) ?: ""
             if (REAL) startLeagues() else loadCatalog()
-            render(); beatStart()
+            Cr.reset(); Sup.reset(); render(); beatStart(); h.postDelayed({ supLoad() }, 2500)
         }
     }
     fun signOut() { saveNow(); auth.signOut() }
@@ -540,6 +540,10 @@ object Cloud {
             val d = linkedMapOf<String, Any?>("uid" to u.uid, "name" to u.name, "email" to u.email, "lastSeen" to now(), "plat" to "android", "mode" to "app", "ver" to APPV + "-a" + BuildConfig.VERSION_NAME,
                 "nl" to S.leagues.size.toLong(), "tab" to S.tab, "fav" to S.fav)
             auth.currentUser?.metadata?.creationTimestamp?.let { d["created"] = it }
+            try {
+                val cs = crSnap(); val ca = crAll(); val old = ca[crKey()]
+                if (cs != null && old != null && old.j <= cs.j) { d["cr"] = mapOf(crKey() to cs.toMap()); val ct = crSum(crAll()); d["crx"] = ct.xp.toLong(); d["crc"] = CATS[crCat(ct.xp)].n }
+            } catch (e: Exception) {}
             if (beat0) { d["opens"] = FieldValue.increment(1); beat0 = false }
             db.collection("users").document(u.uid).set(d, com.google.firebase.firestore.SetOptions.merge())
         } catch (e: Exception) {}

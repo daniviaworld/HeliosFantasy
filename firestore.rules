@@ -177,6 +177,25 @@ service cloud.firestore {
     // Cada usuario escribe SU propia ficha de conexión (la app apunta cuándo entra).
     match /users/{uid} {
       allow write: if signedIn() && request.auth.uid == uid;
+      // cada uno lee su propia ficha (carnet de mánager: su carrera en todas sus ligas)
+      allow read: if signedIn() && request.auth.uid == uid;
+    }
+
+    // ===== Soporte y contacto =====
+    // Cada mánager envía sus mensajes y lee solo los suyos; los administradores contestan desde el panel.
+    match /support/{id} {
+      allow create: if signedIn()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.keys().hasOnly(['uid', 'name', 'email', 'k', 'w', 'x', 'tech', 'lid', 'ln', 'ts', 'st', 'plat', 'ver'])
+        && request.resource.data.st == 'new'
+        && request.resource.data.k in ['bug', 'idea', 'duda', 'otro']
+        && request.resource.data.x is string && request.resource.data.x.size() >= 10 && request.resource.data.x.size() <= 2000
+        && (!('tech' in request.resource.data) || (request.resource.data.tech is string && request.resource.data.tech.size() <= 800));
+      allow read: if signedIn() && resource.data.uid == request.auth.uid;
+      allow update: if signedIn()
+        && exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['st', 're', 'rts']);
+      allow delete: if false;
     }
     // Cada cuenta solo puede comprobar si ella misma es administradora.
     match /admins/{uid} {
