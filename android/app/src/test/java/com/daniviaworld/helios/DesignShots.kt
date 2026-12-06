@@ -185,6 +185,9 @@ class DesignShots {
             val old = FOUNDER_UIDS; FOUNDER_UIDS = old + S.user!!.uid
             S.tab = "liga"; S.vm = null; S.sort = "tot"; render(); shot("fundador"); FOUNDER_UIDS = old; render()
         }
+        run { // récords de la liga (sustituye a la carrera)
+            S.tab = "liga"; S.vm = null; S.race = true; Rx.show = false; render(); shot("records"); S.race = false; render()
+        }
         println("CAPTURAS EN " + dir.absolutePath)
     }
 }

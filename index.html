@@ -1263,6 +1263,41 @@ body.cl-on{background:#030a2e!important}
 @keyframes lliSp{0%{opacity:0;transform:rotate(var(--a)) translateY(0) scaleY(.3)}10%{opacity:1}100%{opacity:0;transform:rotate(var(--a)) translateY(var(--l)) scaleY(1)}}
 #clIntro.ll .cli-c b{white-space:nowrap;background:linear-gradient(180deg,#fff,#8dffd2);-webkit-background-clip:text;background-clip:text;color:transparent;font-size:32px;letter-spacing:.12em;text-indent:.12em}
 #clIntro.ll .cli-c span{color:#9ee8cc}
+/* Récords de la liga */
+.rx{margin-top:6px}
+.rx-empty{margin:14px 2px;color:var(--muted);font-size:14px}
+.rx-h{font:700 17px/1.2 var(--font-body);margin:20px 2px 8px;color:var(--fg)}
+.rx-box{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:12px}
+.rx-g4{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.rx-s{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px 4px;text-align:center;min-width:0}
+.rx-s b{display:block;font:800 22px/1 var(--font-display);font-style:italic;color:var(--fg)}
+.rx-s small{display:block;margin-top:5px;font:600 10.5px/1.2 var(--font-body);color:var(--muted)}
+.rx-wins{display:flex;flex-wrap:wrap;gap:8px}
+.rx-w{display:inline-flex;align-items:center;gap:6px;padding:4px 10px 4px 4px;border-radius:999px;background:var(--surface2);border:1px solid var(--line);font-size:13px}
+.rx-w .av{width:26px;height:26px;font-size:11px}.rx-w b{font-weight:700;color:var(--fg)}.rx-w i{font-style:normal;font-weight:800;color:#F5C453}
+.rx-w.me{border-color:var(--cyan)}
+.rx-last{margin-top:10px;font-size:12.5px;color:var(--muted)}
+.rx-g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.rx-t{position:relative;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px 10px 10px 12px;min-width:0}
+.rx-t .rx-i{position:absolute;right:8px;top:8px;font-size:18px;opacity:.9}
+.rx-t small{display:block;font:700 10.5px/1.2 var(--font-body);color:var(--muted);letter-spacing:.04em;text-transform:uppercase;padding-right:24px}
+.rx-t b{display:block;margin-top:6px;font:800 19px/1.1 var(--font-display);font-style:italic;color:var(--fg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rx-t span{display:block;margin-top:3px;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rx-hm{padding:10px 8px}
+.rx-sc{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.rx-hm table{border-collapse:separate;border-spacing:3px;font:700 11px/1 var(--font-body)}
+.rx-hm th{color:var(--muted);font-weight:700;padding:2px 3px;white-space:nowrap}
+.rx-hm tbody th{text-align:left;max-width:76px;overflow:hidden;text-overflow:ellipsis;color:var(--fg);font-weight:600;position:sticky;left:0;background:var(--surface);z-index:1}
+.rx-hm tr.me th{color:var(--cyan)}
+.rx-hm td{min-width:26px;height:24px;text-align:center;color:#fff;border-radius:6px}
+.rx-hm td.nv{color:var(--muted);background:transparent}
+.rx-hm td.tw{box-shadow:inset 0 0 0 2px #FFD23F}
+.rx-leg{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-top:8px;font-size:11px;color:var(--muted)}
+.rx-leg i{display:inline-block;width:12px;height:12px;border-radius:3px}
+.rx-hh{display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid var(--line)}
+.rx-hh .av{width:30px;height:30px;font-size:12px}.rx-hh b{flex:1;min-width:0;font-weight:600;color:var(--fg);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rx-hh span{font:800 16px/1 var(--font-display);font-style:italic;color:var(--fg)}.rx-hh em.w{color:#3DDC97;font-style:inherit}.rx-hh em.l{color:#FF5A6E;font-style:inherit}.rx-hh small{font:600 11px var(--font-body);color:var(--muted)}
+.rx-race{display:block;width:100%;margin-top:18px}
 /* selector de cambios: fotos de los jugadores disponibles */
 .pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:14px 8px;justify-items:center;margin:12px 0 4px}
 .pgrid .slot{width:70px}
@@ -3284,11 +3319,69 @@ function raceToggle(){
     S.raceR=D2.rounds[i+1];raceDraw();
   },1300);
 }
+/* ---- Récords de la liga (sustituye a la pestaña Carrera; la carrera queda como botón dentro) ---- */
+function rxF1(x){return (Math.round(x*10)/10).toFixed(1).replace('.',',')}
+function rxData(){
+  var D=raceData();if(!D)return null;
+  var ms=D.ms,R=D.rounds,key=function(m){return m.me?'me':m.uid},pt=function(m,r){var v=m.rp&&m.rp[r];return v==null?null:+v};
+  var wins={},win={},best=null,worst=null;
+  R.forEach(function(r){var mx=null;ms.forEach(function(m){var v=pt(m,r);if(v!=null&&(mx==null||v>mx))mx=v});win[r]={v:mx,ms:[]};
+    ms.forEach(function(m){var v=pt(m,r);if(v==null)return;if(v===mx){win[r].ms.push(m);wins[key(m)]=(wins[key(m)]||0)+1}
+      if(!best||v>best.v)best={m:m,r:r,v:v};if(!worst||v<worst.v)worst={m:m,r:r,v:v}})});
+  var st=ms.map(function(m){var a=R.map(function(r){return pt(m,r)}).filter(function(v){return v!=null}),n=a.length,sm=a.reduce(function(x,y){return x+y},0),av=n?sm/n:0,sd=n?Math.sqrt(a.reduce(function(x,y){return x+(y-av)*(y-av)},0)/n):0;return {m:m,n:n,sum:sm,avg:av,sd:sd}});
+  var reg=null,bav=null;st.forEach(function(x){if(x.n>=3&&(!reg||x.sd<reg.sd))reg=x;if(x.n>=2&&(!bav||x.avg>bav.avg))bav=x});
+  // clasificación acumulada tras cada jornada: rachas de líder y posición media
+  var cum={},runs={},cur={},lead=null,posSum={},posN={};
+  R.forEach(function(r){ms.forEach(function(m){cum[key(m)]=(cum[key(m)]||0)+(pt(m,r)||0)});
+    var srt=ms.slice().sort(function(a,b){return cum[key(b)]-cum[key(a)]}),top=cum[key(srt[0])];
+    srt.forEach(function(m,i){var k=key(m);if(pt(m,r)!=null){posSum[k]=(posSum[k]||0)+i+1;posN[k]=(posN[k]||0)+1}
+      if(cum[k]===top){cur[k]=(cur[k]||0)+1;if(!lead||cur[k]>lead.n)lead={m:m,n:cur[k],to:r}}else cur[k]=0})});
+  var me=ms[0],mk='me',mine=R.map(function(r){return {r:r,v:pt(me,r)}}).filter(function(x){return x.v!=null}),mb=null,mw=null;
+  mine.forEach(function(x){if(!mb||x.v>mb.v)mb=x;if(!mw||x.v<mw.v)mw=x});
+  var h2h=ms.slice(1).map(function(o){var w=0,l=0,d=0;R.forEach(function(r){var a=pt(me,r),b=pt(o,r);if(a==null||b==null)return;if(a>b)w++;else if(a<b)l++;else d++});return {m:o,w:w,l:l,d:d}}).filter(function(x){return x.w+x.l+x.d>0}).sort(function(a,b){return (b.w-b.l)-(a.w-a.l)});
+  // jugadores y plantillas
+  var sq=[{m:me,ids:S.squad.slice(),val:teamValue(),tot:S.myTot}].concat((S.rv||[]).map(function(o,i){return {m:ms[i+1]&&ms[i+1].uid===o.uid?ms[i+1]:{n:o.n,uid:o.uid,ph:o.ph||''},ids:(o.sq||[]).map(function(a){return pidOf(a)}).filter(function(x){return x!=null&&P[x]}),val:+o.val||0,tot:+o.tot||0}}));
+  var star=null,rich=null,eff=null;sq.forEach(function(x){x.ids.forEach(function(id){if(P[id].p==='ENT')return;if(!star||P[id].pts>P[star.id].pts)star={id:id,m:x.m}});if(!rich||x.val>rich.val)rich=x;if(x.val>0&&(!eff||x.tot/x.val>eff.tot/eff.val))eff=x});
+  return {ms:ms,R:R,win:win,wins:wins,best:best,worst:worst,reg:reg,bav:bav,lead:lead,me:{best:mb,worst:mw,wins:wins[mk]||0,pos:posN[mk]?posSum[mk]/posN[mk]:null},h2h:h2h,star:star,rich:rich,eff:eff,key:key,pt:pt};
+}
+function rxWho(m){return m?(m.me?'Tú':esc(m.n)):'–'}
+function recHtml(){
+  var X=rxData();
+  if(!X)return '<div class="rx"><div class="rx-empty">Los récords aparecen cuando se hayan cerrado al menos dos jornadas.</div></div>';
+  var t=function(i,l,v,s){return '<div class="rx-t"><span class="rx-i">'+i+'</span><small>'+l+'</small><b>'+v+'</b><span>'+s+'</span></div>'};
+  var h='<div class="rx">';
+  h+='<h3 class="rx-h">Tu temporada</h3><div class="rx-g4">'+
+    '<div class="rx-s"><b>'+(X.me.best?X.me.best.v:'–')+'</b><small>Mejor jornada'+(X.me.best?' · J'+X.me.best.r:'')+'</small></div>'+
+    '<div class="rx-s"><b>'+(X.me.worst?X.me.worst.v:'–')+'</b><small>Peor jornada'+(X.me.worst?' · J'+X.me.worst.r:'')+'</small></div>'+
+    '<div class="rx-s"><b>'+X.me.wins+'</b><small>Jornadas ganadas</small></div>'+
+    '<div class="rx-s"><b>'+(X.me.pos!=null?rxF1(X.me.pos)+'º':'–')+'</b><small>Posición media</small></div></div>';
+  var wl=X.ms.filter(function(m){return X.wins[X.key(m)]}).sort(function(a,b){return X.wins[X.key(b)]-X.wins[X.key(a)]});
+  var lr=X.R[X.R.length-1],lw=X.win[lr];
+  h+='<h3 class="rx-h">Ganadores de jornada</h3><div class="rx-box"><div class="rx-wins">'+wl.map(function(m){return '<span class="rx-w'+(m.me?' me':'')+'">'+mav(m)+'<b>'+rxWho(m)+'</b><i>🏆 '+X.wins[X.key(m)]+'</i></span>'}).join('')+'</div>'+
+    (lw&&lw.ms.length?'<div class="rx-last">Última, jornada '+lr+': '+lw.ms.map(rxWho).join(' y ')+' con '+lw.v+' pts</div>':'')+'</div>';
+  h+='<h3 class="rx-h">Récords de la temporada</h3><div class="rx-g2">'+
+    t('🔥','Mejor jornada',X.best?X.best.v+' pts':'–',X.best?rxWho(X.best.m)+' · J'+X.best.r:'')+
+    t('🧊','Peor jornada',X.worst?X.worst.v+' pts':'–',X.worst?rxWho(X.worst.m)+' · J'+X.worst.r:'')+
+    t('👑','Racha de líder',X.lead?X.lead.n+(X.lead.n===1?' jornada':' jornadas'):'–',X.lead?rxWho(X.lead.m)+' · hasta la J'+X.lead.to:'')+
+    t('📈','Mejor media',X.bav?rxF1(X.bav.avg)+' pts':'–',X.bav?rxWho(X.bav.m):'')+
+    t('🎯','El más regular',X.reg?'± '+rxF1(X.reg.sd)+' pts':'–',X.reg?rxWho(X.reg.m)+' · media '+rxF1(X.reg.avg):'')+
+    t('⭐','Jugador estrella',X.star?esc(P[X.star.id].n):'–',X.star?P[X.star.id].pts+' pts · de '+rxWho(X.star.m):'')+
+    t('💰','Plantilla más cara',X.rich?fmt(X.rich.val):'–',X.rich?rxWho(X.rich.m):'')+
+    t('⚡','Más puntos por millón',X.eff?rxF1(X.eff.tot/X.eff.val)+' pts':'–',X.eff?rxWho(X.eff.m):'')+'</div>';
+  // mapa de calor: color según el puesto de cada uno en esa jornada
+  var rows=X.ms.slice().sort(function(a,b){return (X.R.reduce(function(s,r){return s+(X.pt(b,r)||0)},0))-(X.R.reduce(function(s,r){return s+(X.pt(a,r)||0)},0))});
+  var cell=function(m,r){var v=X.pt(m,r);if(v==null)return '<td class="nv">·</td>';var mn=null,mx=null;X.ms.forEach(function(o){var w=X.pt(o,r);if(w==null)return;if(mn==null||w<mn)mn=w;if(mx==null||w>mx)mx=w});var q=mx>mn?(v-mn)/(mx-mn):.5;return '<td style="background:hsl('+Math.round(q*125)+' 62% '+(30+Math.round(q*6))+'%)"'+(v===mx?' class="tw"':'')+'>'+v+'</td>'};
+  h+='<h3 class="rx-h">Mapa de jornadas</h3><div class="rx-box rx-hm"><div class="rx-sc"><table><thead><tr><th></th>'+X.R.map(function(r){return '<th>J'+r+'</th>'}).join('')+'</tr></thead><tbody>'+
+    rows.map(function(m){return '<tr'+(m.me?' class="me"':'')+'><th>'+rxWho(m)+'</th>'+X.R.map(function(r){return cell(m,r)}).join('')+'</tr>'}).join('')+'</tbody></table></div><div class="rx-leg"><i style="background:hsl(0 62% 30%)"></i>peor de la jornada<i style="background:hsl(125 62% 36%)"></i>mejor · con borde, el ganador</div></div>';
+  if(X.h2h.length)h+='<h3 class="rx-h">Tus cara a cara</h3><div class="rx-box">'+X.h2h.map(function(x){return '<div class="rx-hh">'+mav(x.m)+'<b>'+rxWho(x.m)+'</b><span><em class="w">'+x.w+'</em> – <em class="l">'+x.l+'</em>'+(x.d?' <small>· '+x.d+' emp.</small>':'')+'</span></div>'}).join('')+'<div class="rx-last">Jornadas en las que sacaste más puntos que cada uno (ganadas – perdidas).</div></div>';
+  h+='<button class="btn ghost rx-race" data-a="raceShow">'+(S.raceShow?'Ocultar la carrera':'🏁 Ver la carrera de la temporada')+'</button>'+(S.raceShow?raceHtml():'');
+  return h+'</div>';
+}
 function viewLiga(){
   if(S.sort==='cash')S.sort='tot';
   var k=S.sort,r=ranking();
-  var raceOn=!!S.race&&!!raceData();if(!raceOn)raceStop();
-  var seg='<div class="seg fit n4" role="group" aria-label="Ordenar clasificación">'+[['tot','Puntos'],['j','Jornada '+(REAL?(rkSel()===CUR&&liveOn()?CUR+' ●':(rkSel()||'–')):8)],['val','Valor']].map(function(m){return '<button data-a="sort" data-k="'+m[0]+'" aria-pressed="'+(!raceOn&&k===m[0])+'">'+m[1]+'</button>'}).join('')+(raceData()?'<button data-a="race" aria-pressed="'+raceOn+'">Carrera</button>':'')+'</div>';
+  var raceOn=!!S.race&&REAL&&S.rv.length>0;if(!raceOn||!S.raceShow)raceStop();
+  var seg='<div class="seg fit n4" role="group" aria-label="Ordenar clasificación">'+[['tot','Puntos'],['j','Jornada '+(REAL?(rkSel()===CUR&&liveOn()?CUR+' ●':(rkSel()||'–')):8)],['val','Valor']].map(function(m){return '<button data-a="sort" data-k="'+m[0]+'" aria-pressed="'+(!raceOn&&k===m[0])+'">'+m[1]+'</button>'}).join('')+(REAL&&S.rv.length?'<button data-a="race" aria-pressed="'+raceOn+'">Récords</button>':'')+'</div>';
   var pod=!raceOn&&r.length>=3&&(k==='tot'||k==='j'),pm=(REAL&&CUR&&k==='tot')?r.slice().sort(function(a,b){return (b.tot-b.j)-(a.tot-a.j)}):null;
   var rows=r.map(function(m,i){
     var main=k==='tot'||k==='j'?num(m[k])+' pts':fmt(m[k]);
@@ -3297,7 +3390,7 @@ function viewLiga(){
     var fc=REAL?favCol(m.fav):null;
     return '<button class="prow'+(m.me?' me':'')+(fnd?' fnd':'')+(fc?' fav':'')+'"'+(fc?' style="--f1:'+fc[0]+';--f2:'+fc[1]+'"':'')+' data-a="mgr" data-n="'+esc(m.n)+'">'+(fc?'<span class="fwrap" aria-hidden="true"><span class="fwm">'+crest(m.fav,92)+'</span></span>':'')+'<span class="pos-n">'+(i+1)+'</span>'+(fnd?'<span class="fndav">'+mav(m)+'<i class="fcr">'+CROWNI+'</i></span>':mav(m))+'<span class="pmain"><span class="pname">'+esc(m.n)+(REAL?medTag(m.me&&S.user?S.user.uid:m.uid):'')+(fnd?'<span class="fndtag"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18 2 7l5.5 4.5L12 4l4.5 7.5L22 7l-1 11z"/></svg>Fundador</span>':'')+(mk&&!fnd?'<span class="mktag">Creador</span>':'')+'</span><span class="psub">'+sub+'</span></span><span class="pright"><b>'+main+'</b>'+trendHtml(pm,m,i+1)+'</span></button>';
   }).slice(pod?3:0).join('');
-  return carnet()+'<h2>Clasificación</h2><div class="small muted" style="margin:2px 0 12px">'+esc(S.lg.name)+' · '+(S.rv.length+1)+(S.rv.length?' mánagers':' mánager')+' · jornada '+(REAL&&CUR?CUR:8)+' de 38</div>'+cmpRow()+seg+(raceOn?raceHtml():(REAL&&k==='j'&&rkOpts().length?rkBar():'')+(pod?podiumHtml(r,k,pm):'')+(rows?'<div class="list'+(pod?' rest':'')+'" style="margin-top:12px">'+rows+'</div>':''))+
+  return carnet()+'<h2>Clasificación</h2><div class="small muted" style="margin:2px 0 12px">'+esc(S.lg.name)+' · '+(S.rv.length+1)+(S.rv.length?' mánagers':' mánager')+' · jornada '+(REAL&&CUR?CUR:8)+' de 38</div>'+cmpRow()+seg+(raceOn?recHtml():(REAL&&k==='j'&&rkOpts().length?rkBar():'')+(pod?podiumHtml(r,k,pm):'')+(rows?'<div class="list'+(pod?' rest':'')+'" style="margin-top:12px">'+rows+'</div>':''))+
   (S.rv.length===0?'<div class="panel pad" style="margin-top:12px"><b>Invita a tus amigos</b><p class="small muted" style="margin:4px 0 10px">Comparte el código <b>'+S.lg.code+'</b> para que se unan a la liga.</p><button class="btn sm" data-a="copyInvite">Copiar invitación</button></div>':'')+
   (S.lg.admin&&!CLOUD?'<button class="btn full" data-a="addfriend">Simular que se une un amigo (demo)</button><p class="small muted" style="margin:8px 2px 0">Así verás cómo crece la clasificación cuando tus amigos entren con tu código.</p>':'');
 }
@@ -5301,6 +5394,7 @@ var A={
   sort:function(d){S.sort=d.k;S.race=false;raceStop();render()},
   race:function(){S.race=true;S.raceR=null;raceStop();render()},
   racePlay:function(){raceToggle()},
+  raceShow:function(){S.raceShow=!S.raceShow;raceStop();S.raceR=null;render()},
   raceTo:function(d){raceStop();S.raceR=+d.r;raceDraw()},
   rkr:function(d){S.rkR=+d.r;render()},
   mgr:function(d){sheetMgr(d.n)},

@@ -212,9 +212,9 @@ private fun RkBar() { UiState.ver;
 }
 
 // ---------- carrera ----------
-private class RaceM(val n: String, val uid: String, val me: Boolean, val rp: Map<Int, Int>, val ph: String)
-private class RaceD(val ms: List<RaceM>, val rounds: List<Int>)
-private fun raceData(): RaceD? {
+class RaceM(val n: String, val uid: String, val me: Boolean, val rp: Map<Int, Int>, val ph: String)
+class RaceD(val ms: List<RaceM>, val rounds: List<Int>)
+fun raceData(): RaceD? {
     val u = S.user ?: return null; if (!REAL) return null
     val ms = listOf(RaceM("Tú", u.uid, true, S.rp, S.ph)) + S.rv.map { RaceM(it.n, it.uid, false, it.rp, it.ph) }
     val done = roundsDone(); val rs = HashSet<Int>()
@@ -223,10 +223,10 @@ private fun raceData(): RaceD? {
     if (rounds.size < 2 || ms.size < 2) return null
     return RaceD(ms, rounds)
 }
-private object Race { var timerOn by mutableStateOf(false) }
+object Race { var timerOn by mutableStateOf(false) }
 
 @Composable
-private fun RaceBox() { UiState.ver;
+fun RaceBox() { UiState.ver;
     val D = raceData() ?: return
     if (!(S.raceR != null && D.rounds.contains(S.raceR!!))) S.raceR = D.rounds.last()
     var rr by remember { mutableStateOf(S.raceR!!) }
@@ -355,16 +355,16 @@ private fun RowScope.ClTile(txt: String) { UiState.ver;
 fun ViewLiga() { UiState.ver;
     if (S.sort == "cash") S.sort = "tot"
     val k = S.sort; val r = ranking()
-    val raceOn = S.race && raceData() != null
-    if (!raceOn && Race.timerOn) Race.timerOn = false
+    val raceOn = S.race && REAL && S.rv.isNotEmpty()
+    if ((!raceOn || !Rx.show) && Race.timerOn) Race.timerOn = false
     Carnet()
     H2("Clasificación")
     Small(S.lg.name + " · " + (S.rv.size + 1) + (if (S.rv.isNotEmpty()) " mánagers" else " mánager") + " · jornada " + (if (CUR != 0) CUR else 8) + " de 38", modifier = Modifier.padding(top = 2.dp, bottom = 12.dp))
     CopaCards()
     val segs = mutableListOf("tot" to "Puntos", "j" to ("Jornada " + (if (rkSel() == CUR && liveOn()) "$CUR ●" else (if (rkSel() != 0) rkSel().toString() else "–"))), "val" to "Valor")
-    if (raceData() != null) segs.add("race" to "Carrera")
+    if (REAL && S.rv.isNotEmpty()) segs.add("race" to "Récords")
     Seg(segs, if (raceOn) "race" else k, fit = "n4") { x -> if (x == "race") { S.race = true; S.raceR = null; Race.timerOn = false } else { S.sort = x; S.race = false; Race.timerOn = false }; render() }
-    if (raceOn) { RaceBox() }
+    if (raceOn) { RecBox() }
     else {
         if (REAL && k == "j" && rkOpts().isNotEmpty()) RkBar()
         val pod = r.size >= 3 && (k == "tot" || k == "j")
