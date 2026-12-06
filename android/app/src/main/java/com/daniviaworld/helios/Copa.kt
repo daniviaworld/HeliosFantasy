@@ -32,7 +32,7 @@ fun copaJ(R: CRound): String = if (R.rs.size > 1) "jornadas " + R.rs.joinToStrin
 
 class PtsR(val done: Boolean, val live: Boolean, val show: Boolean, val pts: Map<String, Int>)
 class Leg(val r: Int, val pa: Int?, val pb: Int?)
-class Tie(val a: String?, val b: String?, val pa: Int?, val pb: Int?, val w: String?, val tb: Boolean = false, val bye: Boolean = false, val legs: List<Leg> = emptyList()) {
+class Tie(val a: String?, val b: String?, val pa: Int?, val pb: Int?, val w: String?, val tb: Boolean = false, val bye: Boolean = false, val legs: List<Leg> = emptyList(), val h: String? = null) {
     val decided get() = w != TBD
 }
 class GRow(val u: String) { var pj = 0; var g = 0; var e = 0; var p = 0; var pf = 0; var pc = 0; var pts = 0 }
@@ -57,6 +57,13 @@ fun copaGroups(rsG: List<Int>, ptsOf: (Int) -> PtsR, tot: Map<String, Int>, u: L
             L.add(1, L.removeAt(L.size - 1))
         }
         for (id in gr.uids) gr.tab[id] = GRow(id)
+        // estadio de cada partido de grupo, repartido por posiciones en el grupo (como la web): con grupos impares todos juegan en casa la mitad; con pares, la diferencia es como mucho de uno
+        fun hostOf(a: String, b: String): String {
+            val U = gr.uids; val n = U.size; val i = U.indexOf(a); val j = U.indexOf(b); val d = ((j - i) % n + n) % n; val half = (n - 1) / 2
+            if (d in 1..half) return a
+            if (n % 2 == 0 && d == n / 2) { val lo = minOf(i, j); val hi = maxOf(i, j); return U[if (lo % 2 == 0) lo else hi] }
+            return b
+        }
         for (dy in gr.days) {
             val o = ptsOf(dy.r)
             dy.ties = dy.ms.map { (a, b) ->
@@ -65,7 +72,7 @@ fun copaGroups(rsG: List<Int>, ptsOf: (Int) -> PtsR, tot: Map<String, Int>, u: L
                     val ta = gr.tab[a]!!; val tb = gr.tab[b]!!; ta.pj++; tb.pj++; ta.pf += pa!!; ta.pc += pb!!; tb.pf += pb; tb.pc += pa
                     if (pa > pb) { ta.g++; ta.pts += 3; tb.p++; w = a } else if (pb > pa) { tb.g++; tb.pts += 3; ta.p++; w = b } else { ta.e++; tb.e++; ta.pts++; tb.pts++ }
                 }
-                Tie(a, b, pa, pb, w)
+                Tie(a, b, pa, pb, w, h = hostOf(a, b))
             }
         }
         gr.rows = gr.uids.map { gr.tab[it]!! }.sortedWith { x, y ->
@@ -334,7 +341,7 @@ fun cplTies(): List<Cpl> {
                 fun mk(t: Tie, pa: Int, pb: Int, x: String, home: String? = null): Cpl { val im = t.a == me; val hu = home ?: t.a ?: ""; return Cpl(t0, k, if (im) copaName(t.b) else copaName(t.a), if (im) pa else pb, if (im) pb else pa, x, (if (im) t.b else t.a) ?: "", hu, hu == me, Stad.name(hu)) }
                 if (br.groups != null && !br.groups.done) for (G in br.groups.groups) for (dy in G.days) {
                     if (hit != null || dy.r != CUR) continue
-                    for (t in dy.ties) if (hit == null && (t.a == me || t.b == me) && t.pa != null && t.w == TBD) hit = mk(t, t.pa, t.pb!!, "Grupo ${G.name} · jornada $CUR")
+                    for (t in dy.ties) if (hit == null && (t.a == me || t.b == me) && t.pa != null && t.w == TBD) hit = mk(t, t.pa, t.pb!!, "Grupo ${G.name} · jornada $CUR", t.h)
                 }
                 if (hit == null) for (R in br.rounds) {
                     if (hit != null || !R.rs.contains(CUR)) continue

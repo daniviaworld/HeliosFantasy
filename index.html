@@ -3684,6 +3684,9 @@ function copaGroups(c,rsG,ptsOf,tot,u){
       L.splice(1,0,L.pop());
     }
     gr.uids.forEach(function(id){gr.tab[id]={u:id,pj:0,g:0,e:0,p:0,pf:0,pc:0,pts:0}});
+    /* estadio de cada partido de grupo, repartido por posiciones en el grupo: con grupos impares todos juegan en casa la mitad de sus partidos; con pares, la diferencia es como mucho de uno */
+    var hostOf=function(a,b){var U=gr.uids,n=U.length,i=U.indexOf(a),j=U.indexOf(b),d=((j-i)%n+n)%n,half=Math.floor((n-1)/2);
+      if(d>=1&&d<=half)return a;if(n%2===0&&d===n/2){var lo=Math.min(i,j),hi=Math.max(i,j);return U[lo%2===0?lo:hi]}return b};
     gr.days.forEach(function(dy){
       var o=ptsOf(dy.r);
       dy.ties=dy.ms.map(function(mm){
@@ -3692,7 +3695,7 @@ function copaGroups(c,rsG,ptsOf,tot,u){
           var ta=gr.tab[a],tb=gr.tab[b];ta.pj++;tb.pj++;ta.pf+=pa;ta.pc+=pb;tb.pf+=pb;tb.pc+=pa;
           if(pa>pb){ta.g++;ta.pts+=3;tb.p++;w=a}else if(pb>pa){tb.g++;tb.pts+=3;ta.p++;w=b}else{ta.e++;tb.e++;ta.pts++;tb.pts++}
         }
-        return {a:a,b:b,pa:pa,pb:pb,w:w,legs:[]};
+        return {a:a,b:b,pa:pa,pb:pb,w:w,legs:[],h:hostOf(a,b)};
       });
     });
     gr.rows=gr.uids.map(function(id){return gr.tab[id]}).sort(function(x,y){
@@ -3760,7 +3763,7 @@ function copaTieHtml(t){
   var det='';
   if(t.legs&&t.legs.length>1&&t.legs.some(function(g){return g.pa!=null}))det='<small class="ctb">'+t.legs.map(function(g,i){return (i?'Vuelta':'Ida')+' '+(g.pa!=null?g.pa+'–'+g.pb:'pendiente')}).join(' · ')+(t.w!==undefined?' · global':'')+'</small>';
   /* estadio: partido único y grupos en casa del primero; ida y vuelta, ida en casa del primero y vuelta en la del segundo */
-  var ok=function(u){return u!==undefined&&u!==null},stx=(REAL&&ok(t.a)&&ok(t.b))?'<small class="ctb ctst">🏟️ '+(t.legs&&t.legs.length>1?'Ida en '+esc(stName(t.a))+' · vuelta en '+esc(stName(t.b)):esc(stName(t.a)))+'</small>':'';
+  var ok=function(u){return u!==undefined&&u!==null},stx=(REAL&&ok(t.a)&&ok(t.b))?'<small class="ctb ctst">🏟️ '+(t.legs&&t.legs.length>1?'Ida en '+esc(stName(t.a))+' · vuelta en '+esc(stName(t.b)):esc(stName(t.h||t.a)))+'</small>':'';
   return '<div class="ctie">'+nm(t.a,t.w!==undefined&&t.w===t.a)+sc+nm(t.b,t.w!==undefined&&t.w===t.b)+det+stx+(t.tb?'<small class="ctb">Empate global: pasa quien va mejor en la clasificación general</small>':'')+'</div>';
 }
 function copaMine(br){
@@ -4744,7 +4747,7 @@ function cplTies(){
         if(br.groups&&!br.groups.done){
           br.groups.groups.forEach(function(G){G.days.forEach(function(dy){
             if(hit||dy.r!==CUR)return;
-            dy.ties.forEach(function(t){if(!hit&&(t.a===me||t.b===me)&&t.pa!=null&&t.w===undefined)hit=mk(t,t.pa,t.pb,'Grupo '+G.name+' · jornada '+CUR)});
+            dy.ties.forEach(function(t){if(!hit&&(t.a===me||t.b===me)&&t.pa!=null&&t.w===undefined)hit=mk(t,t.pa,t.pb,'Grupo '+G.name+' · jornada '+CUR,t.h)});
           })});
         }
         if(!hit)br.rounds.forEach(function(R){
