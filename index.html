@@ -388,7 +388,7 @@ select.inp{font-size:15px}
 .cpl-n.l{text-align:right}
 .cpl-s{font:800 24px/1 var(--font-display);white-space:nowrap}
 .cpl-s em{font-style:normal;color:var(--muted);margin:0 4px}
-.cpl-x{display:block;margin-top:3px;font:600 11px/1.2 var(--font-body);color:var(--muted);text-align:center}
+.cpl-x{display:block;margin-top:3px;font:600 11px/1.2 var(--font-body);color:var(--muted);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cpl-2 .cpl-x{display:none}
 body.cpl-on main{padding-bottom:calc(176px + env(safe-area-inset-bottom,0px))}
 body.cpl-on.cpl-2 main{padding-bottom:calc(214px + env(safe-area-inset-bottom,0px))}
@@ -1661,6 +1661,8 @@ h3.hpos .pos{font-size:11px;padding:3px 7px;box-shadow:0 2px 6px rgba(0,0,0,.35)
 #duel .du-live i{width:7px;height:7px;border-radius:50%;background:#FF4060;box-shadow:0 0 8px #FF4060;animation:cplp 1.6s ease-in-out infinite}
 #duel .du-x{margin-left:auto;width:38px;height:38px;border-radius:50%;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:#fff;font:700 17px/1 var(--font-body);cursor:pointer}
 #duel .du-stage{margin:8px 0 0;color:rgba(230,236,255,.72);font:600 13px/1.3 var(--font-body)}
+#duel .du-stad{margin:4px 0 0;color:rgba(230,236,255,.72);font:600 13px/1.3 var(--font-body)}#duel .du-stad b{color:#fff;font-weight:800}
+#duel .du-i-st{margin-top:18px;max-width:86vw;padding:7px 16px;border-radius:999px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.22);font:800 15px/1.2 var(--font-body);color:#fff;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;opacity:0;animation:duFade .35s ease .85s forwards}
 #duel .du-board{margin-top:14px;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:8px;padding:16px 12px;border-radius:22px;
   background:linear-gradient(180deg,rgba(255,255,255,.1),rgba(255,255,255,.03));border:1px solid rgba(255,255,255,.16);box-shadow:0 18px 40px rgba(0,0,0,.35)}
 #duel .du-side{display:flex;flex-direction:column;align-items:center;gap:7px;min-width:0}
@@ -3521,9 +3523,20 @@ function viewPerfil(){
     pushHtml()+
     (CLOUD&&S.user?'<section><h3>Cuenta</h3><div class="panel pad" style="display:flex;align-items:center;justify-content:space-between;gap:12px"><div style="min-width:0"><b>Sesión iniciada</b><div class="small muted" style="overflow:hidden;text-overflow:ellipsis">'+esc(S.user.email||'')+'</div></div><button class="btn ghost sm" data-a="signOut">Cerrar sesión</button></div></section>':'')+'<section><h3>Privacidad</h3><div class="panel pad"><p class="small muted" style="margin:0 0 10px">Qué datos guardamos, para qué y cómo pedir su borrado.</p><button class="btn full" style="margin-top:0" data-a="privacy">Leer la política de privacidad</button></div></section>';
 }
+var STD=null;
+function stSection(){
+  if(!(REAL&&CLOUD&&S.user))return '';
+  var cur=ST[S.user.uid];stLoad(S.user.uid);
+  var v=STD!=null?STD:(cur||'');
+  return '<section><h3>🏟️ Tu estadio</h3><div class="panel pad"><p class="small muted" style="margin:0 0 8px">En Copa y Champions de ida y vuelta, un partido se juega en tu estadio y el otro en el del rival. Sale en el marcador en directo y en el duelo.</p><label class="small muted" for="stIn" style="display:block;margin-bottom:4px">Nombre del estadio (máx. 30 letras)</label><input id="stIn" class="inp" maxlength="30" autocomplete="off" placeholder="Estadio de '+esc(S.user.name||'tu equipo')+'" value="'+esc(v)+'" style="width:100%"><div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button class="btn sm" data-a="stSave">Guardar estadio</button>'+(cur?'<button class="btn ghost sm" data-a="stDel">Quitar nombre</button>':'')+'</div></div></section>';
+}
+function stPut(n,msg){
+  var u=S.user.uid;
+  db.collection('stadiums').doc(u).set({n:n,at:Date.now()}).then(function(){ST[u]=n;STT[u]=Date.now();STD=null;render();toast(msg)}).catch(function(e){toast('No se pudo guardar el estadio: '+fbErr(e))});
+}
 function viewProfile(){
   var me={n:S.user?S.user.name:'Tú',ph:S.ph||''};
-  return '<section><h3>Foto y equipo favorito</h3><div class="panel pad" style="display:flex;align-items:center;gap:14px">'+mav(me,'xl')+'<div style="flex:1;min-width:0"><b>'+esc(me.n)+'</b><div class="small muted" style="margin:2px 0 8px">Tu foto se ve en la clasificación.</div><div style="display:flex;gap:8px;flex-wrap:wrap"><label class="btn sm" for="phIn" style="cursor:pointer">'+(S.ph?'Cambiar foto':'Subir foto')+'</label>'+(S.ph?'<button class="btn ghost sm" data-a="phDel">Quitar</button>':'')+'<input id="phIn" type="file" accept="image/*" hidden></div><div style="margin-top:12px"><label class="small muted" for="favSel" style="display:block;margin-bottom:4px">Equipo favorito (colorea tu tarjeta)</label><select id="favSel" class="inp" style="width:100%">'+favOpts()+'</select></div></div></div></section>'
+  return '<section><h3>Foto y equipo favorito</h3><div class="panel pad" style="display:flex;align-items:center;gap:14px">'+mav(me,'xl')+'<div style="flex:1;min-width:0"><b>'+esc(me.n)+'</b><div class="small muted" style="margin:2px 0 8px">Tu foto se ve en la clasificación.</div><div style="display:flex;gap:8px;flex-wrap:wrap"><label class="btn sm" for="phIn" style="cursor:pointer">'+(S.ph?'Cambiar foto':'Subir foto')+'</label>'+(S.ph?'<button class="btn ghost sm" data-a="phDel">Quitar</button>':'')+'<input id="phIn" type="file" accept="image/*" hidden></div><div style="margin-top:12px"><label class="small muted" for="favSel" style="display:block;margin-bottom:4px">Equipo favorito (colorea tu tarjeta)</label><select id="favSel" class="inp" style="width:100%">'+favOpts()+'</select></div></div></div></section>'+stSection()
 }
 
 /* ---- Herramientas del administrador ---- */
@@ -3645,6 +3658,15 @@ function copaKOr(n,c){return copaFmt(c)==='groups'?Math.round(Math.log(copaQ(n))
 function copaTotal(n,c){return (copaFmt(c)==='groups'?copaGM(n):0)+copaKOr(n,c)*copaLegs(c)}
 function copaPrize(c){return c&&c.prize!=null?+c.prize:(CMP==='cl'?30:20)}
 function copaStage(n){return n===2?'Final':n===4?'Semifinales':n===8?'Cuartos de final':n===16?'Octavos de final':'Ronda de '+n}
+/* ===== Estadios: cada mánager pone nombre a su estadio (stadiums/{uid}, aparte de members). En ida y vuelta, la ida en casa del primero del cruce y la vuelta en casa del segundo; partido único y grupos, en casa del primero. ===== */
+var ST={},STT={};
+function stClean(v){return String(v||'').replace(/[\u0000-\u001f\u007f<>]/g,'').replace(/\s+/g,' ').trim().slice(0,30)}
+function stLoad(u){
+  if(!u||!(REAL&&CLOUD&&typeof db!=='undefined'&&db))return;
+  if(STT[u]&&Date.now()-STT[u]<10*60000)return;STT[u]=Date.now();
+  db.collection('stadiums').doc(u).get().then(function(d){var n=d.exists?stClean((d.data()||{}).n):'';if((ST[u]||'')!==n){ST[u]=n;softRender()}else ST[u]=n}).catch(function(){});
+}
+function stName(u){stLoad(u);var n=ST[u];return n?n:'Estadio de '+copaName(u)}
 function copaName(u){if(S.user&&u===S.user.uid)return S.user.name||'Tú';var m=S.rv.filter(function(x){return x.uid===u})[0];return m?m.n:'Mánager'}
 function copaJ(R){return R.rs.length>1?'jornadas '+R.rs.join(' y '):'jornada '+R.rs[0]}
 function copaGroups(c,rsG,ptsOf,tot,u){
@@ -4301,7 +4323,7 @@ function duelHtml(h){
   var ba=best(A),bb=best(B),star=function(lab,o){return '<div class="du-st"><small>'+lab+'</small><b>'+(o?esc(P[o.id].n):'—')+'</b><span>'+(o?o.pt+' pts':'')+'</span></div>'};
   var inB={};B.all.forEach(function(o){inB[o.a]=1});var com=A.all.filter(function(o){return inB[o.a]}).map(function(o){return P[o.id].n});
   return '<div class="du-in"><div class="du-top"><span class="du-comp">'+(h.k==='cl'?'★ ':'🏆 ')+esc(h.t)+'</span><span class="du-live"><i></i>EN DIRECTO</span><button class="du-x" data-a="duelClose" aria-label="Cerrar">✕</button></div>'+
-    '<p class="du-stage">'+esc(h.x)+'</p>'+
+    '<p class="du-stage">'+esc(h.x)+'</p>'+(h.st?'<p class="du-stad">🏟️ <b>'+esc(h.st)+'</b> · '+(h.home?'juegas en casa':'juegas fuera')+'</p>':'')+
     '<div class="du-board"><div class="du-side'+(d>0?' w':'')+'">'+mav(ma,'xl')+'<b>Tú</b></div><div class="du-score"><b class="'+(d>0?'w':'')+'">'+h.l+'</b><em>–</em><b class="'+(d<0?'w':'')+'">'+h.r+'</b></div><div class="du-side'+(d<0?' w':'')+'">'+mav(mb,'xl')+'<b>'+esc(h.n)+'</b></div></div>'+
     '<div class="du-bar" role="img" aria-label="Reparto de puntos"><i style="width:'+pc+'%"></i></div><p class="du-msg">'+msg+'</p>'+
     '<div class="du-kp"><div class="du-k"><b>'+A.cnt.pre+' · '+B.cnt.pre+'</b><span>Por jugar</span></div><div class="du-k"><b>'+A.cnt['in']+' · '+B.cnt['in']+'</b><span>Jugando ahora</span></div><div class="du-k"><b>'+A.cnt.post+' · '+B.cnt.post+'</b><span>Ya jugaron</span></div></div>'+
@@ -4315,7 +4337,7 @@ function duelIntro(h){
   var rm=S.rv.filter(function(x){return x.uid===h.u})[0]||{};
   return '<div class="du-intro" aria-hidden="true"><div class="du-flash"></div><div class="du-i-comp">'+(h.k==='cl'?'★ ':'🏆 ')+esc(h.t)+'</div>'+
     '<div class="du-i-row"><div class="du-i-m l">'+mav({n:S.user.name||'Tú',ph:S.ph||''},'xl')+'<b>Tú</b></div><div class="du-vs">VS</div><div class="du-i-m r">'+mav({n:h.n,ph:rm.ph||''},'xl')+'<b>'+esc(h.n)+'</b></div></div>'+
-    '<div class="du-load"><i></i></div><div class="du-lt">Cargando el duelo…</div></div>';
+    (h.st?'<div class="du-i-st">🏟️ '+esc(h.st)+'</div>':'')+'<div class="du-load"><i></i></div><div class="du-lt">Cargando el duelo…</div></div>';
 }
 function duelOpen(k){
   var h=cplTies().filter(function(x){return x.k===k})[0];if(!h)return;
@@ -4715,7 +4737,7 @@ function cplTies(){
         var c=copaCfg();
         if(!c||!copaDrawn(c)||(c.rounds||[]).map(Number).indexOf(CUR)<0)return;
         var br=copaBracket();if(!br)return;
-        var hit=null,mk=function(t,pa,pb,x){var im=t.a===me;return {t:k[1],a:k[2],k:k[0],u:im?t.b:t.a,n:im?copaName(t.b):copaName(t.a),l:im?pa:pb,r:im?pb:pa,x:x}};
+        var hit=null,mk=function(t,pa,pb,x,hu){var im=t.a===me;hu=hu||t.a;return {t:k[1],a:k[2],k:k[0],u:im?t.b:t.a,n:im?copaName(t.b):copaName(t.a),l:im?pa:pb,r:im?pb:pa,x:x,hu:hu,home:hu===me,st:stName(hu)}};
         if(br.groups&&!br.groups.done){
           br.groups.groups.forEach(function(G){G.days.forEach(function(dy){
             if(hit||dy.r!==CUR)return;
@@ -4730,7 +4752,7 @@ function cplTies(){
             if(!lg||lg.pa==null)return;
             var two=t.legs.length>1,x=R.stage+(two?(R.rs.indexOf(CUR)===0?' · ida':' · vuelta'):' · jornada '+CUR);
             if(two&&t.pa!=null)x+=' · global '+(t.a===me?t.pa+'–'+t.pb:t.pb+'–'+t.pa);
-            hit=mk(t,lg.pa,lg.pb,x);
+            hit=mk(t,lg.pa,lg.pb,x,two&&R.rs.indexOf(CUR)>0?t.b:t.a);
           });
         });
         if(hit)out.push(hit);
@@ -4751,7 +4773,7 @@ function cplUpdate(){
     return '<button class="cpl-b'+(h.k==='cl'?' k-cl':'')+'" data-a="duelOpen" data-k="'+h.k+'" aria-label="'+esc(h.t+': tú '+h.l+', '+h.n+' '+h.r+'. En directo. Ver el duelo')+'">'+
       '<span class="cpl-r"><span class="cpl-k"><i class="cpl-d" aria-hidden="true"></i>'+esc(h.t)+'</span>'+
       '<span class="cpl-n l'+lw+'">Tú</span><b class="cpl-s">'+h.l+'<em>–</em>'+h.r+'</b><span class="cpl-n'+rw+'">'+esc(h.n)+'</span></span>'+
-      '<small class="cpl-x">'+esc(h.x)+'</small></button>';
+      '<small class="cpl-x">'+(h.st?'🏟️ '+esc(h.st)+' · ':'')+esc(h.x)+'</small></button>';
   }).join('');
   el.hidden=false;
 }
@@ -5427,6 +5449,8 @@ var A={
       S.bids={};S.bidsRaw=null;S.admOpen=false;toast('Liga reiniciada');render();
     },function(e){SEED_EX=[];mktInit=false;toast(fbErr(e))});
   },
+  stSave:function(){if(!(CLOUD&&S.user))return;var i=$('#stIn'),n=stClean(i?i.value:STD);if(n.length<3){toast('Escribe un nombre de al menos 3 letras');return}stPut(n,'Estadio guardado: '+n)},
+  stDel:function(){if(!(CLOUD&&S.user))return;stPut('','Ahora tu estadio es «Estadio de '+(S.user.name||'')+'»')},
   phDel:function(){S.ph='';try{localStorage.removeItem('helios.ph.'+S.user.uid)}catch(x){}queueSave();render();toast('Foto quitada')},
   idealR:function(d){S.idealR=+d.r;render()},
   atab:function(d){S.atab=d.t;window.scrollTo(0,0);render()},
@@ -5724,7 +5748,7 @@ document.addEventListener('click',function(e){
   if(dragAt&&Date.now()-dragAt<600&&e.target.closest('[data-dk]')){dragAt=0;e.preventDefault();return}
   var b=e.target.closest('[data-a]');if(!b)return;var f=A[b.dataset.a];if(f){var o0=CMP;if(/^copa/.test(b.dataset.a))CMP=b.dataset.cmp||(S.tab==='cl'?'cl':'copa');try{f(b.dataset,b)}finally{CMP=o0}}
 });
-document.addEventListener('input',function(e){
+document.addEventListener('input',function(e){if(e.target&&e.target.id==='stIn'){STD=e.target.value;return}
   if(e.target&&e.target.id==='drQ'){S.dq=e.target.value;var dr=$('#drRes');render();var di=$('#drQ');if(di&&di.focus){di.focus();try{di.setSelectionRange(di.value.length,di.value.length)}catch(x){}}return}
   if(e.target&&e.target.id==='admQ'){S.admQ=e.target.value;var ar=$('#admRes');if(ar)ar.innerHTML=admRows()}
   if(e.target&&e.target.id==='srchIn'){S.q=e.target.value;var r=$('#srchRes');if(r)r.innerHTML=searchRows()}

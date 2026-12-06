@@ -152,7 +152,10 @@ private fun DuelIntro(h: Cpl, pal: DuPal, t: Long) {
                     style = androidx.compose.ui.text.TextStyle(shadow = androidx.compose.ui.graphics.Shadow(pal.da, Offset(0f, 0f), 24f)),
                     modifier = Modifier.align(Alignment.TopCenter).padding(top = 22.dp).graphicsLayer { alpha = v; val s = 3f - 2f * vs; scaleX = s; scaleY = s })
             }
-            Box(Modifier.padding(top = 30.dp).width(200.dp).height(5.dp).clip(RoundedCornerShape(9.dp)).background(Color.White.copy(alpha = .15f))) {
+            if (h.st.isNotEmpty()) Text("🏟️ " + h.st, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(top = 18.dp).widthIn(max = 320.dp).graphicsLayer { alpha = pr(t, 850, 350) }.clip(RoundedCornerShape(999.dp)).background(Color.White.copy(alpha = .1f))
+                    .border(1.dp, Color.White.copy(alpha = .22f), RoundedCornerShape(999.dp)).padding(horizontal = 16.dp, vertical = 7.dp))
+            Box(Modifier.padding(top = if (h.st.isNotEmpty()) 22.dp else 30.dp).width(200.dp).height(5.dp).clip(RoundedCornerShape(9.dp)).background(Color.White.copy(alpha = .15f))) {
                 Box(Modifier.fillMaxHeight().fillMaxWidth(easeInOutF(pr(t, 100, 1250))).background(Brush.horizontalGradient(listOf(pal.da, pal.db))))
             }
             Text("Cargando el duelo…", color = Soft.copy(alpha = .7f), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 10.dp).graphicsLayer { alpha = pr(t, 300, 300) })
@@ -227,6 +230,10 @@ private fun DuelBody(h: Cpl, pal: DuPal, pulse: State<Long>) {
         }
     }
     Text(h.x, color = Soft.copy(alpha = .72f), fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 8.dp))
+    if (h.st.isNotEmpty()) Text(androidx.compose.ui.text.buildAnnotatedString {
+        append("🏟️ "); pushStyle(androidx.compose.ui.text.SpanStyle(color = Color.White, fontWeight = FontWeight.ExtraBold)); append(h.st); pop()
+        append(if (h.home) " · juegas en casa" else " · juegas fuera")
+    }, color = Soft.copy(alpha = .72f), fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 4.dp))
     // marcador
     val br = RoundedCornerShape(22.dp)
     Row(Modifier.padding(top = 14.dp).fillMaxWidth().clip(br).background(Brush.verticalGradient(listOf(Color.White.copy(alpha = .1f), Color.White.copy(alpha = .03f)))).border(1.dp, Color.White.copy(alpha = .16f), br)

@@ -73,7 +73,7 @@ fun CplFloat(modifier: Modifier) {
                     }
                     Text(h.n, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = if (h.r >= h.l) C.fg else C.muted)
                 }
-                if (!two) Text(h.x, color = C.muted, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 3.dp))
+                if (!two) Text((if (h.st.isNotEmpty()) "🏟️ " + h.st + " · " else "") + h.x, color = C.muted, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.fillMaxWidth().padding(top = 3.dp))
             }
         }
     }

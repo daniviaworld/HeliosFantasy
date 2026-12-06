@@ -317,7 +317,7 @@ fun copaSeal() {
 }
 
 /** Marcador flotante de tu cruce de Copa/Champions en directo. */
-class Cpl(val t: String, val k: String, val n: String, val l: Int, val r: Int, val x: String, val u: String = "")
+class Cpl(val t: String, val k: String, val n: String, val l: Int, val r: Int, val x: String, val u: String = "", val hu: String = "", val home: Boolean = false, val st: String = "")
 fun cplTies(): List<Cpl> {
     val out = ArrayList<Cpl>()
     val u = S.user ?: return out
@@ -331,7 +331,7 @@ fun cplTies(): List<Cpl> {
                 if (!copaDrawn(c) || !listOf0(c["rounds"]).map { numD(it).toInt() }.contains(CUR)) return@withCmp
                 val br = copaBracket() ?: return@withCmp
                 var hit: Cpl? = null
-                fun mk(t: Tie, pa: Int, pb: Int, x: String): Cpl { val im = t.a == me; return Cpl(t0, k, if (im) copaName(t.b) else copaName(t.a), if (im) pa else pb, if (im) pb else pa, x, (if (im) t.b else t.a) ?: "") }
+                fun mk(t: Tie, pa: Int, pb: Int, x: String, home: String? = null): Cpl { val im = t.a == me; val hu = home ?: t.a ?: ""; return Cpl(t0, k, if (im) copaName(t.b) else copaName(t.a), if (im) pa else pb, if (im) pb else pa, x, (if (im) t.b else t.a) ?: "", hu, hu == me, Stad.name(hu)) }
                 if (br.groups != null && !br.groups.done) for (G in br.groups.groups) for (dy in G.days) {
                     if (hit != null || dy.r != CUR) continue
                     for (t in dy.ties) if (hit == null && (t.a == me || t.b == me) && t.pa != null && t.w == TBD) hit = mk(t, t.pa, t.pb!!, "Grupo ${G.name} · jornada $CUR")
@@ -345,7 +345,7 @@ fun cplTies(): List<Cpl> {
                         val two = t.legs.size > 1
                         var x = R.stage + (if (two) (if (R.rs.indexOf(CUR) == 0) " · ida" else " · vuelta") else " · jornada $CUR")
                         if (two && t.pa != null) x += " · global " + (if (t.a == me) "${t.pa}–${t.pb}" else "${t.pb}–${t.pa}")
-                        hit = mk(t, lg.pa, lg.pb!!, x)
+                        hit = mk(t, lg.pa, lg.pb!!, x, if (two && R.rs.indexOf(CUR) > 0) t.b else t.a)
                     }
                 }
                 hit?.let { out.add(it) }

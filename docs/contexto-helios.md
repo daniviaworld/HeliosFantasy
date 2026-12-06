@@ -912,19 +912,13 @@ Madrid es REA).
     use sendPush de push.js (Web Push + FCM) y limite el texto; pedir
     confirmación antes de enviar. Redesplegar Functions (desplegar.bat).
 
--   **Estadio del mánager** (idea del usuario, web y app iguales):
-    -   Perfil: campo «🏟️ Nombre de tu estadio» (máx. ~30 caracteres);
-        sin nombre → «Estadio de {nombre}».
-    -   NO guardarlo en members/{uid} (se escribe entero y las versiones
-        antiguas lo borrarían). Guardarlo aparte, legible por la liga
-        (p. ej. leagues/{id}/stadiums/{uid} o similar) + regla de
-        Firestore para desplegar.
-    -   Local: ida en casa de uno y vuelta en casa del otro; partido único
-        y grupos, en casa del primero del cruce (t.a).
-    -   Mostrarlo en el marcador flotante de Copa y Champions (cplTies),
-        en la animación de carga al pulsarlo, en la pantalla del partido
-        y discreto en los cuadros.
-    -   Solo se muestra: no toca puntos, dinero ni resultados.
+-   **Estadio del mánager: HECHO el 6-12 (web y app 0.7.0).** Se guarda en
+    `stadiums/{uid}` = {n (≤30), at}, lo leen todos y cada uno escribe el
+    suyo (regla en firestore.rules: hay que publicarla). Sin nombre →
+    «Estadio de {nombre}». Local: grupos y partido único en casa de t.a;
+    ida y vuelta, ida en t.a y vuelta en t.b. Sale en el perfil, la
+    cápsula (cplTies → hu/home/st), la intro y la pantalla del duelo.
+    Pendiente opcional: mostrarlo también en los cuadros de Copa/Champions.
 
 ### Precios de mercado, plantillas y fotos (lunes 7 o martes 8 de diciembre de 2026)
 

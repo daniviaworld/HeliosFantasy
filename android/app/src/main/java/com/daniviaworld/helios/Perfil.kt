@@ -70,6 +70,7 @@ fun ViewPerfil() {
             val opts = listOf("" to "Sin equipo") + TEAMN.keys.sortedBy { sn(TEAMN[it]) }.map { it to (TEAMN[it] ?: it) }
             Pick(opts, S.fav) { S.fav = it; S.saved = false; Cloud.queueSave(); render(); toast(if (it.isNotEmpty()) "Equipo favorito: " + (TEAMN[it] ?: it) else "Tarjeta sin equipo") }
         }
+        StadSection(u.uid, nm)
         MedShelf(u.uid)
         PosChart(u.uid)
     }
@@ -146,4 +147,25 @@ fun ColumnScope.PrivacyText() { UiState.ver;
         H3(h); Text(t, color = C.fg, fontSize = 15.sp, lineHeight = 21.sp)
     }
     Btn("Cerrar", full = true) { Ui.close() }
+}
+
+/** 🏟️ Tu estadio (stSection de la web): nombre que sale en Copa y Champions. Se guarda en stadiums/{uid}, aparte de las ligas. */
+@androidx.compose.runtime.Composable
+private fun StadSection(uid: String, nm: String) {
+    Stad.load(uid)
+    val cur = Stad.names[uid] ?: ""
+    val v = androidx.compose.runtime.remember(cur) { androidx.compose.runtime.mutableStateOf(cur) }
+    H3("🏟️ Tu estadio")
+    Panel(pad = true) {
+        Small("En Copa y Champions de ida y vuelta, un partido se juega en tu estadio y el otro en el del rival. Sale en el marcador en directo y en el duelo.")
+        FieldLabel("Nombre del estadio (máx. 30 letras)")
+        Inp(v.value, { v.value = it }, ph = "Estadio de $nm", max = 30)
+        Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Btn("Guardar estadio", sm = true) {
+                val n = Stad.clean(v.value)
+                if (n.length < 3) toast("Escribe un nombre de al menos 3 letras") else Stad.put(n, "Estadio guardado: $n")
+            }
+            if (cur.isNotEmpty()) Btn("Quitar nombre", sm = true) { Stad.put("", "Ahora tu estadio es «Estadio de $nm»") { v.value = "" } }
+        }
+    }
 }
