@@ -423,6 +423,7 @@ fun sheetMenu() = Ui.open {
         if (S.lg.id != null) MenuRow("Ajustes de la liga", "Reglas, código de invitación y fórmula de puntos de " + S.lg.name) { go("set") }
         MenuRow("Mis ligas", "Cambiar de liga, crear o unirte con código") { go("leagues") }
         if (S.lg.id != null) MenuRow("Invitar amigos", "Copiar el código " + S.lg.code) { Ui.copy(inviteText(), "Invitación copiada") }
+        MenuRow("📖 Cómo se juega", "Puntos, mercado, cláusulas y competiciones") { sheetGuide() }
         val sn = supNew()
         MenuRow("📩 Soporte y contacto" + (if (sn > 0) " 🔴" else ""), if (sn > 0) "Tienes " + (if (sn == 1) "una respuesta nueva" else "$sn respuestas nuevas") else "Cuéntanos un fallo, una idea o una duda") { sheetSupport() }
         if (S.user != null) MenuRow("Cerrar sesión", S.user!!.email, last = true) { Ui.close(); Cloud.signOut() }

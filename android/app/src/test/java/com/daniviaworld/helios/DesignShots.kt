@@ -194,6 +194,9 @@ class DesignShots {
             sheetCarnet(); shot("carnet"); FOUNDER_UIDS = old
             Sup.list = listOf(mapOf("k" to "bug", "x" to "Al vender a un jugador el saldo no se actualizó hasta recargar.", "ts" to 1764950000000L, "st" to "done", "re" to "¡Gracias! Ya está arreglado en la versión 0.6.3.", "rts" to 1764990000000L))
             S.tab = "market"; sheetSupport(); shot("soporte"); Ui.close(); S.tab = "liga"; render()
+            sheetGuide(); shot("guia"); rule.onNodeWithText("Qué suma y qué resta cada jugador").performClick(); render(); shot("guia-puntos")
+            rule.onNodeWithText("Primas y cómo cambian los precios").performClick(); render(); shot("guia-dinero")
+            rule.onNodeWithText("Competiciones entre mánagers").performClick(); render(); shot("guia-copa"); Ui.close(); render()
         }
         println("CAPTURAS EN " + dir.absolutePath)
     }

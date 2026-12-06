@@ -3,6 +3,7 @@ package com.daniviaworld.helios
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
+import android.graphics.Picture
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -28,6 +29,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import kotlinx.coroutines.delay
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -141,7 +144,22 @@ private fun CarnetView() { UiState.ver; Cr.remote
     val o = crAll(); val t = crSum(o); val ci = crCat(t.xp); val nx = CATS.getOrNull(ci + 1)
     SheetTitle("Carnet de mánager")
     Small("Tu categoría sube con lo que consigues en todas tus ligas y temporadas.", modifier = Modifier.padding(top = 2.dp, bottom = 12.dp))
-    IdCard(t, ci)
+    // compartir como imagen (idShare de la web): sin brillo ni trama, fondo azul noche
+    var shot by remember { mutableStateOf(false) }
+    val pic = remember { Picture() }
+    var pw by remember { mutableStateOf(0) }; var ph by remember { mutableStateOf(0) }
+    LaunchedEffect(shot) {
+        if (!shot) return@LaunchedEffect
+        delay(350)
+        try { sharePic(pic, pw, ph, "carnet-helios.png", "Mi carnet de Helios Fantasy") } catch (e: Exception) { toast("No se pudo crear la imagen") }
+        shot = false
+    }
+    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+        Box(Modifier.widthIn(max = 400.dp).shot(shot, pic) { w, h -> pw = w; ph = h }.let { if (shot) it.background(Color(0xFF0B1240)) else it }) { IdCard(t, ci, shot) }
+    }
+    Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.Center) {
+        Btn("📤 Compartir carnet", "ghost", sm = true, enabled = !shot) { toast("Preparando la imagen…"); shot = true }
+    }
     // progreso a la siguiente categoría
     Row(Modifier.fillMaxWidth().padding(top = 14.dp, start = 2.dp, end = 2.dp), verticalAlignment = Alignment.Bottom) {
         Text("${t.xp} puntos de carrera", color = C.fg, fontWeight = FontWeight.Bold, fontSize = 13.sp, modifier = Modifier.weight(1f))
@@ -194,21 +212,21 @@ private fun CarnetView() { UiState.ver; Cr.remote
 
 /** La tarjeta (.idc de la web): proporción de un carnet real, metal de la categoría, chip y brillo holográfico. */
 @Composable
-fun IdCard(t: CrT, ci: Int) { UiState.ver
+fun IdCard(t: CrT, ci: Int, shot: Boolean = false) { UiState.ver
     val c = CATS[ci]; val u = S.user ?: return; val nm = u.name.ifEmpty { "Mánager" }; val leg = ci == 6
     val fg = if (leg) Color(0xFFFFE7A3) else Color.White
     val r = RoundedCornerShape(18.dp); val loop = loopMs(5500)
-    Box(Modifier.fillMaxWidth().widthIn(max = 400.dp).aspectRatio(1.586f).shadow(14.dp, r).clip(r)
+    Box(Modifier.fillMaxWidth().widthIn(max = 400.dp).aspectRatio(1.586f).shadow(if (shot) 0.dp else 14.dp, r).clip(r)
         .background(Brush.linearGradient(0f to c.c1, .52f to c.c2, 1f to c.c3, start = Offset.Zero, end = Offset.Infinite))
         .drawWithContent {
             // guilloché: círculos finos desde abajo a la derecha y rayado diagonal
             val o = Offset(size.width * .92f, size.height * 1.18f); val st = 6.dp.toPx(); var rr = st
-            while (rr < size.width * 1.6f) { drawCircle(Color.White.copy(alpha = .075f), rr, o, style = Stroke(1.dp.toPx())); rr += st }
+            while (!shot && rr < size.width * 1.6f) { drawCircle(Color.White.copy(alpha = .075f), rr, o, style = Stroke(1.dp.toPx())); rr += st }
             drawContent()
             // brillo holográfico que cruza la tarjeta
             val p = if (Fx.on) (loop.value / 5500f) else .5f
             val k = ((p - .35f) / .4f).coerceIn(0f, 1f); val x = size.width * (1.2f - 1.8f * k) - size.width * .3f
-            if (k > 0f && k < 1f) drawRect(Brush.linearGradient(listOf(Color.Transparent, Color.White.copy(alpha = .28f), Color(0x1FA0DCFF), Color.Transparent), Offset(x, 0f), Offset(x + size.width * .6f, size.height * .35f)))
+            if (!shot && k > 0f && k < 1f) drawRect(Brush.linearGradient(listOf(Color.Transparent, Color.White.copy(alpha = .28f), Color(0x1FA0DCFF), Color.Transparent), Offset(x, 0f), Offset(x + size.width * .6f, size.height * .35f)))
             drawRoundRect(Color.White.copy(alpha = .28f), cornerRadius = CornerRadius(18.dp.toPx()), style = Stroke(1.dp.toPx()))
         }) {
         Column(Modifier.fillMaxSize()) {

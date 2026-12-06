@@ -667,6 +667,14 @@ main{padding-bottom:calc(108px + env(safe-area-inset-bottom,0px))}
 .id-lad{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.id-lad span{display:flex;flex-direction:column;align-items:center;gap:2px;padding:7px 2px;border-radius:10px;background:var(--surface-2,rgba(255,255,255,.04));border:1px solid var(--line);opacity:.55;min-width:0}
 .id-lad span.ok{opacity:.85}.id-lad span.on{opacity:1;border-color:var(--c2);box-shadow:0 0 0 1px var(--c2) inset,0 4px 14px rgba(0,0,0,.25)}
 .id-lad i{font-style:normal;font-size:17px}.id-lad b{font-size:11px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}.id-lad small{font-size:9px;color:var(--muted)}
+.idc.id-shot{box-shadow:none}.idc.id-shot::after,.idc.id-shot::before{display:none}.id-sh{display:flex;justify-content:center;margin:12px 0 0}
+.gd{display:flex;flex-direction:column;gap:8px}.gd-it{border:1px solid var(--line);border-radius:16px;background:var(--surface);overflow:hidden}.gd-it.on{border-color:var(--hot,#F5A524)}
+.gd-h{display:flex;align-items:center;gap:12px;width:100%;padding:11px 14px;background:none;border:0;color:inherit;text-align:left;font:inherit;cursor:pointer}
+.gd-e{flex:none;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-size:19px;background:var(--surface2);border:1px solid var(--line)}
+.gd-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.gd-t b{font-size:15px}.gd-t small{font-size:12px;color:var(--muted)}
+.gd-c{flex:none;font-size:20px;color:var(--muted);transition:transform .2s}.gd-it.on .gd-c{transform:rotate(90deg);color:var(--hot,#F5A524)}
+.gd-b{padding:0 14px 12px 64px}.gd-b p{margin:0 0 9px;font-size:13.5px;line-height:1.5;color:var(--fg)}.gd-b .id-how{margin:0 0 10px}
+.gd-btns{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:14px 0 4px}
 .id-how div{display:flex;justify-content:space-between;gap:12px;padding:6px 0;font-size:13px;border-bottom:1px solid var(--line)}.id-how div:last-child{border:0}.id-how b{white-space:nowrap;color:var(--hot,#F5A524)}
 @media (prefers-reduced-motion:reduce){.idc::after{animation:none}}
 /* soporte */
@@ -4050,7 +4058,7 @@ function idCard(){
       '<div class="id-n">'+esc(nm)+'</div>'+
       '<div class="id-2"><span><small>Nº de mánager</small><b>'+crNum(S.user.uid)+'</b></span><span><small>Miembro desde</small><b>'+esc(crSince())+'</b></span></div>'+
       '<div class="id-c"><span class="id-cat">'+c[2]+' '+esc(c[0])+'</span>'+(S.fav?'<span class="id-fav">'+crest(S.fav,22)+'</span>':'')+'</div>'+
-    '</div><svg class="id-chip" viewBox="0 0 30 22" aria-hidden="true"><rect x=".5" y=".5" width="29" height="21" rx="4"/><path d="M10 1v20M20 1v20M1 8h9M20 8h9M1 14h9M20 14h9"/></svg></div>'+
+    '</div><img class="id-chip" alt="" aria-hidden="true" src="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 30 22%22 width=%2260%22 height=%2244%22%3E%3Crect x=%22.5%22 y=%22.5%22 width=%2229%22 height=%2221%22 rx=%224%22 fill=%22%23E8C66A%22 stroke=%22%238F6A1A%22/%3E%3Cpath d=%22M10 1v20M20 1v20M1 8h9M20 8h9M1 14h9M20 14h9%22 fill=%22none%22 stroke=%22%238F6A1A%22/%3E%3C/svg%3E"></div>'+
     (fnd?'<span class="id-fnd">FUNDADOR</span>':'')+
     '<div class="id-s">'+st(t.nl,'Ligas')+st(t.ns,'Temporadas')+st(t.j,'Jornadas')+st(t.g,'Victorias')+st(t.lg,'Logros')+st(t.tit,'Títulos')+'</div></div>';
 }
@@ -4059,6 +4067,7 @@ function idHtml(){
   var pr=nx?Math.round((t.xp-CATS[ci][1])/(nx[1]-CATS[ci][1])*100):100;
   var rows=Object.keys(o).map(function(k){return o[k]}).sort(function(a,b){return (b.at||0)-(a.at||0)});
   return '<h2>Carnet de mánager</h2><div class="small muted" style="margin:2px 0 12px">Tu categoría sube con lo que consigues en todas tus ligas y temporadas.</div>'+idCard()+
+    '<div class="id-sh"><button class="btn ghost sm" data-a="idShare">📤 Compartir carnet</button></div>'+
     '<div class="id-pg"><div class="id-pt"><b>'+t.xp+' puntos de carrera</b><span>'+(nx?'Te faltan '+(nx[1]-t.xp)+' para '+nx[2]+' '+esc(nx[0]):'Categoría máxima')+'</span></div><div class="id-bar"><i style="width:'+pr+'%"></i></div></div>'+
     '<section><h3>Categorías</h3><div class="id-lad">'+CATS.map(function(c,i){return '<span class="'+(i===ci?'on':i<ci?'ok':'')+'" style="--c2:'+c[4]+'"><i>'+c[2]+'</i><b>'+esc(c[0])+'</b><small>'+c[1]+'</small></span>'}).join('')+'</div></section>'+
     '<section><h3>Cómo se suman</h3><div class="panel pad id-how">'+[['Cada jornada jugada','+1'],['Ganar una jornada 🥇 · 2.º 🥈 · 3.º 🥉','+6 · +3 · +2'],['Cada logro de la sala de trofeos','+8'],['Ganar la Copa o la Champions','+25'],['Ganar la liga al final de la temporada','+40'],['Cada liga en la que juegas','+5'],['Cada temporada jugada','+15']].map(function(r){return '<div><span>'+r[0]+'</span><b>'+r[1]+'</b></div>'}).join('')+'</div></section>'+
@@ -4122,6 +4131,40 @@ function supSend(){
   }).catch(function(){
     if(confirm('No se pudo enviar desde aquí. ¿Lo mandamos por correo a '+SUPMAIL+'?'))supMail(d);
   }).then(function(){if(b){b.disabled=false;b.textContent='Enviar'}});
+}
+
+/* ---- Cómo se juega: guía por capítulos (mismo texto en la app Android) ---- */
+var GUIDE=[["⚽","Tu equipo","Plantilla, alineación y capitán",[["p", "Tienes una plantilla de jugadores reales de LaLiga: de 11 a 26 jugadores entre porteros, defensas, centrocampistas y delanteros, más un entrenador."],["p", "En Equipo eliges la formación y tu once. Ordena el banquillo: si un titular no juega, entra el primer suplente de su posición."],["p", "Cada jugador juega solo en su posición. El entrenador suma por el resultado de su equipo: 5 puntos si gana, 2 si empata y 0 si pierde."],["p", "Si tu liga tiene capitán, el jugador que elijas suma el doble."]]],
+["🔒","La jornada","Cuándo se congela tu once",[["p", "Cuando empieza el primer partido de la jornada, tu once se congela: es el que puntúa. Lo que cambies después vale para la jornada siguiente."],["p", "Si un equipo adelanta su partido, el once se congela antes de ese primer partido adelantado y esos puntos cuentan en su jornada oficial."],["p", "Ojo: si al empezar la jornada tienes saldo negativo o menos de 11 jugadores alineados, no puntúas."]]],
+["📊","Puntos","Qué suma y qué resta cada jugador",[["p", "Los puntos se ven en directo mientras se juega y son definitivos al acabar cada partido."],["t", [["Gol de portero o defensa", "+6"], ["Gol de centrocampista", "+5"], ["Gol de delantero", "+4"], ["Asistencia", "+3"], ["Más de 60 minutos jugados", "+2"], ["Portería a cero (portero o defensa)", "+4"], ["Penalti marcado / fallado", "+3 / −2"], ["Tarjeta amarilla / roja", "−1 / −3"], ["Gol en propia puerta", "−2"], ["Goles encajados (portero o defensa)", "−1 cada 2"], ["Puntos Helios", "0 a 4"]]],["p", "Los puntos Helios premian las paradas del portero, los tiros a puerta, las faltas recibidas y ganar jugando los 90 minutos. La fórmula de tu liga está en Ajustes de la liga."]]],
+["🛒","Mercado","Pujas, ventas y ofertas",[["p", "Cada día hay un mercado de 24 horas con jugadores libres y los que otros mánagers ponen a la venta. Pujas en secreto: al cierre gana la puja más alta que se pueda pagar."],["p", "Si pujas por un jugador de otro mánager, no lo fichas directamente: le llega una oferta y él decide si la acepta."],["p", "Si pones un jugador a la venta, la liga te hace ofertas al cerrar el mercado y tú eliges si aceptas. No puedes pedir más del 125 % de su valor ni quedarte con menos de 11 jugadores."],["p", "Puedes gastar algo más de tu saldo (endeudarte) hasta el límite que fije el administrador, pero recuerda: con saldo negativo no puntúas."]]],
+["💰","Dinero y valor","Primas y cómo cambian los precios",[["p", "Cada jornada cobras una prima por tus puntos y otra por cada jugador tuyo que entre en el 11 ideal. Las cantidades las fija el administrador."],["p", "Después de cada jornada, el valor de los jugadores que han jugado cambia según sus puntos:"],["t", [["12 puntos o más", "+10 %"], ["De 8 a 11", "+6 %"], ["De 5 a 7", "+3 %"], ["De 1 a 4", "igual"], ["0 o −1", "−3 %"], ["−2 o menos", "−6 %"]]]]],
+["🔐","Cláusulas","Clausulazos, blindaje y protección",[["p", "Cada jugador tiene una cláusula. Si alguien la paga, se lo lleva sin preguntarte: es un clausulazo. La cláusula empieza en 1,5 veces su valor y puedes subirla pagando la diferencia."],["p", "Una vez por semana puedes blindar a un jugador durante 48 horas."],["p", "Todo jugador recién fichado queda protegido 14 días. Tampoco se pueden hacer clausulazos desde 24 horas antes del primer partido de la jornada hasta que empieza."],["p", "Tu liga puede desactivar los clausulazos o limitar cuántos se hacen por semana: míralo en Ajustes de la liga."]]],
+["🏆","Copa, Champions y Liga de ligas","Competiciones entre mánagers",[["p", "La Copa y la Champions se juegan entre los mánagers de tu liga: cada cruce lo gana quien hace más puntos en esa jornada. El administrador decide el formato y las jornadas."],["p", "El campeón empieza la temporada siguiente con dinero extra y un distintivo."],["p", "En la Liga de ligas, tu liga compite contra otras ligas: cuenta la media de puntos por mánager de cada jornada, así que da igual cuántos mánagers tenga cada una."]]],
+["🆔","Carnet y trofeos","Tu carrera como mánager",[["p", "En tu carnet de mánager subes de categoría (de Debutante a Leyenda) con jornadas jugadas, victorias, logros y títulos en todas tus ligas y temporadas."],["p", "En la sala de trofeos ves los logros que has conseguido y lo que te falta para los siguientes. Puedes compartir tu carnet y tus trofeos como imagen."]]]],GUIDE_NOTE="Algunas cifras pueden cambiar en tu liga: el administrador las ajusta en Ajustes de la liga.";
+var GUIDE_O=-1;
+function guideHtml(){
+  return '<h2>Cómo se juega</h2><div class="small muted" style="margin:2px 0 14px">Todo lo que necesitas saber, en ocho capítulos. Toca uno para abrirlo.</div><div class="gd">'+GUIDE.map(function(g,i){var on=i===GUIDE_O;
+    return '<div class="gd-it'+(on?' on':'')+'"><button class="gd-h" data-a="guideT" data-i="'+i+'" aria-expanded="'+on+'"><span class="gd-e">'+g[0]+'</span><span class="gd-t"><b>'+esc(g[1])+'</b><small>'+esc(g[2])+'</small></span><span class="gd-c">›</span></button>'+
+      (on?'<div class="gd-b">'+g[3].map(function(b){return b[0]==='p'?'<p>'+esc(b[1])+'</p>':'<div class="id-how">'+b[1].map(function(r){return '<div><span>'+esc(r[0])+'</span><b>'+esc(r[1])+'</b></div>'}).join('')+'</div>'}).join('')+'</div>':'')+'</div>'}).join('')+'</div>'+
+    '<div class="small muted" style="margin:14px 2px 0">'+esc(GUIDE_NOTE)+'</div>'+
+    '<div class="gd-btns">'+(S.lg.id?'<button class="btn ghost sm" data-a="menuGo" data-tab="set">Ajustes de la liga</button>':'')+'<button class="btn ghost sm" data-a="supOpen">¿Dudas? Escríbenos</button></div>';
+}
+function guideT(i){GUIDE_O=GUIDE_O===i?-1:i;var w=$('#sheet .wrap');if(w&&$('#sheet .gd')){w.innerHTML=guideHtml();var h=w.querySelectorAll('.gd-h')[i];if(GUIDE_O===i&&h&&h.scrollIntoView)h.scrollIntoView({block:'nearest',behavior:'smooth'})}}
+
+/* ---- Compartir el carnet como imagen (como los trofeos) ---- */
+function idShare(){
+  var c=$('#idc');if(!c)return;
+  toast('Preparando la imagen…');
+  loadH2C().then(function(h2c){c.classList.add('id-shot');return h2c(c,{backgroundColor:'#0B1240',scale:3,useCORS:true,logging:false,scrollX:0,scrollY:0})}).then(function(cv){
+    c.classList.remove('id-shot');
+    cv.toBlob(function(b){
+      if(!b){toast('No se pudo crear la imagen');return}
+      var name='carnet-helios.png',f=null;try{f=new File([b],name,{type:'image/png'})}catch(e){}
+      if(f&&navigator.canShare&&navigator.share&&navigator.canShare({files:[f]})){navigator.share({files:[f],title:'Mi carnet de Helios Fantasy'}).catch(function(){})}
+      else{var a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;document.body.appendChild(a);a.click();setTimeout(function(){a.remove();URL.revokeObjectURL(a.href)},2000);toast('Imagen guardada')}
+    },'image/png');
+  }).catch(function(){c.classList.remove('id-shot');toast('No se pudo crear la imagen')});
 }
 
 /* ---- Sala de trofeos: pantalla propia con entrada animada (puertas, foco y vitrinas) ---- */
@@ -5180,6 +5223,7 @@ var A={
       (S.lg.id?'<button class="prow" data-a="menuGo" data-tab="set"><span class="pmain"><span class="pname">Ajustes de la liga</span><span class="psub">Reglas, código de invitación y fórmula de puntos de '+esc(S.lg.name)+'</span></span><span class="pright">›</span></button>':'')+
       '<button class="prow" data-a="menuGo" data-tab="leagues"><span class="pmain"><span class="pname">Mis ligas</span><span class="psub">Cambiar de liga, crear o unirte con código</span></span><span class="pright">›</span></button>'+
       (S.lg.id?'<button class="prow" data-a="copyInvite"><span class="pmain"><span class="pname">Invitar amigos</span><span class="psub">Copiar el código '+esc(S.lg.code||'')+'</span></span><span class="pright">›</span></button>':'')+
+      '<button class="prow" data-a="guideOpen"><span class="pmain"><span class="pname">📖 Cómo se juega</span><span class="psub">Puntos, mercado, cláusulas y competiciones</span></span><span class="pright">›</span></button>'+
       '<button class="prow" data-a="supOpen"><span class="pmain"><span class="pname">📩 Soporte y contacto'+(supNew()?'<span class="pdot"></span>':'')+'</span><span class="psub">'+(supNew()?'Tienes '+(supNew()===1?'una respuesta nueva':supNew()+' respuestas nuevas'):'Cuéntanos un fallo, una idea o una duda')+'</span></span><span class="pright">›</span></button>'+
       (CLOUD&&S.user?'<button class="prow" data-a="signOut"><span class="pmain"><span class="pname">Cerrar sesión</span><span class="psub">'+esc(S.user.email||'')+'</span></span><span class="pright">›</span></button>':'')+
       '</div>');
@@ -5219,7 +5263,7 @@ var A={
     rulesChanged();toast(CMP==='cl'?'Champions sorteada':'Copa sorteada');S.tab=CMP==='cl'?'cl':'copa';clIntroGo(CMP==='cl'?'cl':'copa');window.scrollTo(0,0);render();
   },
   menuGo:function(d){closeSheet();S.tab=d.tab;window.scrollTo(0,0);render()},
-  idOpen:function(){openSheet(idHtml());crFetch()},
+  idOpen:function(){openSheet(idHtml());crFetch()},idShare:function(){idShare()},guideOpen:function(){GUIDE_O=-1;openSheet(guideHtml())},guideT:function(d){guideT(+d.i)},
   supOpen:function(){supOpen()},supSend:function(){supSend()},
   supK:function(d){SUPK=d.k;document.querySelectorAll('.sup-ch:not(.sm) button').forEach(function(b){b.classList.toggle('on',b.getAttribute('data-k')===d.k)})},
   supW:function(d){SUPW=SUPW===d.k?'':d.k;document.querySelectorAll('.sup-ch.sm button').forEach(function(b){b.classList.toggle('on',b.getAttribute('data-k')===SUPW)})},
