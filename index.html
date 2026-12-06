@@ -1011,6 +1011,7 @@ main{padding-bottom:calc(108px + env(safe-area-inset-bottom,0px))}
 .ctie .cs{color:var(--muted);font-size:14px;text-align:center;white-space:nowrap}.ctie .cs b{color:var(--fg);font-size:16px}
 .ctie.bye{grid-template-columns:1fr auto}
 .ctie .ctb{grid-column:1/-1;text-align:center;color:var(--muted);font-size:12px}
+.ctie .ctst{margin-top:-2px;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.np-cup .ctst{display:none}
 .cst{font-size:11px;font-weight:700;padding:2px 8px;border-radius:99px;margin-left:6px;vertical-align:middle;background:var(--surface2,rgba(127,127,127,.15));color:var(--muted)}
 .cst.live{background:var(--hot,#e5484d);color:var(--hot-ink,#fff)}.cst.done{color:var(--fg)}
 .cup-me,.cup-champ{margin:12px 0 0;padding:12px 14px;border-radius:16px;border:1px solid var(--line);background:var(--surface)}
@@ -3758,7 +3759,9 @@ function copaTieHtml(t){
   var sc=(t.pa!=null)?'<span class="cs"><b>'+t.pa+'</b> – <b>'+t.pb+'</b></span>':'<span class="cs">vs</span>';
   var det='';
   if(t.legs&&t.legs.length>1&&t.legs.some(function(g){return g.pa!=null}))det='<small class="ctb">'+t.legs.map(function(g,i){return (i?'Vuelta':'Ida')+' '+(g.pa!=null?g.pa+'–'+g.pb:'pendiente')}).join(' · ')+(t.w!==undefined?' · global':'')+'</small>';
-  return '<div class="ctie">'+nm(t.a,t.w!==undefined&&t.w===t.a)+sc+nm(t.b,t.w!==undefined&&t.w===t.b)+det+(t.tb?'<small class="ctb">Empate global: pasa quien va mejor en la clasificación general</small>':'')+'</div>';
+  /* estadio: partido único y grupos en casa del primero; ida y vuelta, ida en casa del primero y vuelta en la del segundo */
+  var ok=function(u){return u!==undefined&&u!==null},stx=(REAL&&ok(t.a)&&ok(t.b))?'<small class="ctb ctst">🏟️ '+(t.legs&&t.legs.length>1?'Ida en '+esc(stName(t.a))+' · vuelta en '+esc(stName(t.b)):esc(stName(t.a)))+'</small>':'';
+  return '<div class="ctie">'+nm(t.a,t.w!==undefined&&t.w===t.a)+sc+nm(t.b,t.w!==undefined&&t.w===t.b)+det+stx+(t.tb?'<small class="ctb">Empate global: pasa quien va mejor en la clasificación general</small>':'')+'</div>';
 }
 function copaMine(br){
   var me=S.user.uid,last=null;

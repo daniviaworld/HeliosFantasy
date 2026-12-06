@@ -918,7 +918,7 @@ Madrid es REA).
     «Estadio de {nombre}». Local: grupos y partido único en casa de t.a;
     ida y vuelta, ida en t.a y vuelta en t.b. Sale en el perfil, la
     cápsula (cplTies → hu/home/st), la intro y la pantalla del duelo.
-    Pendiente opcional: mostrarlo también en los cuadros de Copa/Champions.
+    También en los cuadros de Copa/Champions (app 0.7.1), no en la Gaceta.
 
 ### Precios de mercado, plantillas y fotos (lunes 7 o martes 8 de diciembre de 2026)
 

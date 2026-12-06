@@ -178,6 +178,10 @@ private fun TieRow(t: Tie, sk: CopaSkin, first: Boolean) { UiState.ver;
         }
         if (t.legs.size > 1 && t.legs.any { it.pa != null })
             Text(t.legs.mapIndexed { i, g -> (if (i > 0) "Vuelta" else "Ida") + " " + (if (g.pa != null) g.pa.toString() + "–" + g.pb else "pendiente") }.joinToString(" · ") + (if (decided) " · global" else ""), color = sk.muted, fontSize = 12.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 4.dp))
+        // estadio (como copaTieHtml de la web): partido único y grupos en casa del primero; ida y vuelta, ida en casa del primero y vuelta en la del segundo
+        if (REAL && t.a != null && t.a != TBD && t.b != null && t.b != TBD)
+            Text("🏟️ " + (if (t.legs.size > 1) "Ida en " + Stad.name(t.a) + " · vuelta en " + Stad.name(t.b) else Stad.name(t.a)), color = sk.muted.copy(alpha = .85f), fontSize = 12.sp,
+                textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.fillMaxWidth().padding(top = 3.dp))
         if (t.tb) Text("Empate global: pasa quien va mejor en la clasificación general", color = sk.muted, fontSize = 12.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 4.dp))
     }
 }
