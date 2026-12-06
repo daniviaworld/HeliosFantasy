@@ -30,6 +30,8 @@ object Push {
     /** MainActivity lo rellena: pide el permiso de Android 13+ y devuelve si se concedió. */
     var askPerm: (((Boolean) -> Unit) -> Unit)? = null
     var pendingTag: String? = null
+    /** Por qué falló el último intento de activarlos (para el mensaje al mánager). */
+    var why = ""
     lateinit var app: Context
 
     fun channel(c: Context) {
@@ -55,16 +57,16 @@ object Push {
     private fun register(done: ((Boolean) -> Unit)?) {
         try {
             FirebaseMessaging.getInstance().token.addOnSuccessListener { t -> save(t, done) }
-                .addOnFailureListener { done?.invoke(false) }
-        } catch (e: Exception) { done?.invoke(false) }
+                .addOnFailureListener { e -> why = "token: " + (e.message ?: e.javaClass.simpleName).take(80); done?.invoke(false) }
+        } catch (e: Exception) { why = "token: " + (e.message ?: e.javaClass.simpleName).take(80); done?.invoke(false) }
     }
     fun save(t: String, done: ((Boolean) -> Unit)? = null) {
         if (Cloud.auth.currentUser == null) { done?.invoke(false); return }
         try {
             Cloud.fns.getHttpsCallable("savePush").call(mapOf("fcm" to t, "dev" to (Build.MANUFACTURER + " " + Build.MODEL).take(60)))
                 .addOnSuccessListener { Prefs.set(TOK, t); on = true; render(); done?.invoke(true) }
-                .addOnFailureListener { done?.invoke(false) }
-        } catch (e: Exception) { done?.invoke(false) }
+                .addOnFailureListener { e -> why = "server: " + (e.message ?: e.javaClass.simpleName).take(80); done?.invoke(false) }
+        } catch (e: Exception) { why = "server: " + (e.message ?: "").take(80); done?.invoke(false) }
     }
     /** Antes de cerrar sesión: este móvil deja de recibir los avisos de esa cuenta. */
     fun unlink() {
@@ -87,7 +89,7 @@ object Push {
         }
         val go = {
             busy = true; render()
-            register { ok -> busy = false; if (ok) { Prefs.set(PREF, "1"); toast("¡Avisos activados en este móvil!") } else toast("No se pudieron activar. Revisa tu conexión"); render() }
+            register { ok -> busy = false; if (ok) { Prefs.set(PREF, "1"); toast("¡Avisos activados en este móvil!") } else toast(failMsg()); render() }
         }
         if (allowed()) { go(); return }
         if (Build.VERSION.SDK_INT >= 33 && askPerm != null && Prefs.get("helios.push.asked") == null) {
@@ -102,6 +104,13 @@ object Push {
             else Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + app.packageName))
             app.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         } catch (e: Exception) {}
+    }
+    private fun failMsg(): String = when {
+        why.startsWith("server") && Regex("suscripci|NOT_FOUND|not found|INTERNAL", RegexOption.IGNORE_CASE).containsMatchIn(why) ->
+            "El servidor todavía no acepta avisos de la app (falta desplegar las Functions 0.6.4)"
+        why.startsWith("server") -> "No se pudieron activar (servidor: " + why.removePrefix("server: ") + ")"
+        why.startsWith("token") -> "Este móvil no pudo registrarse para avisos (" + why.removePrefix("token: ") + ")"
+        else -> "No se pudieron activar. Revisa tu conexión"
     }
     fun test() {
         if (busy) return
