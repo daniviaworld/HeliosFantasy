@@ -329,6 +329,7 @@ function ficha(L,U){
   h+='<div class="sub">Mercado</div><div class="minis">'+
     '<div class="mini"><b>'+(end?(end>now?inT(end):'hace '+ago(end)):'—')+'</b><span>Cierre'+(end?' · '+fdt(end):'')+'</span></div>'+
     '<div class="mini"><b>'+(cpu+msel)+'</b><span>En el mercado ('+cpu+' de la liga, '+msel+' de mánagers)</span></div>'+
+    '<div class="mini"><b>'+(mk.round!=null?mk.round:'—')+'</b><span>Mercados cerrados desde que empezó la liga</span></div>'+
     '<div class="mini"><b>'+bp.length+'</b><span>Mánagers con pujas abiertas</span></div>'+
     '<div class="mini"><b>'+Object.keys(pj).length+'</b><span>Jugadores con pujas</span></div></div>'+
     (bp.length?'<div class="note">Han pujado: '+bp.map(function(b){return esc(nm[b.uid||b._id]||'—')+' ('+(b.ids||[]).length+')'}).join(', ')+(hot.length?'. Los más disputados: '+hot.map(function(a){return esc(pn(a))+(pj[a]>1?' ×'+pj[a]:'')}).join(', '):'')+'. Los importes son secretos y no se ven aquí.</div>':'');
@@ -336,7 +337,8 @@ function ficha(L,U){
   var TY={offer:'Oferta',clause:'Clausulazo',swap:'Intercambio',loan:'Cesión',cpu:'Venta a la liga'};
   h+='<div class="sub">Ofertas pendientes</div>'+(pend.length?pend.map(function(x){return '<div class="lrow"><b>'+(TY[x.type]||esc(x.type||''))+'</b><span>'+esc(x.buyerName||nm[x.buyer]||'—')+' → '+esc(x.sellerName||nm[x.seller]||'—')+' · '+esc(x.a!=null?pn(x.a):'')+(x.amount!=null?' · '+eur(x.amount):'')+' <span class="mut" style="font-size:12px">· hace '+ago(ms(x.ts))+'</span></span></div>'}).join(''):'<div class="note">Ninguna.</div>');
   var R=L.rules||{},cp=function(k,t){var c=R[k];if(!c||!c.on)return '<div class="mini"><b>'+t+'</b><span>Desactivada</span></div>';var ch=c.champ&&c.champ.uid;return '<div class="mini"><b>'+t+'</b><span>'+(c.fmt==='groups'?'Grupos y eliminatorias':'Eliminatorias')+' · '+((c.uids||[]).length||'todos')+' mánagers · '+(c.legs===2?'ida y vuelta':'partido único')+(ch?' · 🏆 Campeón: '+esc(c.champ.name||nm[ch]||'—'):' · en juego')+'</span></div>'};
-  h+='<div class="sub">Competiciones y reglas</div><div class="minis">'+cp('copa','Copa')+cp('cl','Champions')+
+  var sp=lgSpan(L);
+  h+='<div class="sub">Competiciones y reglas</div><div class="minis">'+'<div class="mini"><b>'+(sp.n||0)+'</b><span>Jornadas de LaLiga puntuadas'+(sp.n?' · J'+sp.a+(sp.b!==sp.a?' a J'+sp.b:''):sp.a!=null?' · empieza en J'+sp.a:'')+'</span></div>'+cp('copa','Copa')+cp('cl','Champions')+
     '<div class="mini"><b>'+(R.start==='draft'?'Draft':'Reparto al azar')+'</b><span>Inicio · presupuesto '+eur(R.budget!=null?R.budget:40)+'</span></div>'+
     '<div class="mini"><b>'+(R.clause?'Sí':'No')+'</b><span>Clausulazos'+(R.clause?' · cláusula ×'+(R.clauseMult||1.5):'')+'</span></div>'+
     '<div class="mini"><b>'+(R.perDay!=null?R.perDay:18)+'</b><span>Jugadores nuevos al día en el mercado</span></div>'+
@@ -423,9 +425,19 @@ function body(){
   h+='<p class="mut" style="margin-top:22px;font-size:12.5px">Solo lectura salvo el botón de actualizar lesionados (y la copia de seguridad, que solo descarga). «Última conexión» se actualiza cada 5 minutos mientras la app está abierta; los usuarios aparecerán con dato cuando abran la versión nueva de la app.</p></div>';
   return h;
 }
+/* jornadas de LaLiga que ha puntuado una liga: desde la primera hasta la última con puntos (rp de cada mánager) */
+function lgSpan(L){
+  var ks={},r0=null;(L.members||[]).forEach(function(m){Object.keys(m.rp||{}).forEach(function(k){if(+k>0)ks[+k]=1});if(m.r0!=null&&(r0==null||+m.r0<r0))r0=+m.r0});
+  var l=Object.keys(ks).map(Number).sort(function(a,b){return a-b});
+  return {n:l.length,a:l.length?l[0]:r0,b:l.length?l[l.length-1]:null};
+}
+function lgRounds(L){
+  var s=lgSpan(L);if(!s.n)return s.a!=null?'empieza en J'+s.a:'—';
+  return '<b>'+s.n+'</b> <span class="mut" style="font-size:12.5px">J'+s.a+(s.b!==s.a?'–J'+s.b:'')+'</span>';
+}
 function ligas(U){
-  var h='<section><h2>Ligas</h2><p class="mut" style="margin:0 0 8px;font-size:13px">Toca una liga para ver su ficha completa.</p><div class="card"><div class="scroll"><table><thead><tr><th>Liga</th><th>Administra</th><th>Mánagers</th><th>Jornada</th><th>Mercado cierra</th><th>Actividad</th><th>Código</th></tr></thead><tbody>'+
-   D.leagues.map(function(L){var n=(L.news||[])[0],end=L.mkt&&ms(L.mkt.end);return '<tr class="click'+(openL===L._id?' open':'')+'" data-l="'+esc(L._id)+'"><td><b>'+(openL===L._id?'▾ ':'▸ ')+esc(L.name)+'</b></td><td>'+esc(L.adminName||((L.members||[]).filter(function(m){return (m.uid||m._id)===L.adminUid})[0]||{}).name||'—')+'</td><td>'+(L.members||[]).length+'</td><td>'+esc(L.mkt&&L.mkt.round!=null?L.mkt.round:'—')+'</td><td>'+(end?(end>Date.now()?inT(end):'hace '+ago(end)):'—')+'</td><td>'+(n?ago(ms(n.ts)):'—')+'</td><td><code>'+esc(L.code||'')+'</code></td></tr>'}).join('')+
+  var h='<section><h2>Ligas</h2><p class="mut" style="margin:0 0 8px;font-size:13px">Toca una liga para ver su ficha completa. «Jornadas»: jornadas de LaLiga que ya ha puntuado la liga (de cuál a cuál). «Mercados»: veces que se ha cerrado su mercado (uno al día).</p><div class="card"><div class="scroll"><table><thead><tr><th>Liga</th><th>Administra</th><th>Mánagers</th><th>Jornadas</th><th>Mercados</th><th>Mercado cierra</th><th>Actividad</th><th>Código</th></tr></thead><tbody>'+
+   D.leagues.map(function(L){var n=(L.news||[])[0],end=L.mkt&&ms(L.mkt.end);return '<tr class="click'+(openL===L._id?' open':'')+'" data-l="'+esc(L._id)+'"><td><b>'+(openL===L._id?'▾ ':'▸ ')+esc(L.name)+'</b></td><td>'+esc(L.adminName||((L.members||[]).filter(function(m){return (m.uid||m._id)===L.adminUid})[0]||{}).name||'—')+'</td><td>'+(L.members||[]).length+'</td><td>'+lgRounds(L)+'</td><td>'+esc(L.mkt&&L.mkt.round!=null?L.mkt.round:'—')+'</td><td>'+(end?(end>Date.now()?inT(end):'hace '+ago(end)):'—')+'</td><td>'+(n?ago(ms(n.ts)):'—')+'</td><td><code>'+esc(L.code||'')+'</code></td></tr>'}).join('')+
    '</tbody></table></div></div>';
   var L=D.leagues.filter(function(x){return x._id===openL})[0];if(L)h+=ficha(L,U);
   return h+'</section>';
