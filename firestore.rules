@@ -173,8 +173,7 @@ service cloud.firestore {
       allow delete: if false;
     }
 
-    // ===== Panel de control =====
-    // Cada usuario escribe SU propia ficha de conexión (la app apunta cuándo entra).
+    // ===== Estadios =====
     // Estadio de cada mánager (nombre que sale en Copa y Champions): lo leen todos, cada uno escribe solo el suyo
     match /stadiums/{uid} {
       allow read: if signedIn();
@@ -183,6 +182,8 @@ service cloud.firestore {
         && request.resource.data.n is string && request.resource.data.n.size() <= 30;
     }
 
+    // ===== Panel de control =====
+    // Cada usuario escribe SU propia ficha de conexión (la app apunta cuándo entra).
     match /users/{uid} {
       allow write: if signedIn() && request.auth.uid == uid;
       // cada uno lee su propia ficha (carnet de mánager: su carrera en todas sus ligas)
