@@ -105,6 +105,12 @@ class DesignShots {
                 androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.requiredWidth(androidx.compose.ui.unit.Dp(360f))) { App() }
             }
         } else rule.setContent { App() }
+        if (System.getenv("DS_PITCH") != null) { clubRefresh()
+            for ((sk, pk) in listOf("helios" to "auto", "estadio" to "auto", "retro" to "auto", "neon" to "auto", "copa" to "auto", "club" to "auto", "minimal" to "auto", "holo" to "auto", "invierno" to "auto", "neon" to "clasico", "helios" to "sol")) {
+                Th.skin = sk; Th.mode = "dark"; Th.pitch = pk; S.tab = "team"; S.vm = null; render(); shot("pitch-$sk-$pk")
+            }
+            Th.skin = "helios"; Th.pitch = "auto"; S.tab = "perfil"; render(); shot("pitch-perfil"); return
+        }
         if (System.getenv("DS_SKINS") != null) { clubRefresh()
             for (sk in listOf("estadio", "retro", "neon", "copa", "club", "minimal", "light")) {
                 if (sk == "light") { Th.skin = "helios"; Th.mode = "light" } else { Th.skin = sk; Th.mode = "dark" }

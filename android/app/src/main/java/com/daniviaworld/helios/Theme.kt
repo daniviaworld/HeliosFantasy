@@ -52,12 +52,27 @@ val SKINS: LinkedHashMap<String, Skin> = linkedMapOf(
         listOf(Color(0xFFB98A2A), Color(0xFFF4DC8C), Color(0xFFC79A35)), Color(0xFF210711), Color(0xFFF8EEDC), Color(0xFFC4A78C), Color(0xFFE2B84D), listOf(Color(0xFF260A11), Color(0xFFB98A2A), Color(0xFFF4DC8C), Color(0xFFF8EEDC))),
     "club" to Skin("Mi equipo", "Los colores y detalles de tu club.", null, emptyList(), Color(0xFF10131C), Color(0xFFF2F5FB), Color(0xFFB0B8C8), Color(0xFF22D3EE), emptyList()),
     "minimal" to Skin("Minimal", "Blanco, limpio y sin ruido.", pal(0xFFF6F7F9, 0xFFFFFFFF, 0xFFEEF0F4, 0xFF111827, 0xFF6B7280, 0xFFE3E6EC, 0xFF111827, 0xFF111827, 0xFFE11D48, 0xFFFFFFFF, 0xFFF59E0B, 0xFF059669, 0xFFDC2626, 0xF5FFFFFF, 0xFFE3E6EC, 0xFFFFFFFF, 0x73111827, false),
-        listOf(Color(0xFF111827), Color(0xFF111827)), Color(0xFFFFFFFF), Color(0xFF111827), Color(0xFF6B7280), Color(0xFF2563EB), listOf(Color(0xFFFFFFFF), Color(0xFF111827), Color(0xFF111827), Color(0xFF111827)))
+        listOf(Color(0xFF111827), Color(0xFF111827)), Color(0xFFFFFFFF), Color(0xFF111827), Color(0xFF6B7280), Color(0xFF2563EB), listOf(Color(0xFFFFFFFF), Color(0xFF111827), Color(0xFF111827), Color(0xFF111827))),
+    "holo" to Skin("Holograma", "Pantalla táctica en azul.", pal(0xFF040B1C, 0xFF0A1730, 0xFF102244, 0xFFE6F3FF, 0xFF7F9CC4, 0xFF1B3560, 0xFF5CD3FF, 0xFF7CDBFF, 0xFF3D8BFF, 0xFFFFFFFF, 0xFFFFD35C, 0xFF3CF0A0, 0xFFFF6B7F, 0xE608142C, 0x525CD3FF, 0xFF0E1F3E, 0xC701050E, true),
+        listOf(Color(0xFF3D8BFF), Color(0xFF5CD3FF)), Color(0xFF050E22), Color(0xFFE6F3FF), Color(0xFF7F9CC4), Color(0xFF5CD3FF), listOf(Color(0xFF0A1730), Color(0xFF3D8BFF), Color(0xFF5CD3FF), Color(0xFFE6F3FF))),
+    "invierno" to Skin("Invierno", "Nieve, hielo y rojo navideño.", pal(0xFF07111F, 0xFF0E1C30, 0xFF162A45, 0xFFF1F7FF, 0xFF94A9C4, 0xFF24405F, 0xFF9ED8FF, 0xFF9ED8FF, 0xFFE23A4E, 0xFFFFFFFF, 0xFFFFD36B, 0xFF4BE39A, 0xFFFF7A86, 0xE60C1A2E, 0x4D9ED8FF, 0xFF12233B, 0xC7030810, true),
+        listOf(Color(0xFFE23A4E), Color(0xFFFF8A8A), Color(0xFF9ED8FF)), Color(0xFF0A1626), Color(0xFFF1F7FF), Color(0xFF94A9C4), Color(0xFF9ED8FF), listOf(Color(0xFF0E1C30), Color(0xFFE23A4E), Color(0xFF9ED8FF), Color(0xFFF1F7FF)))
 )
+/** Campos (data-pitch de la web): "auto" = el del tema; Helios lleva el clásico de siempre. */
+val PITCHES: LinkedHashMap<String, String> = linkedMapOf("auto" to "Según el tema", "clasico" to "Clásico", "sol" to "Sol de Helios", "estadio" to "Noche de estadio", "tiza" to "Pizarra", "neon" to "Neón",
+    "copa" to "Copa dorada", "club" to "Mi equipo", "plano" to "Plano", "holo" to "Holograma", "invierno" to "Invierno")
+val PK_SKIN = mapOf("helios" to "clasico", "estadio" to "estadio", "retro" to "tiza", "neon" to "neon", "copa" to "copa", "club" to "club", "minimal" to "plano", "holo" to "holo", "invierno" to "invierno")
+fun pitchKey(): String {
+    val ek = if (Th.skin == "club" && Th.club == null) "helios" else Th.skin
+    var k = if (Th.pitch == "auto") PK_SKIN[ek] ?: "clasico" else Th.pitch
+    if (k == "club" && Th.club == null) k = "clasico"
+    return k
+}
 object Th {
     var mode by mutableStateOf("dark")
     var skin by mutableStateOf("helios")
     var club by mutableStateOf<Skin?>(null)
+    var pitch by mutableStateOf("auto")
 }
 /** Tema activo: "club" solo si hay equipo favorito (clubSync de la web). */
 val SK: Skin get() = if (Th.skin == "club") (Th.club ?: SKINS["helios"]!!) else SKINS[Th.skin] ?: SKINS["helios"]!!
@@ -137,7 +152,11 @@ private val DisplayBarlow = FontFamily(
     Font(R.font.body_600, FontWeight.Normal), Font(R.font.body_600, FontWeight.SemiBold), Font(R.font.body_700, FontWeight.Bold), Font(R.font.body_800, FontWeight.ExtraBold),
     Font(R.font.body_600, FontWeight.Normal, FontStyle.Italic), Font(R.font.body_600, FontWeight.SemiBold, FontStyle.Italic), Font(R.font.body_700, FontWeight.Bold, FontStyle.Italic), Font(R.font.body_800, FontWeight.ExtraBold, FontStyle.Italic))
 /** --font-display del tema activo (en Retro/Neón/Minimal la cursiva se queda recta, como --k-ital:normal). */
-val Display: FontFamily get() = when (if (Th.skin == "club" && Th.club == null) "helios" else Th.skin) { "retro" -> DisplayPlayfair; "copa" -> DisplayPlayfairIt; "neon" -> DisplayOrbitron; "minimal" -> DisplayBarlow; else -> DisplayHelios }
+/** Barlow Condensed recta (Holograma: --k-ital normal). */
+private val DisplayCondUp = FontFamily(
+    Font(R.font.cond_600, FontWeight.SemiBold), Font(R.font.cond_700, FontWeight.Bold), Font(R.font.cond_700, FontWeight.Normal), Font(R.font.cond_800, FontWeight.ExtraBold),
+    Font(R.font.cond_600, FontWeight.SemiBold, FontStyle.Italic), Font(R.font.cond_700, FontWeight.Bold, FontStyle.Italic), Font(R.font.cond_700, FontWeight.Normal, FontStyle.Italic), Font(R.font.cond_800, FontWeight.ExtraBold, FontStyle.Italic))
+val Display: FontFamily get() = when (if (Th.skin == "club" && Th.club == null) "helios" else Th.skin) { "retro" -> DisplayPlayfair; "copa" -> DisplayPlayfairIt; "neon" -> DisplayOrbitron; "minimal" -> DisplayBarlow; "holo" -> DisplayCondUp; else -> DisplayHelios }
 /** --k-case: mayúsculas en títulos (none en Retro, Copa y Minimal). */
 val KUpper: Boolean get() = Th.skin !in listOf("retro", "copa", "minimal")
 fun kCase(t: String): String = if (KUpper) t.uppercase() else t
@@ -152,7 +171,9 @@ private val KITS = mapOf(
     "retro" to Kit(vg(0xFF16223E, 0xFF16223E), emptyList(), vg(0xFFF5D56A, 0xFFE9B83A), Color.White, 6f, 6f, 8f, Color(0xFFD6392F), Color(0xFF2A3A66), Color(0xFF3D7A4A), Color(0xFF468553), Color(0xFF16223E), true, ka = Color(0xFF16223E), kb = Color(0xFF2A3A66)),
     "neon" to Kit(Brush.linearGradient(listOf(Color(0xFF09031A), Color(0xFF1A0838), Color(0xFF12063A))), listOf(Triple(Offset(1f, -.06f), 1f, Color(0x38FF2E93)), Triple(Offset(-.1f, .04f), 1f, Color(0x2B00F0FF))), vg(0xFF9DFBFF, 0xFF00F0FF), Color(0xFF0A0014), 14f, 10f, 22f, Color(0xFFFF2E93), Color(0xFF0B8FD6), Color(0xFF0C4F57), Color(0xFF0F626B), Color(0x6100F0FF), ka = Color(0xFF1B0838), kb = Color(0xFF3A0F5E)),
     "copa" to Kit(vg(0xFF2E0A16, 0xFF1B0610), listOf(Triple(Offset(.5f, -.1f), 1.1f, Color(0x33E2B84D))), vg(0xFFFBEBB2, 0xFFE2B84D), Color(0xFF241900), 14f, 10f, 18f, Color(0xFFE2B84D), Color(0xFF8A1633), Color(0xFF1D6A3E), Color(0xFF24794A), Color(0x61E2B84D), ka = Color(0xFF4A1020), kb = Color(0xFF210711)),
-    "minimal" to Kit(vg(0xFFFFFFFF, 0xFFFFFFFF), emptyList(), vg(0xFF111827, 0xFF111827), Color.White, 12f, 10f, 18f, Color(0xFF6B7280), Color(0xFF111827), Color(0xFF3F8F5A), Color(0xFF479A62), Color(0xFFE3E6EC), ka = Color(0xFF111827), kb = Color(0xFF1F2937))
+    "minimal" to Kit(vg(0xFFFFFFFF, 0xFFFFFFFF), emptyList(), vg(0xFF111827, 0xFF111827), Color.White, 12f, 10f, 18f, Color(0xFF6B7280), Color(0xFF111827), Color(0xFF3F8F5A), Color(0xFF479A62), Color(0xFFE3E6EC), ka = Color(0xFF111827), kb = Color(0xFF1F2937)),
+    "holo" to Kit(vg(0xFF071634, 0xFF040B1C), listOf(Triple(Offset(.5f, -.1f), 1f, Color(0x403D8BFF))), vg(0xFFBDEFFF, 0xFF5CD3FF), Color(0xFF001522), 10f, 8f, 18f, Color(0xFF5CD3FF), Color(0xFF3D3BFF), Color(0xFF0A2048), Color(0xFF0C2654), Color(0x665CD3FF), ka = Color(0xFF0C2A55), kb = Color(0xFF071634)),
+    "invierno" to Kit(vg(0xFF12233B, 0xFF0A1626), listOf(Triple(Offset(.15f, -.08f), 1f, Color(0x2E9ED8FF)), Triple(Offset(1f, .06f), .9f, Color(0x1FE23A4E))), vg(0xFFFFFFFF, 0xFFBFE6FF), Color(0xFF04121F), 16f, 12f, 22f, Color(0xFFE23A4E), Color(0xFF9ED8FF), Color(0xFF2E7D54), Color(0xFF358C5E), Color(0x599ED8FF), ka = Color(0xFF183252), kb = Color(0xFF0A1626))
 )
 private val KIT_HELIOS = Kit(null, emptyList(), Brush.verticalGradient(listOf(Color(0xFFFFF0A8), Color(0xFFFFB224))), Color(0xFF26060B), 20f, 14f, 26f, null, null, Color(0xFF16874A), Color(0xFF1A9654))
 val KT: Kit get() {

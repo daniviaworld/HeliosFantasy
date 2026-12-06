@@ -1254,3 +1254,9 @@ Functions (para runDeals) y la de mensajería (FCM).
 
 En cada etapa: compilar con android.yml, instalar, comparar pantalla a
 pantalla con la web y no avanzar hasta que coincidan.
+
+## Campos por tema (dic 2026, app 0.7.3)
+- Web: `data-pitch` en `<html>` (CSS entre `/*PITCH-START*/` y `/*PITCH-END*/`; capa de adornos `<i class="pdeco">` dentro de cada `.pitch`). Preferencia local `helios.pitch` ("auto" = el del tema).
+- App: `Pitch.kt` (mismo dibujo), `Th.pitch`, `PITCHES` y `PK_SKIN` en `Theme.kt`; selector «Campo» en el perfil.
+- Helios = «Clásico» (el césped de siempre, sin cambios). Estadio, Retro→Pizarra, Neón, Copa, Mi equipo, Minimal→Plano, y temas nuevos Holograma e Invierno. «Sol de Helios» se elige a mano.
+- Solo es aspecto: no toca Firestore.

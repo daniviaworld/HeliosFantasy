@@ -83,6 +83,15 @@ fun ViewPerfil() {
         }
     }
     Small("Se recuerda en este dispositivo. Cada tema cambia colores, tipografías y formas.", modifier = Modifier.padding(top = 8.dp, start = 2.dp))
+    H3("Campo")
+    val pks = PITCHES.keys.filter { it != "club" || Th.club != null }
+    for (row in pks.chunked(3)) {
+        Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            for (k in row) PitchCard(k, Modifier.weight(1f))
+            repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
+        }
+    }
+    Small("Con «Según el tema» cada tema trae su campo (Helios, el clásico de siempre). Se recuerda en este dispositivo.", modifier = Modifier.padding(top = 8.dp, start = 2.dp))
     H3("Modo claro u oscuro")
     Panel {
         val hel = Th.skin == "helios"
@@ -110,6 +119,17 @@ fun ViewPerfil() {
     Panel(pad = true) {
         Small("Qué datos guardamos, para qué y cómo pedir su borrado.", modifier = Modifier.padding(bottom = 10.dp))
         Btn("Leer la política de privacidad", full = true, modifier = Modifier.padding(top = 0.dp)) { Ui.open { PrivacyText() } }
+    }
+}
+
+@Composable
+private fun PitchCard(k: String, modifier: Modifier) { UiState.ver;
+    val on = k == Th.pitch; val r = RoundedCornerShape(12.dp)
+    Column(modifier.clip(r).background(C.surface).border(if (on) 2.dp else 1.5.dp, if (on) C.accent else C.line, r).clickable {
+        Th.pitch = k; Prefs.set("helios.pitch", k); render(); toast("Campo: " + (PITCHES[k] ?: k))
+    }.padding(6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        PitchSwatch(k, Modifier.fillMaxWidth().height(44.dp).clip(RoundedCornerShape(8.dp)))
+        Text(PITCHES[k] ?: k, color = C.fg, fontWeight = FontWeight.Bold, fontSize = 12.sp, lineHeight = 14.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.padding(top = 4.dp))
     }
 }
 
