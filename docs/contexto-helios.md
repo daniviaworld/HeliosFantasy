@@ -895,6 +895,30 @@ Madrid es REA).
 
 ### Esta semana
 
+### También para el lunes 7 de diciembre (fuera de jornada)
+
+-   **Texto del interruptor «Ofertas anónimas»** (web y app): aclarar que
+    también oculta quién ficha en Actividad. Las pujas del mercado son
+    siempre anónimas («1 puja, 2 pujas»). Pasó el 6-12: estaba encendido
+    en Helios 2.0 sin querer y los fichajes salían como «Un mánager»; el
+    usuario lo apagó. Opcional: que los fichajes ya cerrados salgan
+    siempre con nombre aunque esté encendido (market-lib/deals-lib →
+    redesplegar Functions).
+
+-   **Estadio del mánager** (idea del usuario, web y app iguales):
+    -   Perfil: campo «🏟️ Nombre de tu estadio» (máx. ~30 caracteres);
+        sin nombre → «Estadio de {nombre}».
+    -   NO guardarlo en members/{uid} (se escribe entero y las versiones
+        antiguas lo borrarían). Guardarlo aparte, legible por la liga
+        (p. ej. leagues/{id}/stadiums/{uid} o similar) + regla de
+        Firestore para desplegar.
+    -   Local: ida en casa de uno y vuelta en casa del otro; partido único
+        y grupos, en casa del primero del cruce (t.a).
+    -   Mostrarlo en el marcador flotante de Copa y Champions (cplTies),
+        en la animación de carga al pulsarlo, en la pantalla del partido
+        y discreto en los cuadros.
+    -   Solo se muestra: no toca puntos, dinero ni resultados.
+
 ### Precios de mercado, plantillas y fotos (lunes 7 o martes 8 de diciembre de 2026)
 
 Revisión hecha el 6-12-2026 (sin tocar nada, en plena jornada). Hacerlo
