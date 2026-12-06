@@ -20,7 +20,7 @@ body{background:radial-gradient(900px 500px at 10% -10%,rgba(255,90,79,.14),tran
 h1,h2,h3{font-family:'Barlow Condensed',sans-serif;font-style:italic;font-weight:700;margin:0;letter-spacing:.3px}
 button{font:inherit;color:inherit;cursor:pointer}
 button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
-.top{display:flex;align-items:center;gap:12px;padding:14px 20px;border-bottom:3px solid var(--acc);background:linear-gradient(90deg,#0F1E3D,#2A1B5A);position:sticky;top:0;z-index:5}
+.top{display:flex;align-items:center;gap:12px;padding:14px 20px;border-bottom:3px solid var(--acc);background:linear-gradient(90deg,#0F1E3D,#2A1B5A);flex-wrap:wrap}
 .top h1{font-size:26px}
 .top small{color:var(--mut);display:block;font-size:12px;font-style:normal;font-family:Barlow}
 .sp{flex:1}
@@ -73,6 +73,17 @@ tr.click{cursor:pointer}tr.click:hover td{background:rgba(255,255,255,.03)}tr.op
 .note{color:var(--mut);font-size:13px;padding:0 14px 12px}
 a{color:var(--blue)}
 .num{text-align:right}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding:10px 16px;background:rgba(7,13,30,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5;scrollbar-width:none;max-width:100%}
+.tabs::-webkit-scrollbar{display:none}
+.tab{flex:none;display:flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--s1);border-radius:999px;padding:7px 14px;font-weight:600;font-size:14px;color:var(--mut)}
+.tab.on{background:linear-gradient(90deg,var(--acc2),var(--acc));color:#1a0f08;border-color:transparent}
+.tab i{font-style:normal;font-size:11px;font-weight:700;min-width:18px;height:18px;line-height:18px;text-align:center;border-radius:9px;padding:0 5px;background:var(--s2);color:var(--fg)}
+.tab i.bad{background:var(--bad);color:#1a0f08}.tab.on i{background:rgba(0,0,0,.25);color:#fff}
+.qks{grid-template-columns:repeat(auto-fit,minmax(200px,1fr));margin-top:12px}
+.qk{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;column-gap:12px;align-items:center;text-align:left;background:var(--s1);border:1px solid var(--line);border-left:4px solid var(--line);border-radius:14px;padding:12px 14px}
+.qk:hover{background:var(--s2)}.qk>span{grid-row:1/3;font-size:26px}.qk b{font:italic 700 22px/1.1 'Barlow Condensed',sans-serif}.qk small{color:var(--mut);font-size:12.5px}
+.qk.ok{border-left-color:var(--ok)}.qk.bad{border-left-color:var(--bad)}.qk.bad b{color:var(--bad)}
+@media(max-width:600px){.top{padding:10px 12px;gap:8px}.top .em{display:none}.top .btn{padding:6px 10px;font-size:13px}.tabs{padding:8px 10px}.tab{padding:6px 11px;font-size:13px}}
 @media(max-width:600px){.top h1{font-size:22px}.wrap{padding:12px 10px 50px}}
 </style>
 </head>
@@ -99,7 +110,7 @@ function start(){
   draw();
 }
 function draw(){
-  var ae=document.activeElement;if(ae&&ae.classList&&ae.classList.contains('supr')&&D&&!D.failed){return}
+  var ae=document.activeElement;if(ae&&(ae.id==='avx'||(ae.classList&&ae.classList.contains('supr')))&&D&&!D.failed&&!AV.busy){return}
   if(!user){
     $app.innerHTML='<div class="login"><h1 style="font-size:40px;margin-bottom:4px">HELIOS</h1><div class="mut" style="margin-bottom:16px">Panel de control</div><form class="card" id="f" style="padding:22px"><label for="m">Correo</label><input id="m" type="email" autocomplete="username" required><label for="p">Contraseña</label><input id="p" type="password" autocomplete="current-password" required><button class="btn pri" style="width:100%;margin-top:16px" '+(busy?'disabled':'')+'>Entrar</button>'+(err?'<div class="err">'+esc(err)+'</div>':'')+'</form></div>';
     document.getElementById('f').onsubmit=function(e){e.preventDefault();busy=true;err='';draw();auth.signInWithEmailAndPassword(document.getElementById('m').value.trim().toLowerCase(),document.getElementById('p').value).catch(function(x){var c=(x&&x.code)||'';err=/invalid-credential|wrong-password|user-not-found|invalid-login/.test(c)?'Correo o contraseña incorrectos. Usa el mismo correo con el que entras en la app.':/too-many/.test(c)?'Demasiados intentos. Espera unos minutos y vuelve a probar.':/network/.test(c)?'Sin conexión con Firebase. Revisa tu internet.':/invalid-email/.test(c)?'El correo no es válido.':/unauthorized-domain|operation-not-allowed|api-key/.test(c)?'Firebase no permite entrar desde esta dirección ('+c+').':'No se pudo entrar ('+(c||(x&&x.message)||'error')+').'}).then(function(){busy=false;if(!auth.currentUser)draw()})};
@@ -113,12 +124,16 @@ function draw(){
   $app.innerHTML=top()+body();
   bind();
 }
-function top(){return '<div class="top"><div><h1>HELIOS · PANEL</h1><small>'+(D&&D.at?'Actualizado '+dt(D.at):'')+'</small></div><div class="sp"></div>'+(user?'<span class="mut" style="font-size:13px">'+esc(user.email||'')+'</span><button class="btn" id="rf">Actualizar</button><button class="btn" id="lo">Salir</button>':'')+'</div>'}
+function top(){return '<div class="top"><div><h1>HELIOS · PANEL</h1><small>'+(D&&D.at?'Actualizado '+dt(D.at):'')+'</small></div><div class="sp"></div>'+(user?'<span class="mut em" style="font-size:13px">'+esc(user.email||'')+'</span><button class="btn" id="rf">Actualizar</button><button class="btn" id="lo">Salir</button>':'')+'</div>'}
 function bind(){}
 document.addEventListener('click',function(e){
-  var t=e.target.closest('button,th,[data-l]');if(!t)return;
+  var t=e.target.closest('button,th,[data-l],[data-tab]');if(!t)return;
   if(t.dataset&&t.dataset.l){openL=openL===t.dataset.l?null:t.dataset.l;draw();return}
   if(t.dataset&&t.dataset.bk){backup(t.dataset.bk);return}
+  if(t.dataset&&t.dataset.tab){TAB=t.dataset.tab;try{LS.setItem('hp.tab',TAB)}catch(x){}draw();scrollTo(0,0);return}
+  if(t.dataset&&t.dataset.avl){AV.l=t.dataset.avl;draw();return}
+  if(t.id==='avs'){sendAviso();return}
+  if(t.id==='csv'){usersCsv();return}
   if(t.id==='fa2'){try{LS.setItem('hp.2fa','1')}catch(x){}draw();return}
   if(t.id==='gh'){extra(true);return}
   if(t.id==='rf'){load();return}
@@ -127,7 +142,7 @@ document.addEventListener('click',function(e){
   if(t.dataset&&t.dataset.s){var k=t.dataset.s;sort=sort.k===k?{k:k,d:-sort.d}:{k:k,d:k==='name'||k==='plat'?1:-1};draw()}
 });
 document.addEventListener('change',function(e){if(e.target.id==='tokd'){try{LS.setItem('hp.tok',e.target.value)}catch(x){}draw()}});
-document.addEventListener('input',function(e){if(e.target.id==='q'){q=e.target.value;var pos=e.target.selectionStart;draw();var n=document.getElementById('q');if(n){n.focus();n.setSelectionRange(pos,pos)}}});
+document.addEventListener('input',function(e){if(e.target.id==='avx'){AV.x=e.target.value;var n=document.getElementById('avn');if(n)n.textContent=AV.x.length+'/190';return}if(e.target.id==='q'){q=e.target.value;var pos=e.target.selectionStart;draw();var n=document.getElementById('q');if(n){n.focus();n.setSelectionRange(pos,pos)}}});
 
 function runWf(){
   if(wf.busy)return;
@@ -150,8 +165,8 @@ function load(){
     if(!a.exists){out.denied=true;return null}
     return Promise.all([
       get(db.collection('users')),get(db.collection('leagues')),
-      get(db.doc('points/season')),get(db.doc('points/avail')),get(db.doc('points/live')),get(db.doc('catalog/fixtures')),get(db.doc('catalog/main')),soft(db.collection('support').orderBy('ts','desc').limit(100))
-    ]).then(function(r){out.sup=docs(r[7]);
+      get(db.doc('points/season')),get(db.doc('points/avail')),get(db.doc('points/live')),get(db.doc('catalog/fixtures')),get(db.doc('catalog/main')),soft(db.collection('support').orderBy('ts','desc').limit(100)),soft(db.doc('points/unmatched'))
+    ]).then(function(r){out.sup=docs(r[7]);out.unm=r[8]&&r[8].exists?r[8].data():null;
       out.users=docs(r[0]);out.leagues=docs(r[1]);
       out.season=r[2]&&r[2].exists?r[2].data():null;out.avail=r[3]&&r[3].exists?r[3].data():null;out.live=r[4]&&r[4].exists?r[4].data():null;out.fx=r[5]&&r[5].exists?r[5].data():null;out.cat=r[6]&&r[6].exists?r[6].data():null;
       return Promise.all(out.leagues.map(function(L){
@@ -396,33 +411,95 @@ function build(){
   news.sort(function(a,b){return b.t-a.t});
   return {users:users,cnt:cnt,days:days,alerts:alerts,mgr:mgr,news:news.slice(0,30),avT:avT,seT:seT,fxT:fxT};
 }
-function body(){
-  if(D.failed)return '<div class="wrap"><div class="card pad"><h2>No se pudieron leer los datos</h2><p class="mut">'+(D.denied?'Las reglas de Firestore no permiten leer todo todavía. Publica las reglas de administrador (archivo <code>firestore.rules</code>) y pulsa Actualizar.':esc(err))+'</p></div></div>';
-  var B=build(),h='<div class="wrap">',U={};B.users.forEach(function(u){U[u.id]=u});var J=secJornada(U)||{n:0,h:''};
-  h+='<div class="grid kpis">'+
-   kpi(B.users.length,'Usuarios')+kpi(B.cnt(24),'Activos hoy (24 h)',B.cnt(24)?'ok':'')+kpi(B.cnt(168),'Activos 7 días')+kpi(B.cnt(720),'Activos 30 días')+kpi(D.leagues.length,'Ligas')+kpi(B.mgr,'Mánagers en ligas')+kpi(J.n,'Avisos de alineación',J.n?'bad':'ok')+
-   '</div>';
-  h+='<section><h2>Estado del sistema</h2><div class="card"><div class="row"><span class="dot '+st(B.seT,12,36)+'"></span>Puntos y resultados<span class="t">'+ago(B.seT)+'</span></div><div class="row"><span class="dot '+st(B.avT,3,8)+'"></span>Lesionados y sancionados · '+(D.avail?Object.keys(D.avail.inj||{}).length+' lesionados, '+Object.keys(D.avail.sus||{}).length+' sancionados':'sin datos')+'<span class="t">'+ago(B.avT)+'</span></div><div class="row"><span class="dot '+st(B.fxT,24,72)+'"></span>Calendario · jornada actual '+esc(D.fx&&D.fx.round!=null?D.fx.round:(D.fx&&D.fx.cur)||'—')+'<span class="t">'+ago(B.fxT)+'</span></div></div>'+
+var TAB=(LS.getItem&&LS.getItem('hp.tab'))||'res',AV={l:'',x:'',busy:false};
+var TABS=[['res','🏠','Resumen'],['jor','⚽','Jornada'],['lig','🏆','Ligas'],['usr','👥','Usuarios'],['sup','💬','Soporte'],['sis','⚙️','Sistema']];
+function tabsBar(b){return '<nav class="tabs" role="tablist">'+TABS.map(function(t){var n=b[t[0]];return '<button role="tab" aria-selected="'+(TAB===t[0])+'" class="tab'+(TAB===t[0]?' on':'')+'" data-tab="'+t[0]+'"><span>'+t[1]+'</span>'+t[2]+(n?'<i class="'+(n.bad?'bad':'')+'">'+n.n+'</i>':'')+'</button>'}).join('')+'</nav>'}
+function secEstado(B){
+  return '<section><h2>Estado del sistema</h2><div class="card"><div class="row"><span class="dot '+st(B.seT,12,36)+'"></span>Puntos y resultados<span class="t">'+ago(B.seT)+'</span></div><div class="row"><span class="dot '+st(B.avT,3,8)+'"></span>Lesionados y sancionados · '+(D.avail?Object.keys(D.avail.inj||{}).length+' lesionados, '+Object.keys(D.avail.sus||{}).length+' sancionados':'sin datos')+'<span class="t">'+ago(B.avT)+'</span></div><div class="row"><span class="dot '+st(B.fxT,24,72)+'"></span>Calendario · jornada actual '+esc(D.fx&&D.fx.round!=null?D.fx.round:(D.fx&&D.fx.cur)||fxi().cur||'—')+'<span class="t">'+ago(B.fxT)+'</span></div></div>'+
    '<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px"><button class="btn pri" id="wf"'+(wf.busy?' disabled':'')+'>'+(wf.busy?'Lanzando…':'Actualizar lesionados y sancionados')+'</button></div>'+
-   (wf.msg?'<div class="'+(wf.bad?'err':'mut')+'" style="margin-top:8px;font-size:14px">'+esc(wf.msg)+'</div>':'')+secGh()+'</section>';
-  h+=secSup();
-  h+='<section><h2>Avisos</h2><div class="card">'+(B.alerts.length?B.alerts.map(function(a){return '<div class="alert'+(a.bad?' bad':'')+'">'+a.t+'</div>'}).join(''):'<div class="row"><span class="dot ok"></span>Todo en orden.</div>')+'</div></section>';
-  h+=J.h;
-  h+=ligas(U);
-  h+=secBajas();
-  h+=secVer(B.users);
-  h+=secMant();
-  var mx=Math.max.apply(null,B.days.map(function(d){return d.n}).concat([1]));
-  h+='<section><h2>Última conexión por día</h2><div class="card"><div class="bars">'+B.days.map(function(d){return '<div title="'+d.n+' usuarios"><span>'+(d.n||'')+'</span><i style="height:'+Math.round(d.n/mx*80)+'px"></i></div>'}).join('')+'</div><div class="bars" style="height:auto;padding-top:4px;padding-bottom:10px">'+B.days.map(function(d){return '<div style="height:auto">'+new Date(d.t).getDate()+'</div>'}).join('')+'</div></div></section>';
+   (wf.msg?'<div class="'+(wf.bad?'err':'mut')+'" style="margin-top:8px;font-size:14px">'+esc(wf.msg)+'</div>':'')+'</section>';
+}
+function secAvisos(B){return '<section><h2>Avisos</h2><div class="card">'+(B.alerts.length?B.alerts.map(function(a){return '<div class="alert'+(a.bad?' bad':'')+'">'+a.t+'</div>'}).join(''):'<div class="row"><span class="dot ok"></span>Todo en orden.</div>')+'</div></section>'}
+function secNews(B){return '<section><h2>Actividad reciente</h2><div class="card"><div class="scroll" style="max-height:420px">'+(B.news.length?B.news.map(function(n){return '<div class="row"><span class="tag">'+esc(n.l)+'</span><span style="white-space:normal">'+esc(n.x)+'</span><span class="t">'+ago(n.t)+'</span></div>'}).join(''):'<div class="row mut">Sin actividad.</div>')+'</div></div></section>'}
+/* acceso rápido: tarjetas que llevan a cada pestaña */
+function quick(B,J){
+  var nw=(D.sup||[]).filter(function(x){return x.st==='new'}).length,F=fxi();
+  var q=function(tab,ic,big,t,c){return '<button class="qk '+(c||'')+'" data-tab="'+tab+'"><span>'+ic+'</span><b>'+big+'</b><small>'+t+'</small></button>'};
+  return '<div class="grid qks">'+
+    q('jor','⚽',J.n?J.n+' avisos':'Todo bien',(F.cur?'Jornada '+F.cur+' · ':'')+'alineaciones',J.n?'bad':'ok')+
+    q('sup','💬',nw?nw+' sin leer':'Al día','Soporte',nw?'bad':'ok')+
+    q('lig','🏆',D.leagues.length+' ligas',B.mgr+' mánagers · enviar aviso')+
+    q('sis','⚙️',B.sysBad?'Revisar':'Funciona','Puntos, lesiones y procesos',B.sysBad?'bad':'ok')+
+  '</div>';
+}
+/* enviar un aviso a una liga: sale en Actividad como «Administrador» */
+function secAviso(){
+  var mine=D.leagues.filter(function(L){return L.adminUid===user.uid});
+  if(!mine.length)return '<section><h2>📣 Enviar aviso a una liga</h2><div class="card pad mut">Solo puedes enviar avisos a las ligas que administras con esta cuenta.</div></section>';
+  if(!AV.l||!mine.some(function(L){return L._id===AV.l}))AV.l=mine[0]._id;
+  return '<section><h2>📣 Enviar aviso a una liga</h2><div class="card pad"><p class="mut" style="margin:0 0 10px;font-size:13px">Sale en la pestaña Actividad de todos los mánagers de esa liga, como «Administrador». Máximo 190 caracteres.</p>'+
+    '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">'+mine.map(function(L){return '<button class="btn'+(AV.l===L._id?' pri':'')+'" data-avl="'+esc(L._id)+'">'+esc(L.name)+'</button>'}).join('')+'</div>'+
+    '<textarea id="avx" maxlength="190" rows="3" placeholder="Ej.: Esta noche cierro el mercado a las 22:00, ¡revisad vuestras pujas!" style="width:100%;box-sizing:border-box;border-radius:10px;border:1px solid var(--line);background:var(--s2);color:inherit;padding:8px;font:inherit">'+esc(AV.x)+'</textarea>'+
+    '<div style="display:flex;gap:10px;align-items:center;margin-top:8px"><button class="btn pri" id="avs"'+(AV.busy?' disabled':'')+'>'+(AV.busy?'Enviando…':'Enviar aviso')+'</button><span class="mut" id="avn" style="font-size:12px">'+AV.x.length+'/190</span></div></div></section>';
+}
+function sendAviso(){
+  var x=AV.x.trim(),L=D.leagues.filter(function(l){return l._id===AV.l})[0];
+  if(x.length<3){toastA('Escribe el aviso primero');return}
+  if(!L||!confirm('¿Enviar este aviso a todos los mánagers de «'+L.name+'»?\n\n'+x))return;
+  AV.busy=true;draw();
+  db.collection('leagues').doc(L._id).collection('news').doc().set({ts:Date.now(),k:'admin',to:null,by:user.uid,a:null,x:x.slice(0,190)})
+    .then(function(){AV.x='';AV.busy=false;toastA('Aviso enviado a «'+L.name+'»');load()})
+    .catch(function(e){AV.busy=false;draw();toastA('No se pudo enviar: '+((e&&e.message)||e))});
+}
+/* jugadores que ESPN da con puntos pero no están en el catálogo (points/unmatched) */
+function secUnm(){
+  var it=(D.unm&&D.unm.items)||[];if(!D.unm)return '';
+  var g={};it.forEach(function(u){var k=u.espnId||((u.names||[])[0]+'|'+u.code);var o=g[k]=g[k]||{n:(u.names||[])[0]||'—',t:u.code||'',p:u.pos||'',r:{},min:0};o.r[u.r]=1;o.min+=(u.s&&+u.s.minutes)||0});
+  var l=Object.keys(g).map(function(k){var o=g[k];o.nr=Object.keys(o.r).length;return o}).sort(function(a,b){return b.min-a.min});
+  return '<section><div style="display:flex;gap:10px;align-items:center;margin-bottom:8px;flex-wrap:wrap"><h2>Jugadores sin emparejar</h2><span class="tag">'+l.length+' jugadores · '+it.length+' partidos</span></div><p class="mut" style="margin:0 0 8px;font-size:13px">Juegan en LaLiga (ESPN da sus puntos) pero no están en el catálogo del juego, así que no se pueden fichar y sus puntos no cuentan. Se arregla al dar de alta la plantilla nueva.</p><div class="card"><div class="scroll" style="max-height:360px"><table><thead><tr><th>Jugador</th><th>Equipo</th><th>Pos.</th><th class="num">Jornadas</th><th class="num">Minutos</th></tr></thead><tbody>'+
+    (l.length?l.map(function(o){return '<tr><td><b>'+esc(o.n)+'</b></td><td>'+esc(o.t)+'</td><td>'+esc(o.p)+'</td><td class="num">'+o.nr+'</td><td class="num">'+o.min+'</td></tr>'}).join(''):'<tr><td colspan="5" class="mut">Ninguno.</td></tr>')+'</tbody></table></div></div></section>';
+}
+function secUsers(B){
   var us=B.users.filter(function(u){var s=(u.name+' '+u.email).toLowerCase();return !q||s.indexOf(q.toLowerCase())>=0});
   us.sort(function(a,b){var x=a[sort.k],y=b[sort.k];if(typeof x==='string')return sort.d*String(x).localeCompare(y);return sort.d*((x||0)-(y||0))});
   var th=function(k,l){return '<th data-s="'+k+'">'+l+(sort.k===k?(sort.d>0?' ▲':' ▼'):'')+'</th>'};
-  h+='<section><div style="display:flex;gap:10px;align-items:center;margin-bottom:8px"><h2>Usuarios</h2><span class="tag">'+us.length+'</span><span class="sp"></span><input class="search" id="q" placeholder="Buscar…" value="'+esc(q)+'" aria-label="Buscar usuario"></div><div class="card"><div class="scroll"><table><thead><tr>'+th('name','Nombre')+th('seen','Última conexión')+th('plat','Dispositivo')+th('ver','Versión')+th('opens','Aperturas')+th('inL','Ligas')+th('created','Alta')+'</tr></thead><tbody>'+
+  return '<section><div style="display:flex;gap:10px;align-items:center;margin-bottom:8px;flex-wrap:wrap"><h2>Usuarios</h2><span class="tag">'+us.length+'</span><span class="sp"></span><input class="search" id="q" placeholder="Buscar…" value="'+esc(q)+'" aria-label="Buscar usuario"><button class="btn" id="csv" style="padding:6px 12px">⬇ Exportar CSV</button></div><div class="card"><div class="scroll"><table><thead><tr>'+th('name','Nombre')+th('seen','Última conexión')+th('plat','Dispositivo')+th('ver','Versión')+th('opens','Aperturas')+th('inL','Ligas')+th('created','Alta')+'</tr></thead><tbody>'+
    us.map(function(u){return '<tr><td><span class="dot '+(u.seen?st(u.seen,24,168):'')+'"></span>'+esc(u.name)+(u.email?'<div class="mut" style="font-size:12px;margin-left:16px">'+esc(u.email)+'</div>':'')+'</td><td>'+(u.seen?ago(u.seen)+' <span class="mut">· '+dt(u.seen)+'</span>':'<span class="mut">sin dato</span>')+'</td><td>'+(u.plat?PLAT[u.plat]||esc(u.plat):'—')+(u.mode==='app'?' <span class="tag">app</span>':'')+'</td><td>'+esc(u.ver||'—')+'</td><td>'+(u.opens||'—')+'</td><td>'+(u.inL||0)+'</td><td>'+(u.created?dt(u.created).slice(0,6):'—')+'</td></tr>'}).join('')+
    '</tbody></table></div></div></section>';
-  h+='<div class="grid cols"><section><h2>Clasificación por liga</h2>'+D.leagues.map(function(L){var ms2=(L.members||[]).slice().sort(function(a,b){return (b.tot||0)-(a.tot||0)}).slice(0,5);return '<div class="card" style="margin-bottom:10px"><div class="row" style="font-weight:600">'+esc(L.name)+'</div>'+ms2.map(function(m,i){return '<div class="row"><span class="mut">'+(i+1)+'</span>'+esc(m.name||'—')+'<span class="t">'+(m.tot||0)+' pts</span></div>'}).join('')+'</div>'}).join('')+'</section>'+
-   '<section><h2>Actividad reciente</h2><div class="card">'+(B.news.length?B.news.map(function(n){return '<div class="row"><span class="tag">'+esc(n.l)+'</span><span style="white-space:normal">'+esc(n.x)+'</span><span class="t">'+ago(n.t)+'</span></div>'}).join(''):'<div class="row mut">Sin actividad.</div>')+'</div></section></div>';
-  h+='<p class="mut" style="margin-top:22px;font-size:12.5px">Solo lectura salvo el botón de actualizar lesionados (y la copia de seguridad, que solo descarga). «Última conexión» se actualiza cada 5 minutos mientras la app está abierta; los usuarios aparecerán con dato cuando abran la versión nueva de la app.</p></div>';
+}
+function usersCsv(){
+  var B=build(),c=function(v){v=String(v==null?'':v);return /[;"\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+  var rows=[['Nombre','Correo','Última conexión','Dispositivo','Modo','Versión','Aperturas','Ligas','Alta']].concat(B.users.map(function(u){return [u.name,u.email,u.seen?new Date(u.seen).toLocaleString('es-ES'):'',PLAT[u.plat]||u.plat,u.mode,u.ver,u.opens,u.inL||0,u.created?new Date(u.created).toLocaleDateString('es-ES'):'']}));
+  var blob=new Blob(['﻿'+rows.map(function(r){return r.map(c).join(';')}).join('\n')],{type:'text/csv;charset=utf-8'}),a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);a.download='helios-usuarios-'+new Date().toISOString().slice(0,10)+'.csv';document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},500);
+}
+function secDias(B){
+  var mx=Math.max.apply(null,B.days.map(function(d){return d.n}).concat([1]));
+  return '<section><h2>Última conexión por día</h2><div class="card"><div class="bars">'+B.days.map(function(d){return '<div title="'+d.n+' usuarios"><span>'+(d.n||'')+'</span><i style="height:'+Math.round(d.n/mx*80)+'px"></i></div>'}).join('')+'</div><div class="bars" style="height:auto;padding-top:4px;padding-bottom:10px">'+B.days.map(function(d){return '<div style="height:auto">'+new Date(d.t).getDate()+'</div>'}).join('')+'</div></div></section>';
+}
+function secClas(){return '<section><h2>Clasificación por liga</h2><div class="grid cols">'+D.leagues.map(function(L){var ms2=(L.members||[]).slice().sort(function(a,b){return (b.tot||0)-(a.tot||0)}).slice(0,5);return '<div class="card"><div class="row" style="font-weight:600">'+esc(L.name)+'</div>'+ms2.map(function(m,i){return '<div class="row"><span class="mut">'+(i+1)+'</span>'+esc(m.name||'—')+'<span class="t">'+(m.tot||0)+' pts</span></div>'}).join('')+'</div>'}).join('')+'</div></section>'}
+function body(){
+  if(D.failed)return '<div class="wrap"><div class="card pad"><h2>No se pudieron leer los datos</h2><p class="mut">'+(D.denied?'Las reglas de Firestore no permiten leer todo todavía. Publica las reglas de administrador (archivo <code>firestore.rules</code>) y pulsa Actualizar.':esc(err))+'</p></div></div>';
+  var B=build(),U={};B.users.forEach(function(u){U[u.id]=u});var J=secJornada(U)||{n:0,h:''};
+  B.sysBad=B.alerts.some(function(a){return a.bad})||st(B.seT,12,36)==='bad'||st(B.avT,3,8)==='bad'||(GH.list||[]).some(function(w){return w.runs[0]&&w.runs[0].conclusion==='failure'});
+  var nw=(D.sup||[]).filter(function(x){return x.st==='new'}).length;
+  if(!TABS.some(function(t){return t[0]===TAB}))TAB='res';
+  var h=tabsBar({jor:J.n?{n:J.n,bad:1}:null,sup:nw?{n:nw,bad:1}:null,sis:B.sysBad?{n:'!',bad:1}:null,res:B.alerts.length?{n:B.alerts.length}:null})+'<div class="wrap">';
+  if(TAB==='res'){
+    h+='<div class="grid kpis">'+kpi(B.users.length,'Usuarios')+kpi(B.cnt(24),'Activos hoy (24 h)',B.cnt(24)?'ok':'')+kpi(B.cnt(168),'Activos 7 días')+kpi(D.leagues.length,'Ligas')+kpi(B.mgr,'Mánagers en ligas')+'</div>';
+    h+=quick(B,J)+secAvisos(B)+secNews(B);
+  }else if(TAB==='jor'){
+    h+=(J.h||'<section><h2>Jornada</h2><div class="card pad mut">No hay jornada en juego ahora mismo. Aquí saldrán los avisos de alineación (lesionados, sancionados, huecos) cuando empiece la siguiente.</div></section>')+secBajas();
+  }else if(TAB==='lig'){
+    h+=ligas(U)+secClas()+secAviso();
+  }else if(TAB==='usr'){
+    h+='<div class="grid kpis">'+kpi(B.cnt(24),'Activos hoy (24 h)',B.cnt(24)?'ok':'')+kpi(B.cnt(168),'Activos 7 días')+kpi(B.cnt(720),'Activos 30 días')+'</div>'+secUsers(B)+secDias(B)+secVer(B.users);
+  }else if(TAB==='sup'){
+    h+=secSup();
+  }else{
+    h+=secEstado(B)+'<section>'+secGh()+'</section>'+secUnm()+secMant();
+  }
+  h+='<p class="mut" style="margin-top:22px;font-size:12.5px">Solo lectura salvo: actualizar lesionados, responder en Soporte, enviar avisos a tus ligas y descargar copias. «Última conexión» se actualiza cada 5 minutos mientras la app está abierta.</p></div>';
   return h;
 }
 /* jornadas de LaLiga que ha puntuado una liga: desde la primera hasta la última con puntos (rp de cada mánager) */
