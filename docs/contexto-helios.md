@@ -905,6 +905,13 @@ Madrid es REA).
     siempre con nombre aunque esté encendido (market-lib/deals-lib →
     redesplegar Functions).
 
+-   **Notificación push desde el panel de admin** (admin.html, pestaña
+    Ligas, junto a «Enviar aviso»): mandar una notificación al móvil de
+    todos los mánagers de una liga (o de todas). Necesita una Function
+    nueva (p. ej. `adminPush({lid|all, x})`) que compruebe admins/{uid},
+    use sendPush de push.js (Web Push + FCM) y limite el texto; pedir
+    confirmación antes de enviar. Redesplegar Functions (desplegar.bat).
+
 -   **Estadio del mánager** (idea del usuario, web y app iguales):
     -   Perfil: campo «🏟️ Nombre de tu estadio» (máx. ~30 caracteres);
         sin nombre → «Estadio de {nombre}».
