@@ -91,7 +91,12 @@ fun ViewPerfil() {
     }
     if (u != null) {
         H3("Avisos en el móvil")
-        Panel(pad = true) { Small("Los avisos de fichajes y clausulazos todavía no llegan a la app de Android. Mientras tanto, puedes recibirlos abriendo la web en Chrome y activándolos desde Mi perfil.") }
+        Panel {
+            SetRow("Avisos de fichajes", "Te avisamos al cerrar el mercado si ganas una puja, cuando te hacen un clausulazo, cuando se mueven tus favoritos y cuando te contestamos en soporte.", last = !Push.on) {
+                Sw(Push.on) { Push.toggle() }
+            }
+            if (Push.on) Box(Modifier.padding(top = 12.dp, bottom = 4.dp)) { Btn(if (Push.busy) "Enviando…" else "Enviar aviso de prueba", "ghost", sm = true, enabled = !Push.busy) { Push.test() } }
+        }
         H3("Cuenta")
         Panel(pad = true) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {

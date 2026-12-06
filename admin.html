@@ -182,7 +182,7 @@ function secSup(){
        '</div>'}).join(''):'<div class="row mut">Todavía no hay mensajes. Llegan desde «Soporte y contacto» en el menú de la app y de la web.</div>')+'</div></section>';
 }
 function supUpd(id,o,msg){
-  db.collection('support').doc(id).update(o).then(function(){(D.sup||[]).forEach(function(x){if(x._id===id)Object.assign(x,o)});if(o.re!=null)delete SUPD[id];try{document.activeElement.blur()}catch(x){}draw();toastA(msg)}).catch(function(e){toastA('No se pudo guardar: '+((e&&e.message)||e))});
+  db.collection('support').doc(id).update(o).then(function(){(D.sup||[]).forEach(function(x){if(x._id===id)Object.assign(x,o)});if(o.re!=null){delete SUPD[id];try{firebase.app().functions('europe-west1').httpsCallable('supReplied')({id:id}).catch(function(){})}catch(x){}}try{document.activeElement.blur()}catch(x){}draw();toastA(msg)}).catch(function(e){toastA('No se pudo guardar: '+((e&&e.message)||e))});
 }
 function toastA(m){var t=document.getElementById('tA');if(!t){t=document.createElement('div');t.id='tA';t.style.cssText='position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#222c45;color:#fff;padding:10px 16px;border-radius:12px;z-index:99;font-size:14px';document.body.appendChild(t)}t.textContent=m;t.style.display='block';clearTimeout(t._t);t._t=setTimeout(function(){t.style.display='none'},2600)}
 document.addEventListener('input',function(e){if(e.target.classList&&e.target.classList.contains('supr'))SUPD[e.target.dataset.id]=e.target.value});

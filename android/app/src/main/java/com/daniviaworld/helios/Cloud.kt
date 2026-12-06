@@ -133,10 +133,10 @@ object Cloud {
             S.user = User(u.uid, u.displayName?.takeIf { it.isNotEmpty() } ?: pendingName.ifEmpty { (u.email ?: "").substringBefore('@').ifEmpty { "Mánager" } }, u.email ?: "")
             S.ph = Prefs.get("helios.ph." + u.uid) ?: ""
             if (REAL) startLeagues() else loadCatalog()
-            Cr.reset(); Sup.reset(); render(); beatStart(); h.postDelayed({ supLoad() }, 2500)
+            Cr.reset(); Sup.reset(); render(); beatStart(); h.postDelayed({ supLoad() }, 2500); h.postDelayed({ Push.sync(); Push.openTag() }, 1500)
         }
     }
-    fun signOut() { saveNow(); auth.signOut() }
+    fun signOut() { saveNow(); Push.unlink(); auth.signOut() }
 
     private var ptsT: Runnable? = null
     fun loadCatalog() {

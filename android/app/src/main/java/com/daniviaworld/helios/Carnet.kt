@@ -350,6 +350,7 @@ private fun SupportView() { UiState.ver
         try {
             Cloud.db.collection("support").add(d).addOnSuccessListener {
                 toast("¡Gracias! Lo revisamos y te contestamos aquí"); x = ""
+                try { Cloud.fns.getHttpsCallable("supPing").call(mapOf("id" to it.id)) } catch (e: Exception) {}
                 Sup.list = listOf<Map<String, Any?>>(d + ("id" to it.id)) + (Sup.list ?: emptyList())
             }.addOnFailureListener { Ui.confirm("No se pudo enviar desde aquí. ¿Lo mandamos por correo a ${Sup.MAIL}?") { supMail(d) } }
                 .addOnCompleteListener { busy = false }

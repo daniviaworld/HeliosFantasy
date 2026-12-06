@@ -1137,20 +1137,19 @@ Functions (para runDeals) y la de mensajería (FCM).
     de datos del servidor (market/state.end, catalog/fixtures). La app
     solo los muestra.
 
-7.  **Notificaciones push.** push.js envía por Web Push (VAPID) a las
-    suscripciones de la web. Android necesita FCM: guardar el token del
-    dispositivo (por ejemplo en pushSubs) y ampliar push.js para
-    enviarlo también con firebase-admin. Es un cambio de servidor y hay
-    que redesplegar las Functions.
-
-    **Pendiente para la noche del 5 de diciembre de 2026:** hacerlo.
-    El código de las Functions está en el PC del usuario en
-    `Helios Fantasy\carpetas\helios-lote7\FIREBASE\functions` (la copia
-    más reciente; ahí está desplegar.bat). Para leerlo: Remote Control
-    desde la app de escritorio de Claude o subirlo al repositorio con
-    empaquetar-functions.bat (deja fuera claves, .env y node_modules).
-    Las reglas de Firestore ya están en firestore.rules (copia de la
-    consola; las que valen son las publicadas en Firebase).
+7.  **Notificaciones push (hecho en la app 0.6.4).** push.js envía por
+    Web Push (VAPID) a `pushSubs/{uid}.subs` y por FCM a
+    `pushSubs/{uid}.fcm{clave:{t,at,dev}}` (tokens de la app Android,
+    máximo 6). saveSub acepta `{fcm, dev}` y `{fcmOff}` y conserva el
+    resto de campos del documento. La app usa el canal «helios», el
+    icono ic_stat_helios y Push.kt (interruptor en Mi perfil, permiso de
+    Android 13, aviso de prueba). Callables nuevos: `supPing({id})`
+    (el mánager acaba de escribir a soporte → aviso a los admins/*; marca
+    `pg`) y `supReplied({id})` (el admin contesta en admin.html → aviso
+    al mánager; marca `rpg`). La app usa el appId web de Firebase (sin
+    google-services.json); si FCM fallase con él, registrar una app
+    Android en la consola y poner su appId en HeliosApp.kt.
+    El paquete de Functions NUNCA debe llevar vapid.json (clave privada).
 
 8.  **Reglas de Firestore.** Revisarlas antes de abrir la app a más
     gente: la economía sigue siendo cliente-confiada.
