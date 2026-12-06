@@ -895,6 +895,51 @@ Madrid es REA).
 
 ### Esta semana
 
+### Precios de mercado, plantillas y fotos (lunes 7 o martes 8 de diciembre de 2026)
+
+Revisión hecha el 6-12-2026 (sin tocar nada, en plena jornada). Hacerlo
+**fuera de jornada** y **sin perjudicar las competiciones en juego**
+(ligas, Copa, Champions, Liga de ligas, pujas y cláusulas abiertas).
+
+**Decisiones del usuario:**
+-   Precios **de la misma fuente que usan las apps de mánager**
+    (Fantasy/Comunio/Biwenger), no del modelo propio. Candidata:
+    cf.biwenger.com/api/v2/competitions/la-liga/data (ya se usa para
+    lesiones y sanciones; trae el precio de cada jugador, diario).
+    Mirar también si hay fuente pública de LaLiga Fantasy.
+-   **Precio igual en todas las ligas** (hoy cada liga lleva el suyo en
+    market/state.values con pointFactor y subidas/bajadas por pujas).
+-   Fotos: el usuario ve la gran mayoría; algunas faltan.
+
+**Problemas encontrados:**
+1.  **API-Football suspendida** («Your account is suspended»): catálogo
+    congelado, ~30 jugadores reales sin existir en el juego (Djené, Oso,
+    Gustavo Puerta, Chupete, Youssef Lekhedim, Kareem Tunde, Umaru,
+    Teun Gijselhart, Xanet Olaiz, Christian Imga, Juani…). Arreglar
+    antes del mercado de invierno (enero). Solo AÑADIR jugadores nuevos,
+    nunca cambiar ids `a` existentes (ESPN o Biwenger como fuente).
+2.  Precios iniciales: 289 de Transfermarkt, 162 por defecto (0,8/1/1,2/1,5
+    M), 40 dudosos, 150 con otro club en el archivo. La pasada semanal ya
+    no cambia nada.
+3.  El valor por liga se acumula sin techo ni vuelta a la media.
+4.  La cláusula (pm.c) se fija al comprar y no sigue al valor.
+5.  Posiciones erróneas (p. ej. Valverde como DEF; solo hay corrección
+    manual para Vinícius en posiciones-manuales.json).
+6.  Fotos del CDN media.api-sports.io (cuenta suspendida): los nuevos
+    no tendrán foto. Valorar copiarlas a nuestro servidor o usar ESPN/Biwenger.
+7.  Lesiones de Biwenger: 11 de 71 sin emparejar (rodrygo, odriozola…).
+
+**Plan propuesto (consultar antes de cada paso con dinero):**
+1.  Emparejar catálogo ↔ Biwenger por nombre+club (tabla de equivalencias
+    guardada, revisando dudosos a mano).
+2.  Precio global en un doc nuevo (solo campos añadidos), escalado al
+    presupuesto del juego; web y app lo leen igual. Decidir con el usuario
+    qué pasa con los valores por liga actuales y con las cláusulas ya
+    fijadas (no cambiar dinero de nadie sin confirmación).
+3.  Alta de jugadores nuevos y corrección de posiciones.
+4.  Fotos de respaldo.
+5.  Redesplegar Functions si cambian results-lib/rounds-lib/market-lib/deals-lib.
+
 -   **Subir el lote 9 a GitHub** (marcador flotante de Copa y
     Champions). Está entregado pero no consta que se haya subido. Cuando
     llegue una jornada con Copa o Champions hay que comprobar con datos
