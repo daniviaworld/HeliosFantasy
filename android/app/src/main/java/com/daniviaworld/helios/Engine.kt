@@ -75,6 +75,17 @@ const val DEAL_LOCK = 14 * 86400000L
 const val CLAUSE_MULT = 1.5
 const val SHIELD_MS = 48 * 3600000L
 const val SHIELD_EVERY = 7 * 86400000L
+const val SHIELD_WEEK = 2
+/** Blindajes usados esta semana (lunes a domingo, hora de España) en esta liga: por los blindajes de pm y por shAt (el último). Igual que shUsed() de la web. */
+fun shUsed(): Int {
+    val wk = weekKeyC(now()); val ts = ArrayList<Long>()
+    for (v in S.pm.values) { val e = v as? Map<*, *> ?: continue; val s = numL(e["s"]) ?: 0L; if (s > 0) { val t = s - SHIELD_MS; if (weekKeyC(t) == wk) ts.add(t) } }
+    val a = S.shAt; if (a > 0 && weekKeyC(a) == wk && ts.none { kotlin.math.abs(it - a) < 50 }) ts.add(a)
+    return ts.size
+}
+fun shTxt(): String { val n = SHIELD_WEEK - shUsed(); return if (n > 0) "Te " + (if (n == 1) "queda 1 blindaje" else "quedan $n blindajes") + " esta semana (de lunes a domingo)." else "Ya has usado tus $SHIELD_WEEK blindajes de esta semana. Se renuevan el lunes." }
+/** Días de «Protección tras fichar» de la liga (14 por defecto). */
+fun lockMsR(): Long = ((numD(S.rules["lockDays"]).takeIf { it > 0 } ?: 14.0) * 86400000L).toLong()
 const val MULTIPOS = false
 var FOUNDER_UIDS = listOf("i7UylKpfryc5g6HWMfAnlFU6M5I2")
 

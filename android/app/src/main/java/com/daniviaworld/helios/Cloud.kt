@@ -265,7 +265,14 @@ object Cloud {
         val shAt: Long, val bp: Map<String, Any?>, val ip: Map<String, Any?>, val ln: Map<String, Any?>, val lo: Map<String, Any?>, val dr: Boolean, val rules: MutableMap<String, Any?>)
     private fun snap() = Snap(S.squad, S.coach, S.cap, S.lineup, S.role, S.cash, S.formation, S.saved, S.bids, S.listings, S.myTot, S.rp, S.adv, S.r0, S.pm, S.shAt, S.bp, S.ip, S.ln, S.lo, S.dr, S.rules)
     private fun load(o: Snap) { S.squad = o.squad; S.coach = o.coach; S.cap = o.cap; S.lineup = o.lineup; S.role = o.role; S.cash = o.cash; S.formation = o.formation; S.saved = o.saved; S.bids = o.bids; S.listings = o.listings; S.myTot = o.myTot; S.rp = o.rp; S.adv = o.adv; S.r0 = o.r0; S.pm = o.pm; S.shAt = o.shAt; S.bp = o.bp; S.ip = o.ip; S.ln = o.ln; S.lo = o.lo; S.dr = o.dr; S.rules = o.rules }
-    fun genMember(budget: Double, draft: Boolean): Map<String, Any?> { val bak = snap(); seedTeam(budget, draft); val p = LinkedHashMap(payload()); load(bak); p["pd"] = LinkedHashMap<String, Any?>(); p["pdT"] = 0L; return p }
+    fun genMember(budget: Double, draft: Boolean): Map<String, Any?> {
+        val bak = snap(); seedTeam(budget, draft); val p = LinkedHashMap(payload()); load(bak); p["pd"] = LinkedHashMap<String, Any?>(); p["pdT"] = 0L
+        // el equipo que te entregan al empezar queda protegido los días de «Protección tras fichar» (14 por defecto), como en la web
+        val lu = now() + lockMsR(); val pm = LinkedHashMap<String, Any?>()
+        for (x in (p["squad"] as? List<*>).orEmpty()) if (x is Number) pm[x.toLong().toString()] = linkedMapOf<String, Any?>("l" to lu)
+        p["pm"] = pm
+        return p
+    }
     fun leagueInit(rules: MutableMap<String, Any?>) { seedTeam(numD(rules["budget"]), false); S.rules = rules }
 
     // ---------- entrar en una liga ----------

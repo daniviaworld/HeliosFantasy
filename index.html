@@ -2058,7 +2058,10 @@ function fxHtml(){
   return '<div class="small muted" style="padding:10px 14px 0"><b>Jornada '+CUR+'</b></div>'+cur.map(row).join('')+
     (late.length?'<div class="small muted" style="padding:12px 14px 0"><b>Partidos aplazados</b></div>'+late.map(row).join(''):'');
 }
-var DEAL_LOCK=14*86400000,CLAUSE_MULT=1.5,SHIELD_MS=48*3600000,SHIELD_EVERY=7*86400000;
+var DEAL_LOCK=14*86400000,CLAUSE_MULT=1.5,SHIELD_MS=48*3600000,SHIELD_EVERY=7*86400000,SHIELD_WEEK=2;
+/* blindajes usados esta semana (lunes a domingo, hora de España) en esta liga: se cuentan por los blindajes de pm y por shAt (el último) */
+function shUsed(){var wk=weekKeyC(Date.now()),ts=[];Object.keys(S.pm||{}).forEach(function(k){var e=S.pm[k];if(e&&+e.s>0){var t=+e.s-SHIELD_MS;if(weekKeyC(t)===wk)ts.push(t)}});var a=+S.shAt||0;if(a&&weekKeyC(a)===wk&&!ts.some(function(t){return Math.abs(t-a)<50}))ts.push(a);return ts.length}
+function shTxt(){var n=SHIELD_WEEK-shUsed();return n>0?'Te '+(n===1?'queda 1 blindaje':'quedan '+n+' blindajes')+' esta semana (de lunes a domingo).':'Ya has usado tus '+SHIELD_WEEK+' blindajes de esta semana. Se renuevan el lunes.'}
 function r2(x){return Math.round(x*100)/100}
 function eur(v){return String(Math.round(v*1e6)).replace(/\B(?=(\d{3})+(?!\d))/g,'.')}
 var LK_ON='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 7.5-2"/></svg>',LK_OFF='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
@@ -2296,7 +2299,9 @@ function saveNow(){
   db.collection('leagues').doc(S.lg.id).collection('members').doc(S.user.uid).set(p).catch(function(e){lastSaved='';toast('No se pudo guardar: '+fbErr(e))});
 }
 function queueSave(){if(!CLOUD||!S.user||!S.lg.id||loadingLeague)return;clearTimeout(saveT);saveT=setTimeout(saveNow,700)}
-function genMember(budget,src,meta){var bak=snap();seedTeam(budget,src,0,meta);var p=payload();load(bak);p.pd={};p.pdT=0;return p}
+function genMember(budget,src,meta){var bak=snap();seedTeam(budget,src,0,meta);var p=payload();load(bak);p.pd={};p.pdT=0;
+  /* el equipo que te entregan al empezar queda protegido (no se puede clausular) los días de «Protección tras fichar», 14 por defecto */
+  var ld=meta&&+meta.lockDays>0?+meta.lockDays:14,lu=Date.now()+ld*86400000;p.pm={};(p.squad||[]).forEach(function(a){if(a!=null)p.pm[a]={l:lu}});return p}
 function applyMember(d){
   if(REAL){
     if(d.v!==2)return false;
@@ -2509,7 +2514,7 @@ function cloudJoin(code){
     if(mu.length>MAXM&&mu.indexOf(uid)>=MAXM)return db.collection('leagues').doc(lid).update({memberUids:FB.firestore.FieldValue.arrayRemove(uid)}).then(function(){throw {code:'helios/full'}});
     return db.collection('leagues').doc(lid).collection('market').doc('draft').get().catch(function(){return {exists:false}}).then(function(dd){
       return db.collection('leagues').doc(lid).collection('members').get().then(function(qs){
-        SEED_EX=takenBy(qs);var pm=genMember(r.budget,r.src,{admin:false,name:x.name,code:x.code,draft:r.start==='draft'&&!dd.exists});SEED_EX=[];
+        SEED_EX=takenBy(qs);var pm=genMember(r.budget,r.src,{admin:false,name:x.name,code:x.code,draft:r.start==='draft'&&!dd.exists,lockDays:r.lockDays});SEED_EX=[];
         return db.collection('leagues').doc(lid).collection('members').doc(uid).set(pm);
       });
     });
@@ -3532,7 +3537,10 @@ function dRm(x,a){
   if(x.ln)delete x.ln[a];
   x.saved=false;
 }
+function dLockMs(){return ((S.rules&&+S.rules.lockDays)||14)*86400000}
 function dAdd(x,a){x.squad=(x.squad||[]).concat([a]);if(a<0&&x.coach==null)x.coach=a;x.saved=false}
+/* jugador elegido en el draft: entra protegido como el equipo inicial */
+function dAddD(x,a){dAdd(x,a);x.pm=x.pm||{};x.pm[a]=Object.assign({},x.pm[a]||{},{l:Date.now()+dLockMs()})}
 function dFin(x){
   x.pl=x.squad.length;var v=0;x.squad.forEach(function(a){var i=fromA(a);if(i!=null&&VAL[i]!=null)v+=VAL[i]});x.val=r2(v);
   var u={};['cash','squad','lineup','role','selling','pm','cap','coach','saved','pl','val','dr','ln','lo'].forEach(function(k){u[k]=x[k]===undefined?null:x[k]});u.ln=u.ln||{};u.lo=u.lo||{};
@@ -4139,7 +4147,7 @@ var GUIDE=[["⚽","Tu equipo","Plantilla, alineación y capitán",[["p", "Tienes
 ["📊","Puntos","Qué suma y qué resta cada jugador",[["p", "Los puntos se ven en directo mientras se juega y son definitivos al acabar cada partido."],["t", [["Gol de portero o defensa", "+6"], ["Gol de centrocampista", "+5"], ["Gol de delantero", "+4"], ["Asistencia", "+3"], ["Más de 60 minutos jugados", "+2"], ["Portería a cero (portero o defensa)", "+4"], ["Penalti marcado / fallado", "+3 / −2"], ["Tarjeta amarilla / roja", "−1 / −3"], ["Gol en propia puerta", "−2"], ["Goles encajados (portero o defensa)", "−1 cada 2"], ["Puntos Helios", "0 a 4"]]],["p", "Los puntos Helios premian las paradas del portero, los tiros a puerta, las faltas recibidas y ganar jugando los 90 minutos. La fórmula de tu liga está en Ajustes de la liga."]]],
 ["🛒","Mercado","Pujas, ventas y ofertas",[["p", "Cada día hay un mercado de 24 horas con jugadores libres y los que otros mánagers ponen a la venta. Pujas en secreto: al cierre gana la puja más alta que se pueda pagar."],["p", "Si pujas por un jugador de otro mánager, no lo fichas directamente: le llega una oferta y él decide si la acepta."],["p", "Si pones un jugador a la venta, la liga te hace ofertas al cerrar el mercado y tú eliges si aceptas. No puedes pedir más del 125 % de su valor ni quedarte con menos de 11 jugadores."],["p", "Puedes gastar algo más de tu saldo (endeudarte) hasta el límite que fije el administrador, pero recuerda: con saldo negativo no puntúas."]]],
 ["💰","Dinero y valor","Primas y cómo cambian los precios",[["p", "Cada jornada cobras una prima por tus puntos y otra por cada jugador tuyo que entre en el 11 ideal. Las cantidades las fija el administrador."],["p", "Después de cada jornada, el valor de los jugadores que han jugado cambia según sus puntos:"],["t", [["12 puntos o más", "+10 %"], ["De 8 a 11", "+6 %"], ["De 5 a 7", "+3 %"], ["De 1 a 4", "igual"], ["0 o −1", "−3 %"], ["−2 o menos", "−6 %"]]]]],
-["🔐","Cláusulas","Clausulazos, blindaje y protección",[["p", "Cada jugador tiene una cláusula. Si alguien la paga, se lo lleva sin preguntarte: es un clausulazo. La cláusula empieza en 1,5 veces su valor y puedes subirla pagando la diferencia."],["p", "Una vez por semana puedes blindar a un jugador durante 48 horas."],["p", "Todo jugador recién fichado queda protegido 14 días. Tampoco se pueden hacer clausulazos desde 24 horas antes del primer partido de la jornada hasta que empieza."],["p", "Tu liga puede desactivar los clausulazos o limitar cuántos se hacen por semana: míralo en Ajustes de la liga."]]],
+["🔐","Cláusulas","Clausulazos, blindaje y protección",[["p", "Cada jugador tiene una cláusula. Si alguien la paga, se lo lleva sin preguntarte: es un clausulazo. La cláusula empieza en 1,5 veces su valor y puedes subirla pagando la diferencia."],["p", "Puedes hacer 2 blindajes por semana (de lunes a domingo) en cada liga: cada uno protege a un jugador durante 48 horas."],["p", "Todo jugador recién fichado queda protegido 14 días, y también el equipo que te entregan al entrar en una liga. Tampoco se pueden hacer clausulazos desde 24 horas antes del primer partido de la jornada hasta que empieza."],["p", "Tu liga puede desactivar los clausulazos o limitar cuántos se hacen por semana: míralo en Ajustes de la liga."]]],
 ["🏆","Copa, Champions y Liga de ligas","Competiciones entre mánagers",[["p", "La Copa y la Champions se juegan entre los mánagers de tu liga: cada cruce lo gana quien hace más puntos en esa jornada. El administrador decide el formato y las jornadas."],["p", "El campeón empieza la temporada siguiente con dinero extra y un distintivo."],["p", "En la Liga de ligas, tu liga compite contra otras ligas: cuenta la media de puntos por mánager de cada jornada, así que da igual cuántos mánagers tenga cada una."]]],
 ["🆔","Carnet y trofeos","Tu carrera como mánager",[["p", "En tu carnet de mánager subes de categoría (de Debutante a Leyenda) con jornadas jugadas, victorias, logros y títulos en todas tus ligas y temporadas."],["p", "En la sala de trofeos ves los logros que has conseguido y lo que te falta para los siguientes. Puedes compartir tu carnet y tus trofeos como imagen."]]]],GUIDE_NOTE="Algunas cifras pueden cambiar en tu liga: el administrador las ajusta en Ajustes de la liga.";
 var GUIDE_O=-1;
@@ -5035,8 +5043,7 @@ function sheetPlayer(id,ctx){
 function sheetOwnAct(id){
   if(loanIn(id)){toast('Está cedido: no puedes venderlo ni tocar su cláusula hasta que termine la cesión');return}
   var p=P[id],pu=protIn(S.pm,id),cl=S.rules&&S.rules.clause,left=leftTxt(pu);
-  var canShield=cl&&!left&&(Date.now()-(S.shAt||0)>=SHIELD_EVERY);
-  var wait=(S.shAt||0)+SHIELD_EVERY-Date.now();
+  var canShield=cl&&!left&&shUsed()<SHIELD_WEEK;
   var inO=inOffers().filter(function(d){return +pidOf(d.a)===id}).length;
   openSheet('<div class="shead">'+avatar(id,'xl')+'<div><h2>'+esc(p.n)+'</h2><div class="psub">'+crest(p.t,18)+' '+(TEAMN[p.t]||p.t)+' '+chip(p.p)+'</div></div></div>'+
    '<div class="kvs"><div class="kv"><span>Valor de mercado</span><b>'+fmt(VAL[id])+'</b></div>'+(cl?'<div class="kv"><span>Cláusula</span><b>'+fmt(clauseIn(S.pm,id))+'</b></div><div class="kv"><span>Protección</span><b>'+(left?left:'ninguna')+'</b></div>':'')+'</div>'+
@@ -5044,7 +5051,7 @@ function sheetOwnAct(id){
    '<button class="btn primary full" data-a="sellNow" data-id="'+id+'">Vender a la liga por '+fmt(VAL[id])+'</button>'+
    '<button class="btn full" data-a="sell" data-id="'+id+'">Poner en el mercado</button>'+
    (cl?'<button class="btn full" data-a="raiseSheet" data-id="'+id+'">Subir cláusula</button>':'')+
-   (cl?'<button class="btn full" data-a="shield" data-id="'+id+'"'+(canShield?'':' disabled')+'>Blindar 48 horas</button><p class="small muted" style="margin:4px 2px 0">'+(left?'Ya está protegido.':canShield?'Solo puedes blindar a un jugador por semana.':'Podrás volver a blindar en '+leftTxt(Date.now()+wait)+'.')+'</p>':''));
+   (cl?'<button class="btn full" data-a="shield" data-id="'+id+'"'+(canShield?'':' disabled')+'>Blindar 48 horas</button><p class="small muted" style="margin:4px 2px 0">'+(left?'Ya está protegido. '+shTxt():shTxt())+'</p>':''));
 }
 function sheetRaise(id){
   var cur=clauseIn(S.pm,id);
@@ -5280,7 +5287,7 @@ var A={
     var c=draftCounts(me);if(c[P[i].p]>=DSLOT[P[i].p]){toast('Ya tienes todos los de esa posición');return}
     var np=D.pick+1,done=np>=draftTotal(D);
     db.collection('leagues').doc(S.lg.id).collection('market').doc('draft').update({pick:np,picks:(D.picks||[]).concat([{u:me,a:a,t:Date.now()}]),status:done?'done':'running'}).then(function(){
-      if(S.squad.indexOf(i)<0)S.squad.push(i);
+      if(S.squad.indexOf(i)<0)S.squad.push(i);S.pm=S.pm||{};S.pm[a]=Object.assign({},S.pm[a]||{},{l:Date.now()+dLockMs()});
       if(P[i].p==='ENT'&&S.coach==null)S.coach=i;
       S.saved=false;
       if(S.squad.length>=DTOTAL){S.dr=false;applyFormation(S.formation||'4-3-3')}
@@ -5305,7 +5312,7 @@ var A={
     var uid=draftTurn(D),a=draftRandom(uid,draftTaken()),i=a==null?null:pidOf(a);if(a==null||i==null){toast('No hay jugadores disponibles');return}
     var np=D.pick+1,done=np>=draftTotal(D),nm=admName(uid);
     db.collection('leagues').doc(S.lg.id).collection('market').doc('draft').update({pick:np,picks:(D.picks||[]).concat([{u:uid,a:a,t:Date.now(),auto:true}]),status:done?'done':'running'}).then(function(){
-      return admRun([{uid:uid,fn:function(x){dAdd(x,a);if((x.squad||[]).length>=DTOTAL)x.dr=false}}],{ok:'Turno saltado: '+nm+' recibe a '+P[i].n,news:[{to:null,a:a,x:'El administrador elige al azar para '+nm+': '+P[i].n+'.'}]});
+      return admRun([{uid:uid,fn:function(x){dAddD(x,a);if((x.squad||[]).length>=DTOTAL)x.dr=false}}],{ok:'Turno saltado: '+nm+' recibe a '+P[i].n,news:[{to:null,a:a,x:'El administrador elige al azar para '+nm+': '+P[i].n+'.'}]});
     },function(e){toast(fbErr(e))});
   },
   draftFill:function(){
@@ -5315,7 +5322,7 @@ var A={
     D.order.forEach(function(u){
       var c=draftCounts(u),add=[];
       ['POR','DEF','MED','DEL','ENT'].forEach(function(q){for(var k=c[q];k<DSLOT[q];k++){var cand=P.filter(function(p){return !taken[p.a]&&p.p===q});if(!cand.length)continue;var p=cand[Math.floor(Math.random()*cand.length)];taken[p.a]=1;add.push(p.a);picks.push({u:u,a:p.a,t:Date.now(),auto:true})}});
-      jobs.push({uid:u,fn:function(x){add.forEach(function(a){if((x.squad||[]).map(String).indexOf(String(a))<0)dAdd(x,a)});x.dr=false}});
+      jobs.push({uid:u,fn:function(x){add.forEach(function(a){if((x.squad||[]).map(String).indexOf(String(a))<0)dAddD(x,a)});x.dr=false}});
     });
     var dref=db.collection('leagues').doc(S.lg.id).collection('market').doc('draft'),keep={order:D.order,per:DTOTAL,startedAt:D.startedAt||Date.now()};
     admRun(jobs,{ok:'Draft completado',news:[{to:null,x:'El administrador ha completado el draft al azar. ¡A jugar!'}]}).then(function(okk){
@@ -5396,7 +5403,7 @@ var A={
       mem.forEach(function(m){
         var old=m.data();SEED_EX=used.slice();
         var chp=R.copa&&R.copa.champ,pz=(chp&&chp.uid===m.id&&!chp.claimed)?withCmp('copa',function(){return copaPrize(R.copa)}):0;var chl=R.cl&&R.cl.champ;if(chl&&chl.uid===m.id&&!chl.claimed)pz+=withCmp('cl',function(){return copaPrize(R.cl)});
-        var np=genMember(R.budget+pz,R.src,{admin:false,name:'',code:''});
+        var np=genMember(R.budget+pz,R.src,{admin:false,name:'',code:'',lockDays:R.lockDays});
         np.uid=m.id;np.name=old.name||'Mánager';np.ph=old.ph||'';np.rev=(old.rev||0)+1;
         used=used.concat(np.squad||[]);
         ops.push(function(b){b.set(col.doc(m.id),np)});
@@ -5466,8 +5473,8 @@ var A={
     var id=+d.id,a=P[id].a;
     if(!(S.rules&&S.rules.clause))return;
     if(protIn(S.pm,id)>Date.now()){toast('Ya está protegido');return}
-    if(Date.now()-(S.shAt||0)<SHIELD_EVERY){toast('Solo puedes blindar a un jugador por semana');return}
-    if(!askOk('¿Blindar a '+P[id].n+' durante 48 horas?\nSolo puedes blindar a un jugador por semana.'))return;
+    if(shUsed()>=SHIELD_WEEK){toast('Ya has usado tus '+SHIELD_WEEK+' blindajes de esta semana');return}
+    if(!askOk('¿Blindar a '+P[id].n+' durante 48 horas?\n'+shTxt()))return;
     S.pm=S.pm||{};S.pm[a]=Object.assign({},S.pm[a]||{},{s:Date.now()+SHIELD_MS});S.shAt=Date.now();
     log('Blindas a '+P[id].n+' durante 48 horas.');closeSheet();toast(short(P[id].n)+' blindado 48 horas');render();
   },

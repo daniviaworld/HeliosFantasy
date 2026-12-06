@@ -177,6 +177,8 @@ fun dRm(x: MutableMap<String, Any?>, a: Long) {
     x["saved"] = false
 }
 fun dAdd(x: MutableMap<String, Any?>, a: Long) { x["squad"] = (sqOf(x) + a).toMutableList(); if (a < 0 && x["coach"] == null) x["coach"] = a; x["saved"] = false }
+/** Jugador elegido en el draft: entra protegido como el equipo inicial. */
+fun dAddD(x: MutableMap<String, Any?>, a: Long) { dAdd(x, a); val pm = LinkedHashMap(mapOf0(x["pm"])); pm[a.toString()] = LinkedHashMap(mapOf0(pm[a.toString()])).apply { put("l", now() + lockMsR()) }; x["pm"] = pm }
 private fun dFin(x: MutableMap<String, Any?>): Map<String, Any?> {
     val sq = sqOf(x); x["pl"] = sq.size.toLong()
     var v = 0.0; for (a in sq) { val i = fromA(numL(a)); if (i != null && i < VAL.size) v += VAL[i] }; x["val"] = jsNum(r2(v))
@@ -325,7 +327,7 @@ private fun draftSkip() {
     val picks = listOf0(D["picks"]) + listOf(linkedMapOf<String, Any?>("u" to uid, "a" to a, "t" to now(), "auto" to true))
     Cloud.lg(lid).collection("market").document("draft").update(mapOf("pick" to np.toLong(), "picks" to picks, "status" to if (done) "done" else "running"))
         .addOnSuccessListener {
-            admRun(listOf(AdmJob(uid) { x -> dAdd(x, a); if (sqOf(x).size >= DTOTAL) x["dr"] = false }), "Turno saltado: $nm recibe a " + P[i].n,
+            admRun(listOf(AdmJob(uid) { x -> dAddD(x, a); if (sqOf(x).size >= DTOTAL) x["dr"] = false }), "Turno saltado: $nm recibe a " + P[i].n,
                 listOf(AdmNews(null, "El administrador elige al azar para $nm: " + P[i].n + ".", a)))
         }.addOnFailureListener { e -> toast(fbErr(e)) }
 }
@@ -340,7 +342,7 @@ private fun draftFill() {
                 val cand = P.filter { taken[it.a] != true && it.p == q }; if (cand.isEmpty()) continue
                 val p = cand.random(); taken[p.a] = true; add.add(p.a); picks.add(linkedMapOf("u" to u, "a" to p.a, "t" to now(), "auto" to true))
             }
-            jobs.add(AdmJob(u) { x -> for (a in add) if (!has(x, a)) dAdd(x, a); x["dr"] = false })
+            jobs.add(AdmJob(u) { x -> for (a in add) if (!has(x, a)) dAddD(x, a); x["dr"] = false })
         }
         val dref = Cloud.lg(lid).collection("market").document("draft")
         val keep = linkedMapOf<String, Any?>("order" to draftOrder(D), "per" to DTOTAL.toLong(), "startedAt" to (numL(D["startedAt"]) ?: now()))

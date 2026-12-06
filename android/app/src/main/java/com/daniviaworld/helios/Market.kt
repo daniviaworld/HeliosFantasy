@@ -412,6 +412,7 @@ fun draftPick(a: Long) {
     Cloud.lg(lid).collection("market").document("draft").update(mapOf("pick" to np.toLong(), "picks" to picks, "status" to if (done) "done" else "running"))
         .addOnSuccessListener {
             if (!S.squad.contains(i)) S.squad.add(i)
+            S.pm[a.toString()] = LinkedHashMap(mapOf0(S.pm[a.toString()])).apply { put("l", now() + lockMsR()) }
             if (P[i].p == "ENT" && S.coach == null) S.coach = i
             S.saved = false
             if (S.squad.size >= DTOTAL) { S.dr = false; applyFormation(S.formation.ifEmpty { "4-3-3" }) }
@@ -566,8 +567,7 @@ fun sheetOwnAct(id: Int) {
     if (loanIn(id) != null) { toast("Está cedido: no puedes venderlo ni tocar su cláusula hasta que termine la cesión"); return }
     Ui.open {
         val pu = protIn(S.pm, id); val cl = rb("clause"); val left = leftTxt(pu)
-        val canShield = cl && left.isEmpty() && (now() - S.shAt >= SHIELD_EVERY)
-        val wait = S.shAt + SHIELD_EVERY - now()
+        val canShield = cl && left.isEmpty() && shUsed() < SHIELD_WEEK
         val inO = inOffers().count { pidOf(it["a"]) == id }
         SHead(id)
         Gap(8)
@@ -579,7 +579,7 @@ fun sheetOwnAct(id: Int) {
         if (cl) {
             Btn("Subir cláusula", full = true) { sheetRaise(id) }
             Btn("Blindar 48 horas", full = true, enabled = canShield) { shield(id) }
-            Small(if (left.isNotEmpty()) "Ya está protegido." else if (canShield) "Solo puedes blindar a un jugador por semana." else "Podrás volver a blindar en " + leftTxt(now() + wait) + ".", modifier = Modifier.padding(top = 4.dp, start = 2.dp))
+            Small(if (left.isNotEmpty()) "Ya está protegido. " + shTxt() else shTxt(), modifier = Modifier.padding(top = 4.dp, start = 2.dp))
         }
     }
 }
@@ -587,8 +587,8 @@ private fun shield(id: Int) {
     val a = P[id].a.toString()
     if (!rb("clause")) return
     if (protIn(S.pm, id) > now()) { toast("Ya está protegido"); return }
-    if (now() - S.shAt < SHIELD_EVERY) { toast("Solo puedes blindar a un jugador por semana"); return }
-    Ui.confirm("¿Blindar a " + P[id].n + " durante 48 horas?\nSolo puedes blindar a un jugador por semana.") {
+    if (shUsed() >= SHIELD_WEEK) { toast("Ya has usado tus $SHIELD_WEEK blindajes de esta semana"); return }
+    Ui.confirm("¿Blindar a " + P[id].n + " durante 48 horas?\n" + shTxt()) {
         val e = LinkedHashMap(mapOf0(S.pm[a])); e["s"] = now() + SHIELD_MS; S.pm[a] = e; S.shAt = now()
         log("Blindas a " + P[id].n + " durante 48 horas."); Ui.close(); toast(shortN(P[id].n) + " blindado 48 horas"); render()
     }
