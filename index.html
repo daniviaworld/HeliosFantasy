@@ -377,6 +377,9 @@ select.inp{font-size:15px}
 .cpl{position:fixed;left:0;right:0;bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:19;display:flex;flex-direction:column;align-items:center;gap:6px;padding:0 10px;pointer-events:none}
 .cpl[hidden]{display:none}
 .cpl-b{pointer-events:auto;width:100%;max-width:460px;box-sizing:border-box;display:block;text-align:left;border:1px solid var(--glass-line,var(--line));border-radius:18px;padding:8px 14px 7px;background:var(--glass,var(--surface));color:var(--fg);-webkit-backdrop-filter:blur(18px) saturate(150%);backdrop-filter:blur(18px) saturate(150%);box-shadow:0 10px 26px rgba(3,6,24,.38);font:inherit;cursor:pointer}
+.cpl-b.k-cl{border:1.5px solid #FF3B4E;box-shadow:0 10px 26px rgba(3,6,24,.38),0 0 0 1px rgba(255,59,78,.18),0 0 14px rgba(255,59,78,.28)}
+@keyframes cplred{0%,100%{border-color:rgba(255,59,78,.5);box-shadow:0 10px 26px rgba(3,6,24,.38),0 0 0 0 rgba(255,59,78,0),0 0 6px rgba(255,59,78,.12)}50%{border-color:#FF3B4E;box-shadow:0 10px 26px rgba(3,6,24,.38),0 0 0 2px rgba(255,59,78,.22),0 0 20px rgba(255,59,78,.5)}}
+@media (prefers-reduced-motion:no-preference){.cpl-b.k-cl{animation:cplred 1.6s ease-in-out infinite}}
 .cpl-r{display:grid;grid-template-columns:84px minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:10px}
 .cpl-k{display:inline-flex;align-items:center;gap:6px;font:700 11px/1 var(--font-body);color:var(--muted)}
 .cpl-d{width:8px;height:8px;border-radius:50%;background:var(--hot)}
@@ -4745,7 +4748,7 @@ function cplUpdate(){
   el.className='cpl'+(it.length>1?' cpl-2':'');
   el.innerHTML=it.map(function(h){
     var lw=h.l>=h.r?' w':'',rw=h.r>=h.l?' w':'';
-    return '<button class="cpl-b" data-a="duelOpen" data-k="'+h.k+'" aria-label="'+esc(h.t+': tú '+h.l+', '+h.n+' '+h.r+'. En directo. Ver el duelo')+'">'+
+    return '<button class="cpl-b'+(h.k==='cl'?' k-cl':'')+'" data-a="duelOpen" data-k="'+h.k+'" aria-label="'+esc(h.t+': tú '+h.l+', '+h.n+' '+h.r+'. En directo. Ver el duelo')+'">'+
       '<span class="cpl-r"><span class="cpl-k"><i class="cpl-d" aria-hidden="true"></i>'+esc(h.t)+'</span>'+
       '<span class="cpl-n l'+lw+'">Tú</span><b class="cpl-s">'+h.l+'<em>–</em>'+h.r+'</b><span class="cpl-n'+rw+'">'+esc(h.n)+'</span></span>'+
       '<small class="cpl-x">'+esc(h.x)+'</small></button>';
