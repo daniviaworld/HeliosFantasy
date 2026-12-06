@@ -424,6 +424,10 @@ fun sheetMenu() = Ui.open {
         MenuRow("Mis ligas", "Cambiar de liga, crear o unirte con código") { go("leagues") }
         if (S.lg.id != null) MenuRow("Invitar amigos", "Copiar el código " + S.lg.code) { Ui.copy(inviteText(), "Invitación copiada") }
         MenuRow("📖 Cómo se juega", "Puntos, mercado, cláusulas y competiciones") { sheetGuide() }
+        MenuRow("🌐 Presentación y descarga", "La página para enseñar Helios Fantasy e invitar a tus amigos") {
+            try { Ui.ctx.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://daniviaworld.github.io/HeliosFantasy/landing/")).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }
+            catch (e: Exception) { Ui.copy("https://daniviaworld.github.io/HeliosFantasy/landing/", "Enlace copiado") }
+        }
         val sn = supNew()
         MenuRow("📩 Soporte y contacto" + (if (sn > 0) " 🔴" else ""), if (sn > 0) "Tienes " + (if (sn == 1) "una respuesta nueva" else "$sn respuestas nuevas") else "Cuéntanos un fallo, una idea o una duda") { sheetSupport() }
         if (S.user != null) MenuRow("Cerrar sesión", S.user!!.email, last = true) { Ui.close(); Cloud.signOut() }
