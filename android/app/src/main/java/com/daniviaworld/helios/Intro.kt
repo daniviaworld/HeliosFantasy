@@ -10,6 +10,19 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.ui.draw.blur
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -62,6 +75,8 @@ import kotlin.math.sin
 object Intro {
     /** La web la enseña una vez por sesión (sessionStorage); aquí, una vez cada vez que se abre la app. */
     var splash by mutableStateOf(true)
+    /** Dónde está el logo de la cabecera (para que el de la pantalla de carga vuele hasta él). */
+    var logoAt: androidx.compose.ui.geometry.Rect? = null
     /** "copa" o "cl" mientras se ve la entrada; el número cambia en cada apertura para reiniciarla. */
     var cl by mutableStateOf<String?>(null)
     var clN by mutableStateOf(0)
@@ -122,46 +137,178 @@ private fun DrawScope.rays(center: Offset, radius: Float, on: Float, period: Flo
     }
 }
 
-// ---------- pantalla de carga ----------
+// ---------- pantalla de carga «Amanecer Helios» (#splash de la web) ----------
+/** Campo en perspectiva real (105 × 68 m) igual que el SVG de la web: x desde el centro y y desde la línea de fondo, en px CSS (= dp). */
+private object HfPitch {
+    private const val F = 480f; private const val HC = 17.5f; private const val ZG = 82.5f; private const val K = F * HC
+    fun p(x: Float, d: Float): Offset { val z = ZG - d; return Offset(F * x / z, K / z - K / ZG) }
+    private fun arc(cx: Float, cd: Float, r: Float, a0: Float, a1: Float, n: Int) = (0..n).map {
+        val a = Math.toRadians((a0 + (a1 - a0) * it / n).toDouble()); p(cx + r * cos(a).toFloat(), cd + r * sin(a).toFloat())
+    }
+    const val D = 70f
+    val lines: List<List<Offset>> = listOf(
+        listOf(p(-34f, 0f), p(-34f, D)), listOf(p(34f, 0f), p(34f, D)),
+        listOf(p(-34f, 52.5f), p(34f, 52.5f)),
+        listOf(p(-20.16f, 0f), p(-20.16f, 16.5f), p(20.16f, 16.5f), p(20.16f, 0f)),
+        listOf(p(-9.16f, 0f), p(-9.16f, 5.5f), p(9.16f, 5.5f), p(9.16f, 0f)),
+        arc(0f, 11f, 9.15f, 53.13f, 126.87f, 24), arc(0f, 52.5f, 9.15f, -90f, 270f, 96),
+        arc(-34f, 0f, 1f, 0f, 90f, 8), arc(34f, 0f, 1f, 90f, 180f, 8))
+    val turf = listOf(p(-40f, -3f), p(40f, -3f), p(40f, D), p(-40f, D))
+    val stripes: List<List<Offset>> = buildList { var d = 0f; var i = 0; while (d < D) { if (i % 2 == 0) { val e = min(d + 5.5f, D); add(listOf(p(-40f, d), p(40f, d), p(40f, e), p(-40f, e))) }; d += 5.5f; i++ } }
+    val spot = p(0f, 11f); val centre = p(0f, 52.5f)
+    val goalHalf = F * 3.66f / ZG; val goalH = F * 2.44f / ZG
+    val backHalf = F * 3.66f / (ZG + 2f); val backY = p(0f, -2f).y; val backH = F * 2.44f / (ZG + 2f) * .75f
+}
+
+private fun poly(pts: List<Offset>, o: Offset, s: Float) = Path().apply { pts.forEachIndexed { i, q -> val x = o.x + q.x * s; val y = o.y + q.y * s; if (i == 0) moveTo(x, y) else lineTo(x, y) }; close() }
+
+/** Dibuja la fracción f de una polilínea (stroke-dashoffset de la web). */
+private fun DrawScope.polyPart(pts: List<Offset>, f: Float, o: Offset, s: Float, col: Brush, w: Float) {
+    if (f <= 0f) return
+    val segs = pts.zipWithNext(); val tot = segs.sumOf { (a, b) -> (b - a).getDistance().toDouble() }.toFloat()
+    var left = tot * f
+    val path = Path().apply { moveTo(o.x + pts[0].x * s, o.y + pts[0].y * s) }
+    for ((a, b) in segs) {
+        if (left <= 0f) break
+        val l = (b - a).getDistance(); val k = if (l <= left) 1f else left / l
+        path.lineTo(o.x + (a.x + (b.x - a.x) * k) * s, o.y + (a.y + (b.y - a.y) * k) * s); left -= l
+    }
+    drawPath(path, col, style = Stroke(w, cap = StrokeCap.Round, join = StrokeJoin.Round))
+}
+
+private val HfCond = FontFamily(Font(R.font.cond_700, FontWeight.Bold))
+private val HfBody = FontFamily(Font(R.font.body_500, FontWeight.Medium), Font(R.font.body_600, FontWeight.SemiBold))
+
 @Composable
 fun SplashHost() {
     if (!Intro.splash) return
-    val t = rememberClock("splash", 3300)
-    var outAt by remember { mutableLongStateOf(2700L) }
-    if (t >= outAt + 600) { Intro.splash = false; return }
-    val fade = 1f - prog(t, outAt, 600)
-    val orange = Color(0xFFF5A524)
-    BoxWithConstraints(Modifier.fillMaxSize().graphicsLayer { alpha = fade }
-        .background(Brush.radialGradient(listOf(Color(0xFF1B2A52), Color(0xFF0A1226)), radius = 1400f))
-        .clickable(remember { MutableInteractionSource() }, null) { if (t < outAt) outAt = t }) {
+    val t = rememberClock("splash", 60000)
+    var outAt by remember { mutableLongStateOf(3000L) }
+    if (t >= outAt + 800) { Intro.splash = false; return }
+    val dn = LocalDensity.current; val dp = dn.density
+    val out = prog(t, outAt, 450)                       // lo que se apaga al salir
+    val bgOut = ease(prog(t, outAt + 200, 500))         // el fondo
+    val fly = bez(prog(t, outAt, 650), .6f, 0f, .2f, 1f) // el logo vuela a la cabecera
+    var logoBox by remember { mutableStateOf<Rect?>(null) }
+    BoxWithConstraints(Modifier.fillMaxSize().clickable(remember { MutableInteractionSource() }, null) { if (t < outAt) outAt = t }) {
         val w = constraints.maxWidth.toFloat(); val h = constraints.maxHeight.toFloat()
-        Canvas(Modifier.fillMaxSize()) {
-            val c = Offset(w / 2, h * 0.42f); val r = maxOf(w, h) * 0.7f * 1.42f
-            rays(c, r, 4f, 15f, Color(0x29F5A524), prog(t, 0, 1000), (t % 14000) / 14000f * 360f, 0.55f / 1.42f * 1.4f)
+        val sy = h * .48f; val cx = w / 2
+        // fondo y escena
+        Canvas(Modifier.fillMaxSize().graphicsLayer { alpha = 1f - bgOut }) {
+            drawRect(Color(0xFF050A18))
+            val skyA = ease(prog(t, 0, 800)) * (1f - out)
+            if (skyA > 0f) withTransform({ scale(1f, (.55f * h) / (.9f * w), Offset(cx, sy)) }) {
+                drawRect(Brush.radialGradient(0f to Color(0xFF18264B), .5f to Color(0xFF0B1530), 1f to Color(0xFF050A18), center = Offset(cx, sy), radius = .9f * w),
+                    topLeft = Offset(0f, sy - h * 4), size = Size(w, h * 8), alpha = skyA)
+            }
         }
-        Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-            Box(Modifier.size(168.dp), contentAlignment = Alignment.Center) {
-                // anillo que late (::before)
-                if (t > 500) {
-                    val rp = ((t - 500) % 1800) / 1800f; val e = easeOut(rp)
-                    Box(Modifier.size(168.dp).graphicsLayer { scaleX = lerp(.9f, 1.7f, e); scaleY = scaleX; alpha = lerp(.9f, 0f, e) }.border(2.dp, orange.copy(alpha = .55f), CircleShape))
+        // campo: se apaga hacia abajo (la máscara de la web va metida en los degradados)
+        Canvas(Modifier.fillMaxSize().graphicsLayer { alpha = 1f - out }) {
+            val pe = bez(prog(t, 200, 1100), .2f, .7f, .2f, 1f)
+            val o = Offset(cx, sy); val top = sy - 24 * dp; val mh = 464 * dp
+            fun m(f: Float) = kf(f, 0f to 1f, .45f to .75f, .85f to 0f)          // máscara vertical (0..1 de top a top+464)
+            val turfTop = sy + HfPitch.turf[0].y * dp; val turfBot = sy + HfPitch.turf[2].y * dp
+            fun turfCol(y: Float): Color { val f = ((y - turfTop) / (turfBot - turfTop)).coerceIn(0f, 1f)
+                val a = Color(0xFF1A4A34); val b = Color(0xFF113526); val c = Color(0xFF0A2019)
+                return if (f < .45f) androidx.compose.ui.graphics.lerp(a, b, f / .45f) else androidx.compose.ui.graphics.lerp(b, c, (f - .45f) / .55f) }
+            val n = 14
+            fun stops(col: (Float) -> Color) = Array(n + 1) { i -> val f = i / n.toFloat(); f to col(top + f * mh).let { c -> c.copy(alpha = c.alpha * m(f) * pe) } }
+            val turfBr = Brush.verticalGradient(*stops { turfCol(it) }, startY = top, endY = top + mh)
+            val strBr = Brush.verticalGradient(*stops { Color.White.copy(alpha = .028f) }, startY = top, endY = top + mh)
+            val lineBr = Brush.verticalGradient(*stops { Color(0xFFF0F6FF).copy(alpha = .5f) }, startY = top, endY = top + mh)
+            withTransform({ scale(1f, lerp(.92f, 1f, pe), Offset(cx, top)) }) {
+                drawPath(poly(HfPitch.turf, o, dp), turfBr)
+                for (st in HfPitch.stripes) drawPath(poly(st, o, dp), strBr)
+                val la = ease(prog(t, 700, 1000)) * pe
+                if (la > 0f) withTransform({ scale(1f, 70f / 300f, o) }) {
+                    drawCircle(Brush.radialGradient(listOf(Color(0xFFFFC566).copy(alpha = .42f), Color(0x00FFC566)), center = o, radius = 300 * dp), 300 * dp, o, alpha = la)
                 }
-                val p = bez(prog(t, 0, 1000), .2f, .9f, .25f, 1.2f)
-                Image(painterResource(R.drawable.logo), null, Modifier.size(132.dp).graphicsLayer {
-                    alpha = p.coerceIn(0f, 1f); scaleX = lerp(.4f, 1f, p); scaleY = scaleX; rotationZ = lerp(-12f, 0f, p)
-                }.drawBehind { drawCircle(Brush.radialGradient(listOf(orange.copy(alpha = .45f), Color.Transparent), radius = size.width), radius = size.width) }.clip(RoundedCornerShape(28.dp)))
-            }
-            val up = { d: Long, dur: Long -> val e = ease(prog(t, d, dur)); Modifier.graphicsLayer { alpha = e; translationY = (1 - e) * 14.dp.toPx() } }
-            Text("HELIOS FANTASY", color = Color(0xFFE9EFFB), fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = 30.sp, letterSpacing = 6.sp, maxLines = 1, softWrap = false,
-                modifier = Modifier.padding(top = 12.dp, bottom = 4.dp).then(up(550, 800)))
-            Text("DWT", color = orange, fontWeight = FontWeight.Medium, fontSize = 13.sp, letterSpacing = 3.9.sp, modifier = up(800, 800))
-            Box(Modifier.padding(top = 34.dp).then(up(1000, 600)).size(150.dp, 3.dp).clip(RoundedCornerShape(3.dp)).background(Color.White.copy(alpha = .12f))) {
-                val bp = easeInOut(prog(t, 1000, 1500))
-                Box(Modifier.fillMaxSize().graphicsLayer { translationX = -(1 - bp) * size.width }.background(Brush.horizontalGradient(listOf(orange, Color(0xFFFF5A52)))))
+                val lp = bez(prog(t, 400, 1200), .55f, 0f, .25f, 1f)
+                for (l in HfPitch.lines) polyPart(l, lp, o, dp, lineBr, 1.2f * dp)
+                val dA = ease(prog(t, 1250, 500))
+                drawCircle(Color(0xFFF0F6FF).copy(alpha = .7f * dA), 1.6f * dp, o + HfPitch.spot * dp)
+                drawCircle(Color(0xFFF0F6FF).copy(alpha = .7f * dA * m((HfPitch.centre.y * dp + 24 * dp) / mh)), 2.4f * dp, o + HfPitch.centre * dp)
+                // portería del fondo
+                val gA = ease(prog(t, 1250, 500))
+                if (gA > 0f) {
+                    val gy = sy; val bh = HfPitch.backH * dp; val by = sy + HfPitch.backY * dp
+                    val back = Path().apply { moveTo(cx - HfPitch.backHalf * dp, by); lineTo(cx - HfPitch.backHalf * dp, by - bh); lineTo(cx + HfPitch.backHalf * dp, by - bh); lineTo(cx + HfPitch.backHalf * dp, by) }
+                    drawPath(back, Color.White.copy(alpha = .06f * gA))
+                    drawPath(back, Color.White.copy(alpha = .25f * gA), style = Stroke(.6f * dp))
+                    val gh = HfPitch.goalH * dp; val gw = HfPitch.goalHalf * dp
+                    drawPath(Path().apply { moveTo(cx - gw, gy); lineTo(cx - gw, gy - gh); lineTo(cx + gw, gy - gh); lineTo(cx + gw, gy) }, Color(0xFFF4F7FF).copy(alpha = gA), style = Stroke(1.4f * dp, join = StrokeJoin.Round))
+                }
             }
         }
-        Text("DANIVIA WORLD TECHNOLOGIES", color = Color(0xFF93A1C0).copy(alpha = .8f), fontWeight = FontWeight.Medium, fontSize = 11.sp, letterSpacing = 2.sp,
-            modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 24.dp).then(Modifier.graphicsLayer { val e = ease(prog(t, 1200, 800)); alpha = e; translationY = (1 - e) * 14.dp.toPx() }))
+        // sol y rayos (solo por encima de la línea de fondo)
+        Canvas(Modifier.fillMaxSize().graphicsLayer { alpha = 1f - out }) {
+            clipRect(bottom = sy) {
+                val ra = ease(prog(t, 750, 1200))
+                rays(Offset(cx, sy), 340 * dp, 2.2f, 11f, Color(255, 200, 110, 28), ra, ((t - 750).coerceAtLeast(0) % 40000) / 40000f * 360f, 1f)
+                val ge = bez(prog(t, 350, 1200), .2f, .8f, .2f, 1f)
+                if (ge > 0f) {
+                    val c = Offset(cx, sy + 60 * dp * (1 - ge)); val r = 220 * dp * lerp(.6f, 1f, ge)
+                    drawCircle(Brush.radialGradient(0f to Color(255, 200, 95, 128), .32f to Color(245, 150, 40, 51), .64f to Color(245, 120, 36, 0), center = c, radius = r), r, c, alpha = ge)
+                }
+            }
+            // línea de fondo dorada que hace de carga
+            val le = bez(prog(t, 100, 700), .6f, 0f, .2f, 1f)
+            if (le > 0f) {
+                val hw = 165 * dp * le
+                val br = Brush.horizontalGradient(0f to Color.Transparent, .1f to Color(0xFFF5A524), .5f to Color(0xFFFFD58A), .9f to Color(0xFFF5A524), 1f to Color.Transparent, startX = cx - hw, endX = cx + hw)
+                drawRect(br, Offset(cx - hw, sy - 5 * dp), Size(2 * hw, 10 * dp), alpha = .22f)
+                drawRect(br, Offset(cx - hw, sy - 1 * dp), Size(2 * hw, 2 * dp))
+                for (k in 0 until 2) {
+                    val rp = prog(t, 1200L + k * 1400L, 1400); if (rp <= 0f || rp >= 1f) continue
+                    val x = cx - 165 * dp + easeInOut(rp) * 274 * dp
+                    val a = kf(rp, 0f to 0f, .15f to 1f, .85f to 1f, 1f to 0f)
+                    drawOval(Brush.horizontalGradient(listOf(Color.Transparent, Color.White, Color.Transparent), startX = x, endX = x + 56 * dp), Offset(x, sy - 2 * dp), Size(56 * dp, 4 * dp), alpha = a)
+                }
+            }
+        }
+        // logo: sale por detrás de la portería y vuela a la cabecera al terminar
+        val flying = t >= outAt
+        Box(Modifier.offset(y = with(dn) { (sy / dp - 240).dp }).fillMaxWidth().height(240.dp).then(if (flying) Modifier else Modifier.clipToBounds()), contentAlignment = Alignment.BottomCenter) {
+            val re = bez(prog(t, 600, 1050), .16f, .9f, .3f, 1.1f)
+            val shine = ease(prog(t, 1550, 900))
+            Image(painterResource(R.drawable.logo), null, Modifier.padding(bottom = 22.dp).size(132.dp)
+                .onGloballyPositioned { if (!flying) logoBox = it.boundsInRoot() }
+                .graphicsLayer {
+                    val lb = logoBox; val hb = Intro.logoAt
+                    translationY = (1 - re) * 170 * dp
+                    if (flying && lb != null && hb != null && hb.width > 0f) {
+                        translationX = (hb.center.x - lb.center.x) * fly; translationY += (hb.center.y - lb.center.y) * fly
+                        val sc = lerp(1f, hb.width / lb.width, fly); scaleX = sc; scaleY = sc
+                    } else if (flying) { scaleX = lerp(1f, .6f, fly); scaleY = scaleX; alpha = 1f - fly }
+                }
+                .drawBehind { if (!flying || fly < 1f) drawCircle(Brush.radialGradient(listOf(Color(0xFFF5A524).copy(alpha = .42f * (1 - fly)), Color.Transparent), radius = size.width * .95f), size.width * .95f) }
+                .clip(RoundedCornerShape(28.dp))
+                .drawWithContent {
+                    drawContent()
+                    if (shine in 0.001f..0.999f && !flying) {
+                        val x0 = lerp(-.7f, 1.3f, shine) * size.width; val bw = .4f * size.width
+                        drawRect(Brush.linearGradient(listOf(Color.Transparent, Color.White.copy(alpha = .55f), Color.Transparent), Offset(x0, size.height * .15f), Offset(x0 + bw, 0f)))
+                    }
+                })
+        }
+        // HELIOS FANTASY letra a letra y DWT
+        Column(Modifier.fillMaxWidth().offset(y = with(dn) { (sy / dp + 41).dp }).graphicsLayer { alpha = 1f - out }, horizontalAlignment = Alignment.CenterHorizontally) {
+            Row {
+                val word = "HELIOS FANTASY"
+                word.forEachIndexed { i, ch ->
+                    val e = bez(prog(t, 1150L + i * 40L, 600), .2f, .8f, .2f, 1f)
+                    Text(if (ch == ' ') " " else ch.toString(), color = Color(0xFFE9EFFB), fontFamily = HfCond, fontWeight = FontWeight.Bold, fontSize = 28.sp, letterSpacing = 5.sp,
+                        style = TextStyle(shadow = Shadow(Color(0xBF000000), Offset(0f, 2 * dp), 14 * dp)),
+                        modifier = Modifier.graphicsLayer { alpha = e; translationX = (1 - e) * (i - (word.length - 1) / 2f) * 6 * dp }.then(if (e < 1f) Modifier.blur((5 * (1 - e)).dp) else Modifier))
+                }
+            }
+            val de = ease(prog(t, 1800, 800))
+            Text("DWT", color = Color(0xFFF5A524), fontFamily = HfBody, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, letterSpacing = lerp(14.3f, 7.15f, de).sp,
+                style = TextStyle(shadow = Shadow(Color(0xCC000000), Offset(0f, 1 * dp), 10 * dp)),
+                modifier = Modifier.padding(top = 4.dp).graphicsLayer { alpha = de })
+        }
+        Text("DANIVIA WORLD TECHNOLOGIES", color = Color(0xFF93A1C0), fontFamily = HfBody, fontWeight = FontWeight.Medium, fontSize = 11.sp, letterSpacing = 2.sp,
+            modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 24.dp).graphicsLayer { alpha = .8f * ease(prog(t, 2000, 800)) * (1f - out) })
     }
 }
 

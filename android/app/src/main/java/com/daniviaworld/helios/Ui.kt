@@ -33,6 +33,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
@@ -205,7 +207,7 @@ private fun Header() { UiState.ver;
             }
             Row(Modifier.weight(1f).clickable { Ui.tab("leagues") }, verticalAlignment = Alignment.CenterVertically) {
                 val nar = scrW() <= 420 // @media (max-width:420px) de la web
-                Image(painterResource(R.drawable.logo), null, Modifier.size(if (nar) 34.dp else 38.dp).clip(RoundedCornerShape(11.dp)).border(1.5.dp, Color(0x99FFD23F), RoundedCornerShape(11.dp)))
+                Image(painterResource(R.drawable.logo), null, Modifier.size(if (nar) 34.dp else 38.dp).onGloballyPositioned { Intro.logoAt = it.boundsInRoot() }.clip(RoundedCornerShape(11.dp)).border(1.5.dp, Color(0x99FFD23F), RoundedCornerShape(11.dp)))
                 Spacer(Modifier.width(10.dp))
                 Column {
                     Text("HELIOS", fontFamily = Display, fontWeight = FontWeight.ExtraBold, fontStyle = FontStyle.Italic, fontSize = (if (nar) 21f else if (Th.skin == "retro") 23f else kSize(25f, 25f, 19f)).sp, lineHeight = 25.sp, color = HeadFg, letterSpacing = (if (Th.skin == "helios") 1.2f else 0.3f).sp, maxLines = 1, softWrap = false)

@@ -116,7 +116,7 @@ class DesignShots {
             var at = 0L
             fun frame(name: String, ms: Long) { rule.mainClock.advanceTimeBy(ms - at); at = ms; shot(name) }
             S.tab = "liga"; render()
-            for (ms in listOf(300L, 900L, 1600L, 2500L)) frame("anim-splash-$ms", ms)
+            for (ms in listOf(400L, 900L, 1300L, 1800L, 2600L, 3300L)) frame("anim-splash-$ms", ms)
             rule.mainClock.advanceTimeBy(1500); Intro.splash = false
             for (k in listOf("cl", "copa", "ll")) {
                 clIntroGo(k); androidx.compose.runtime.snapshots.Snapshot.sendApplyNotifications(); rule.mainClock.advanceTimeBy(16); at = 0
