@@ -9,4 +9,4 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - run: node scripts/probe-fantasy.mjs
+      - run: node scripts/probe-fotos.mjs
