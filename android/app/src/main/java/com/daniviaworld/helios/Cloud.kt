@@ -234,7 +234,7 @@ object Cloud {
         val need = linkedMapOf("POR" to 2, "DEF" to 5, "MED" to 5, "DEL" to 3)
         val pools = HashMap<String, List<Int>>(); var target = 0.0; val all = ArrayList<Double>()
         for ((pos, n) in need) {
-            val full = P.filter { it.p == pos && !SEED_EX.contains(it.a) }.map { VAL[it.id] }
+            val full = P.filter { it.p == pos && !it.x && !SEED_EX.contains(it.a) }.map { VAL[it.id] }
             val mean = if (full.isNotEmpty()) full.sum() / full.size else 0.0; target += mean * n; all.addAll(full)
             pools[pos] = ok(pos)
         }
@@ -251,7 +251,7 @@ object Cloud {
     }
     /** seedTeam de la web (solo la parte real). */
     private fun seedTeam(budget: Double, draft: Boolean) {
-        val ok = { pos: String -> P.filter { it.p == pos && !SEED_EX.contains(it.a) }.map { it.id } }
+        val ok = { pos: String -> P.filter { it.p == pos && !it.x && !SEED_EX.contains(it.a) }.map { it.id } }
         var squad = balancedSquad(ok) + shuffleAny(ok("ENT")).take(1)
         if (draft) squad = emptyList()
         S.dr = draft
@@ -412,7 +412,7 @@ object Cloud {
 
     fun initMarketState(ownOv: Map<Long, Boolean>? = null) {
         val own = ownOv ?: ownedApi()
-        val free = P.filter { own[it.a] != true }.map { it.a }
+        val free = P.filter { own[it.a] != true && !it.x }.map { it.a }
         val pd = max(18, numI(S.rules["perDay"]).takeIf { it != 0 } ?: 18)
         val fc = shuffleAny(free.filter { it < 0 }).take(min(2, pd / 2))
         val lst = shuffleAny(fc + shuffleAny(free.filter { it >= 0 }).take(pd - fc.size))

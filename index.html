@@ -2285,7 +2285,7 @@ function saveBids(){
   db.collection('leagues').doc(S.lg.id).collection('bidpub').doc(S.user.uid).set({uid:S.user.uid,round:S.mkt.round,ids:Object.keys(b).map(Number)}).catch(function(){});
 }
 function initMarketState(ownOv){
-  var own=ownOv||ownedApi(),free=P.filter(function(p){return !own[p.a]}).map(function(p){return p.a});
+  var own=ownOv||ownedApi(),free=P.filter(function(p){return !own[p.a]&&!p.x}).map(function(p){return p.a});
   var pd=Math.max(18,S.rules.perDay||18),fc=shuffle(free.filter(function(a){return a<0})).slice(0,Math.min(2,Math.floor(pd/2))),lst=shuffle(fc.concat(shuffle(free.filter(function(a){return a>=0})).slice(0,pd-fc.length)));
   db.collection('leagues').doc(S.lg.id).collection('market').doc('state').set({end:Date.now()+86400000,round:1,values:{},listings:lst}).catch(function(e){mktInit=false;toast(fbErr(e))});
 }
@@ -2294,7 +2294,7 @@ function searchRows(){
   var q=sn((S.q||'').trim());
   if(q.length<2)return '<p class="muted small" style="margin:14px 2px">Escribe al menos 2 letras del nombre del jugador o del equipo.</p>';
   var o=owners(),lst={};S.listings.forEach(function(l){lst[P[l.id].a]=l});
-  var res=P.filter(function(p){return sn(p.n).indexOf(q)>-1||sn(TEAMN[p.t]).indexOf(q)>-1}).slice(0,40);
+  var res=P.filter(function(p){return (!p.x||o[p.a])&&(sn(p.n).indexOf(q)>-1||sn(TEAMN[p.t]).indexOf(q)>-1)}).slice(0,40);
   if(!res.length)return '<p class="muted" style="margin:14px 2px">No hay ningún jugador con ese nombre.</p>';
   return '<div class="list" style="margin-top:10px">'+res.map(function(p){
     var ow=o[p.a],l=lst[p.a],tag;
@@ -3129,7 +3129,7 @@ function draftTurn(D){if(!D||D.status!=='running'||!D.order||!D.order.length)ret
 function draftTotal(D){return D.order.length*DTOTAL}
 function draftTaken(){var o=ownedApi();((S.draft&&S.draft.picks)||[]).forEach(function(x){o[x.a]=1});return o}
 function draftCounts(uid){var c={POR:0,DEF:0,MED:0,DEL:0,ENT:0};admSquad(uid).forEach(function(a){var i=pidOf(a);if(i!=null&&P[i])c[P[i].p]++});return c}
-function draftRandom(uid,taken,c){c=c||draftCounts(uid);var ok=P.filter(function(p){return !taken[p.a]&&c[p.p]<DSLOT[p.p]});return ok.length?ok[Math.floor(Math.random()*ok.length)].a:null}
+function draftRandom(uid,taken,c){c=c||draftCounts(uid);var ok=P.filter(function(p){return !taken[p.a]&&!p.x&&c[p.p]<DSLOT[p.p]});return ok.length?ok[Math.floor(Math.random()*ok.length)].a:null}
 function draftView(){
   var D=S.draft,me=S.user.uid;
   if(!D)return '<div class="panel pad" style="margin-top:12px"><b>El draft todavía no ha empezado.</b><p class="small muted" style="margin:6px 0 0">'+(S.lg.admin?'Cuando estéis todos en la liga, inícialo desde Ajustes → Herramientas del administrador.':'El administrador lo iniciará cuando estéis todos. Empezáis sin jugadores y vais eligiendo por turnos.')+'</p></div>';
@@ -3140,7 +3140,7 @@ function draftView(){
   if(mine){
     var taken=draftTaken(),pos=S.dpos||'all',q=sn((S.dq||'').trim());
     var chips=['all','POR','DEF','MED','DEL','ENT'].filter(function(x){return x==='all'||c[x]<DSLOT[x]}).map(function(x){return '<button class="chip'+(pos===x?' on':'')+'" data-a="dpos" data-p="'+x+'" aria-pressed="'+(pos===x)+'">'+(x==='all'?'Todos':lab(x))+'</button>'}).join('');
-    var list=P.filter(function(p){return !taken[p.a]&&c[p.p]<DSLOT[p.p]&&(pos==='all'||p.p===pos)&&(!q||sn(p.n).indexOf(q)>-1||sn(TEAMN[p.t]||'').indexOf(q)>-1)}).sort(function(a,b){return VAL[b.id]-VAL[a.id]}).slice(0,30);
+    var list=P.filter(function(p){return !taken[p.a]&&!p.x&&c[p.p]<DSLOT[p.p]&&(pos==='all'||p.p===pos)&&(!q||sn(p.n).indexOf(q)>-1||sn(TEAMN[p.t]||'').indexOf(q)>-1)}).sort(function(a,b){return VAL[b.id]-VAL[a.id]}).slice(0,30);
     board='<div class="jbar" style="margin-top:12px;gap:8px">'+chips+'</div><input class="inp" id="drQ" autocomplete="off" placeholder="Buscar jugador o equipo" value="'+esc(S.dq||'')+'" style="margin-top:10px"><div class="list" style="margin-top:10px" id="drRes">'+(list.length?list.map(function(p){return prow(p.id,'<button class="btn sm primary" data-a="draftPick" data-pl="'+p.a+'">Elegir</button>',' '+'<span class="tag">'+fmt(VAL[p.id])+'</span>','playerS')}).join(''):'<p class="muted small" style="margin:14px">No hay jugadores con ese filtro.</p>')+'</div>';
   }
   var last=(D.picks||[]).slice(-10).reverse().map(function(x,i){var pi=pidOf(x.a);return '<div class="setrow"><div><b>'+(pi!=null&&P[pi]?esc(P[pi].n):'Jugador')+'</b><p>Pick '+((D.picks.length)-i)+' · '+esc(admName(x.u))+'</p></div></div>'}).join('');
@@ -3755,7 +3755,7 @@ function admRun(jobs,opts){
 function admRows(){
   var q=sn((S.admQ||'').trim());
   if(q.length<2)return '<p class="muted small" style="margin:10px 2px 0">Escribe al menos 2 letras del nombre del jugador o del equipo.</p>';
-  var own=ownedApi(),res=P.filter(function(p){return !own[p.a]&&(sn(p.n).indexOf(q)>-1||sn(TEAMN[p.t]||'').indexOf(q)>-1)}).slice(0,12);
+  var own=ownedApi(),res=P.filter(function(p){return !own[p.a]&&!p.x&&(sn(p.n).indexOf(q)>-1||sn(TEAMN[p.t]||'').indexOf(q)>-1)}).slice(0,12);
   if(!res.length)return '<p class="muted small" style="margin:10px 2px 0">No hay jugadores libres con ese nombre.</p>';
   return '<div class="list" style="margin-top:10px">'+res.map(function(p){return '<div class="setrow"><div><b>'+esc(p.n)+'</b><p>'+(TEAMN[p.t]||p.t)+' · '+lab(p.p)+' · '+fmt(VAL[p.id])+'</p></div><button class="btn sm" data-a="admAdd" data-pl="'+p.a+'">Añadir</button></div>'}).join('')+'</div>';
 }
@@ -5020,7 +5020,7 @@ function balancedSquad(ok){
   var need={POR:2,DEF:5,MED:5,DEL:3},val=function(id){return VAL[id]!=null?VAL[id]:P[id].v};
   var pools={},target=0,all=[];
   Object.keys(need).forEach(function(pos){
-    var full=P.filter(function(p){return p.p===pos&&SEED_EX.indexOf(p.a)<0}).map(function(p){return val(p.id)});
+    var full=P.filter(function(p){return p.p===pos&&!p.x&&SEED_EX.indexOf(p.a)<0}).map(function(p){return val(p.id)});
     var mean=full.length?full.reduce(function(a,b){return a+b},0)/full.length:0;target+=mean*need[pos];all=all.concat(full);
     pools[pos]=ok(pos);
   });
@@ -5036,9 +5036,9 @@ function balancedSquad(ok){
   return best||[];
 }
 function seedTeam(budget,src,friends,meta){
-  var ok=function(pos){return P.filter(function(p){return p.p===pos&&RIVAL_OWNED.indexOf(p.id)<0&&SEED_EX.indexOf(p.a)<0}).map(function(p){return p.id})};
+  var ok=function(pos){return P.filter(function(p){return p.p===pos&&!p.x&&RIVAL_OWNED.indexOf(p.id)<0&&SEED_EX.indexOf(p.a)<0}).map(function(p){return p.id})};
   var squad=(REAL?balancedSquad(ok):[].concat(shuffle(ok('POR')).slice(0,2),shuffle(ok('DEF')).slice(0,5),shuffle(ok('MED')).slice(0,5),shuffle(ok('DEL')).slice(0,3))).concat(shuffle(ok('ENT')).slice(0,1));
-  var pool=shuffle(P.map(function(p){return p.id}).filter(function(id){return squad.indexOf(id)<0&&RIVAL_OWNED.indexOf(id)<0}));
+  var pool=shuffle(P.map(function(p){return p.id}).filter(function(id){return !P[id].x&&squad.indexOf(id)<0&&RIVAL_OWNED.indexOf(id)<0}));
   if(meta&&meta.draft)squad=[];
   S.dr=!!(meta&&meta.draft);
   var n=Date.now();
@@ -5421,7 +5421,7 @@ function resolveMarket(){
   });
   S.bids={};
   S.listings=keep;
-  var pool=P.map(function(p){return p.id}).filter(function(id){return S.squad.indexOf(id)<0&&RIVAL_OWNED.indexOf(id)<0&&!S.listings.some(function(l){return l.id===id})});
+  var pool=P.map(function(p){return p.id}).filter(function(id){return !P[id].x&&S.squad.indexOf(id)<0&&RIVAL_OWNED.indexOf(id)<0&&!S.listings.some(function(l){return l.id===id})});
   while(S.listings.length<S.rules.perDay&&pool.length){var j=Math.floor(Math.random()*pool.length);S.listings.push({id:pool.splice(j,1)[0],seller:'Ordenador'})}
   S.mktEnd=Date.now()+24*3600*1000;
   toast(out.length?out.join(' · '):'Mercado cerrado. Ya hay jugadores nuevos.');
@@ -5553,7 +5553,7 @@ var A={
     var taken=draftTaken(),jobs=[],picks=(D.picks||[]).slice();
     D.order.forEach(function(u){
       var c=draftCounts(u),add=[];
-      ['POR','DEF','MED','DEL','ENT'].forEach(function(q){for(var k=c[q];k<DSLOT[q];k++){var cand=P.filter(function(p){return !taken[p.a]&&p.p===q});if(!cand.length)continue;var p=cand[Math.floor(Math.random()*cand.length)];taken[p.a]=1;add.push(p.a);picks.push({u:u,a:p.a,t:Date.now(),auto:true})}});
+      ['POR','DEF','MED','DEL','ENT'].forEach(function(q){for(var k=c[q];k<DSLOT[q];k++){var cand=P.filter(function(p){return !taken[p.a]&&!p.x&&p.p===q});if(!cand.length)continue;var p=cand[Math.floor(Math.random()*cand.length)];taken[p.a]=1;add.push(p.a);picks.push({u:u,a:p.a,t:Date.now(),auto:true})}});
       jobs.push({uid:u,fn:function(x){add.forEach(function(a){if((x.squad||[]).map(String).indexOf(String(a))<0)dAddD(x,a)});x.dr=false}});
     });
     var dref=db.collection('leagues').doc(S.lg.id).collection('market').doc('draft'),keep={order:D.order,per:DTOTAL,startedAt:D.startedAt||Date.now()};

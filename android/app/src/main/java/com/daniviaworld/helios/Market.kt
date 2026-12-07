@@ -228,7 +228,7 @@ private fun SearchView() { UiState.ver;
     val qq = sn(q.trim())
     if (qq.length < 2) { Small("Escribe al menos 2 letras del nombre del jugador o del equipo.", modifier = Modifier.padding(vertical = 14.dp, horizontal = 2.dp)); return }
     val o = owners(); val lst = HashMap<Long, Listing>(); for (l in S.listings) if (l.id < P.size) lst[P[l.id].a] = l
-    val res = P.filter { sn(it.n).contains(qq) || sn(TEAMN[it.t] ?: "").contains(qq) }.take(40)
+    val res = P.filter { (!it.x || o[it.a] != null) && (sn(it.n).contains(qq) || sn(TEAMN[it.t] ?: "").contains(qq)) }.take(40)
     if (res.isEmpty()) { Text("No hay ningún jugador con ese nombre.", color = C.muted, modifier = Modifier.padding(vertical = 14.dp, horizontal = 2.dp)); return }
     ListBox {
         res.forEachIndexed { i, p ->
@@ -451,7 +451,7 @@ private fun DraftView() { UiState.ver;
         }
         Inp(q, { q = it; S.dq = it }, Modifier.padding(top = 4.dp), ph = "Buscar jugador o equipo")
         val qq = sn(q.trim())
-        val list = P.filter { p -> taken[p.a] != true && (c[p.p] ?: 0) < (DSLOT[p.p] ?: 0) && (pos == "all" || p.p == pos) && (qq.isEmpty() || sn(p.n).contains(qq) || sn(TEAMN[p.t] ?: "").contains(qq)) }
+        val list = P.filter { p -> taken[p.a] != true && !p.x && (c[p.p] ?: 0) < (DSLOT[p.p] ?: 0) && (pos == "all" || p.p == pos) && (qq.isEmpty() || sn(p.n).contains(qq) || sn(TEAMN[p.t] ?: "").contains(qq)) }
             .sortedByDescending { VAL[it.id] }.take(30)
         if (list.isNotEmpty()) ListBox {
             list.forEachIndexed { i, p ->

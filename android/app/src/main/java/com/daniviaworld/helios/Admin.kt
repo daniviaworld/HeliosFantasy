@@ -294,7 +294,7 @@ private fun admKick() {
 
 // ---------- draft (administrador) ----------
 private fun draftRandom(uid: String?, taken: Map<Long, Boolean>): Long? {
-    val c = draftCounts(uid); val ok = P.filter { taken[it.a] != true && (c[it.p] ?: 0) < (DSLOT[it.p] ?: 0) }
+    val c = draftCounts(uid); val ok = P.filter { taken[it.a] != true && !it.x && (c[it.p] ?: 0) < (DSLOT[it.p] ?: 0) }
     return if (ok.isEmpty()) null else ok.random().a
 }
 private fun draftStart() {
@@ -342,7 +342,7 @@ private fun draftFill() {
         for (u in draftOrder(D)) {
             val c = draftCounts(u); val add = ArrayList<Long>()
             for (q in listOf("POR", "DEF", "MED", "DEL", "ENT")) for (k in (c[q] ?: 0) until (DSLOT[q] ?: 0)) {
-                val cand = P.filter { taken[it.a] != true && it.p == q }; if (cand.isEmpty()) continue
+                val cand = P.filter { taken[it.a] != true && !it.x && it.p == q }; if (cand.isEmpty()) continue
                 val p = cand.random(); taken[p.a] = true; add.add(p.a); picks.add(linkedMapOf("u" to u, "a" to p.a, "t" to now(), "auto" to true))
             }
             jobs.add(AdmJob(u) { x -> for (a in add) if (!has(x, a)) dAddD(x, a); x["dr"] = false })
@@ -459,7 +459,7 @@ private fun ViewAdm() { UiState.ver;
         val qq = sn(q.trim())
         if (qq.length < 2) Small("Escribe al menos 2 letras del nombre del jugador o del equipo.", modifier = Modifier.padding(top = 10.dp, start = 2.dp))
         else {
-            val own = ownedApi(); val res = P.filter { own[it.a] != true && (sn(it.n).contains(qq) || sn(TEAMN[it.t] ?: "").contains(qq)) }.take(12)
+            val own = ownedApi(); val res = P.filter { own[it.a] != true && !it.x && (sn(it.n).contains(qq) || sn(TEAMN[it.t] ?: "").contains(qq)) }.take(12)
             if (res.isEmpty()) Small("No hay jugadores libres con ese nombre.", modifier = Modifier.padding(top = 10.dp, start = 2.dp))
             res.forEachIndexed { k, p -> SetRow(p.n, (TEAMN[p.t] ?: p.t) + " · " + lab(p.p) + " · " + fmt(VAL[p.id]), last = k == res.size - 1) { Btn("Añadir", sm = true) { admAdd(p.a) } } }
         }
