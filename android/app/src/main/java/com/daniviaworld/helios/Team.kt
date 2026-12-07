@@ -297,7 +297,7 @@ private fun TeamPts() { UiState.ver;
 private fun PgTile(id: Int, tag: String = "", onClick: () -> Unit) { UiState.ver;
     val p = P[id]; val pt = p.f[4]
     Column(Modifier.width(76.dp).clickable { onClick() }, horizontalAlignment = Alignment.CenterHorizontally) {
-        Slot(p.p, id, pt, false)
+        Slot(p.p, id, pt, false, avail = true) // como pgTile de la web: lesión/sanción visibles al elegir suplente
         if (tag.isNotEmpty()) Small(tag, size = 11.sp, align = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.padding(top = 3.dp))
     }
 }

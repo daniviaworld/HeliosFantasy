@@ -159,6 +159,13 @@ class DesignShots {
         Ui.newsR = Fake.DONE; render(); shot("gaceta"); Ui.newsR = null
         annShow(annList("copa").first { it.r > LAST }.r, false, false, "copa"); render(); shot("anuncio-copa"); Ui.annOpen = null
         annShow(annList("cl").first { it.r > LAST }.r, false, false, "cl"); render(); shot("anuncio-cl"); Ui.annOpen = null
+        run { // elegir suplente: las bajas tienen que verse en las cartas del banquillo
+            val pos = POS.filter { it != "POR" }.maxByOrNull { benchSorted(it).size }!!
+            val old = S.rules["inj"]; val bn = benchSorted(pos)
+            val inj = LinkedHashMap((old as? Map<String, Any?>) ?: emptyMap()); inj[P[bn[0]].a.toString()] = mapOf("s" to "Out", "n" to "Rodilla")
+            S.rules["inj"] = inj; UiState.ver++
+            sheetPick(pos, 0); render(); shot("suplentes"); Ui.close(); S.rules["inj"] = old
+        }
         run { val fid = S.squad.filter { P[it].p != "ENT" }.maxByOrNull { VAL[it] }!!; File(dir, "ficha.txt").writeText(fid.toString()); sheetPlayer(fid); render(); shot("ficha"); rule.onNodeWithText("↻").performClick(); render(); shot("flip"); Ui.close() }
         S.tab = "liga"; S.vm = S.rv[0].n; S.vt = "vs"; render(); shot("vs"); S.vm = null; S.vt = "squad"
         S.tab = "home"; S.atab = "sum"; render(); shot("sum")

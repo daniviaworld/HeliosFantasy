@@ -138,7 +138,7 @@ private val SnTop = mapOf("b" to Color(0xFFCF9061), "s" to Color(0xFFCBD4EA), "e
 
 /** Cromo del campo (slot de la web). pt != null: muestra puntos (vista de jornada). */
 @Composable
-fun Slot(pos: String, id: Int?, pt: Int? = null, capX: Boolean? = null, dim: Boolean = false, hl: Boolean = false, showRival: Boolean = true, lp: Pair<Int, Long>? = null, onClick: (() -> Unit)? = null) { UiState.ver;
+fun Slot(pos: String, id: Int?, pt: Int? = null, capX: Boolean? = null, dim: Boolean = false, hl: Boolean = false, showRival: Boolean = true, lp: Pair<Int, Long>? = null, avail: Boolean? = null, onClick: (() -> Unit)? = null) { UiState.ver;
     val show = pt != null
     val w = 68.dp
     val tr = if (id != null) tierOf(id) else ""
@@ -193,7 +193,7 @@ fun Slot(pos: String, id: Int?, pt: Int? = null, capX: Boolean? = null, dim: Boo
                 }
                 // capitán: moneda dorada con aro blanco
                 if (capX ?: isCap(id)) Box(Modifier.align(Alignment.TopEnd).padding(top = 26.dp, end = 4.dp).size(19.dp).shadow(4.dp, CircleShape).clip(CircleShape).background(Color.White).padding(1.5.dp).clip(CircleShape).background(Brush.radialGradient(0f to Color(0xFFFFEC93), .58f to Color(0xFFF2AA1A), 1f to Color(0xFFB87608), center = Offset(16f * .34f * 2.6f, 16f * .28f * 2.6f), radius = 40f)), contentAlignment = Alignment.Center) { Text("C", color = Color(0xFF2A1700), fontSize = 11.sp, fontWeight = FontWeight.Black) }
-                if (!show) Box(Modifier.align(Alignment.TopStart).padding(top = 24.5.dp, start = 1.5.dp)) { AvailBadge(id, false) }
+                if (avail ?: !show) Box(Modifier.align(Alignment.TopStart).padding(top = if (show) 30.dp else 24.5.dp, start = 1.5.dp)) { AvailBadge(id, false) }
                 if (!show && showRival) { val r = rivalOf(p.t); if (r.isNotEmpty()) Text(r, color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = .6.sp, textAlign = TextAlign.Center, maxLines = 1, modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(Brush.verticalGradient(listOf(Color(0x80070E2C), Color(0xEB070E2C)))).drawBehind { drawRect(Color(0x8CFFD23F), size = androidx.compose.ui.geometry.Size(size.width, 1.dp.toPx())) }) }
             }
         }
