@@ -759,7 +759,28 @@ suspend fun loadRStats(r: Int): Map<String, Any?>? {
     } catch (e: Exception) { null }
 }
 private fun arr(x: Any?): IntArray? = (x as? List<*>)?.map { numI(it) }?.toIntArray()
-private fun addArr(a: IntArray, b: IntArray): IntArray = IntArray(a.size) { i -> if (i == 8) maxOf(a[i], b.getOrElse(i) { 0 }) else a[i] + b.getOrElse(i) { 0 } }
+private fun addArr(a: IntArray, b: IntArray): IntArray = IntArray(maxOf(a.size, b.size)) { i -> val x = a.getOrElse(i) { 0 }; val y = b.getOrElse(i) { 0 }; if (i == 8 || i == 11 || i == 12) maxOf(x, y) else x + y }
+
+/** Reglas de LaLiga Fantasy (desde la J16): misma cuenta que fantasyRows de scripts/results-lib.mjs y fanRowsOf de la web. st[12] == 3 marca esas filas. */
+fun isFanSt(st: IntArray?): Boolean = st != null && st.getOrElse(12) { 0 } == 3
+fun fanRowsOf(st: IntArray, pos: String): List<Triple<String, Int?, Int>> {
+    fun s(i: Int) = st.getOrElse(i) { 0 }
+    fun k(n: Int, e: Int) = Math.floorDiv(n, e)
+    val m = s(0); val cg = s(11); val y2 = s(20); val am = maxOf(0, s(5) - y2); val rj = if (s(6) - y2 > 0) 1 else 0
+    val goal = when (pos) { "POR", "DEF" -> 6; "MED" -> 5; "DEL" -> 4; else -> 0 }
+    val cs = when (pos) { "POR" -> 4; "DEF" -> 3; "MED" -> 2; "DEL" -> 1; else -> 0 }
+    val conc = when (pos) { "POR", "DEF" -> -2; "MED", "DEL" -> -1; else -> 0 }
+    val lost = when (pos) { "POR", "DEF" -> 8; "MED" -> 10; "DEL" -> 12; else -> 99 }
+    return listOf(
+        Triple("Minutos jugados", m, if (m > 0) (if (m >= 60) 2 else 1) else 0), Triple("Goles", s(1), s(1) * goal), Triple("Asistencias de gol", s(2), s(2) * 3),
+        Triple("Asistencias sin gol", s(13), s(13)), Triple("Balones al área", s(14), k(s(14), 2)), Triple("Penaltis provocados", s(15), s(15) * 2),
+        Triple("Penaltis cometidos", s(16), s(16) * -2), Triple("Penaltis parados", s(17), s(17) * 5), Triple("Paradas", s(18), if (pos == "POR") k(s(18), 2) else 0),
+        Triple("Despejes", s(19), k(s(19), 3)), Triple("Penaltis fallados", s(4), s(4) * -2), Triple("Goles en propia puerta", s(7), s(7) * -2),
+        Triple("Goles en contra", cg, if (m >= 60 && cg == 0) cs else k(cg, 2) * conc), Triple("Tarjetas amarillas", am, -am), Triple("Segundas amarillas", y2, -y2),
+        Triple("Tarjetas rojas", rj, rj * -3), Triple("Tiros a puerta", s(21), k(s(21), 2)), Triple("Regates", s(22), k(s(22), 2)), Triple("Balones recuperados", s(23), k(s(23), 5)),
+        Triple("Posesiones perdidas", s(24), -k(s(24), lost)), Triple("Nota del partido (0 a 4)", null, s(25)))
+}
+fun fanTotOf(st: IntArray, pos: String): Int = fanRowsOf(st, pos).sumOf { it.third }
 fun liveStatOf(p: Pl, r: Int): IntArray? {
     val L = LIVE ?: return null; val fx = FIX ?: return null; val lm = mapOf0(L["m"]); if (lm.isEmpty()) return null
     val st = HashMap<String, String>(); fx.matches.forEach { st[it.id] = it.st }
@@ -836,7 +857,8 @@ private fun FanSection(p: Pl) { UiState.ver;
     val st = res.second
     var tot: Int? = null
     val pos = p.p; val g = when (pos) { "POR", "DEF" -> 6; "MED" -> 5; "DEL" -> 4; else -> 0 }
-    if (st != null) { val min = st.getOrElse(0) { 0 }; tot = (if (min > 60) 2 else 0) + st.getOrElse(1) { 0 } * g + st.getOrElse(2) { 0 } * 3 + (if (st.getOrElse(8) { 0 } != 0 && min > 60 && (pos == "POR" || pos == "DEF")) 4 else 0) + st.getOrElse(3) { 0 } * 3 - st.getOrElse(4) { 0 } * 2 - st.getOrElse(5) { 0 } - st.getOrElse(6) { 0 } * 3 - st.getOrElse(7) { 0 } * 2 }
+    if (isFanSt(st)) tot = fanTotOf(st!!, pos)
+    else if (st != null) { val min = st.getOrElse(0) { 0 }; tot = (if (min > 60) 2 else 0) + st.getOrElse(1) { 0 } * g + st.getOrElse(2) { 0 } * 3 + (if (st.getOrElse(8) { 0 } != 0 && min > 60 && (pos == "POR" || pos == "DEF")) 4 else 0) + st.getOrElse(3) { 0 } * 3 - st.getOrElse(4) { 0 } * 2 - st.getOrElse(5) { 0 } - st.getOrElse(6) { 0 } * 3 - st.getOrElse(7) { 0 } * 2 }
     else if (fanPts(p, j) != null) tot = fanPts(p, j)
     if (st == null) Small(if (fanPts(p, j) != null) "Desglose no disponible para esta jornada." else "No ha jugado esta jornada.", modifier = Modifier.padding(bottom = 8.dp))
     Breakdown(p, st)
@@ -851,6 +873,7 @@ private fun Breakdown(p: Pl, st: IntArray?) { UiState.ver;
     fun s(i: Int) = st?.getOrElse(i) { 0 } ?: 0
     val min = s(0); val cs = st != null && s(8) != 0 && min > 60 && (pos == "POR" || pos == "DEF")
     val rows = ArrayList<Triple<String, Int?, Int?>>()
+    if (isFanSt(st)) rows.addAll(fanRowsOf(st!!, pos).map { Triple(it.first, it.second, it.third as Int?) }) else {
     rows.add(Triple("Minutos jugados", st?.let { min }, st?.let { if (min > 60) 2 else 0 }))
     rows.add(Triple("Goles", st?.let { s(1) }, st?.let { s(1) * g }))
     rows.add(Triple("Asistencias de gol", st?.let { s(2) }, st?.let { s(2) * 3 }))
@@ -861,6 +884,8 @@ private fun Breakdown(p: Pl, st: IntArray?) { UiState.ver;
     rows.add(Triple("Tarjetas rojas", st?.let { s(6) }, st?.let { s(6) * -3 }))
     rows.add(Triple("Goles en propia puerta", st?.let { s(7) }, st?.let { s(7) * -2 }))
     if (st != null && st.size > 9) { rows.add(Triple("Goles en contra del equipo", s(11), s(9))); rows.add(Triple("Puntos Helios", s(10), s(10))) }
+    }
+    val fan = isFanSt(st)
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(C.surface2)) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp)) {
             Text("CANTIDAD", fontSize = 12.sp, color = C.muted, letterSpacing = 0.6.sp, textAlign = TextAlign.Center, modifier = Modifier.width(70.dp))
@@ -869,8 +894,8 @@ private fun Breakdown(p: Pl, st: IntArray?) { UiState.ver;
         }
         for ((n, q, pt) in rows) {
             Hr()
-            Row(Modifier.fillMaxWidth().alpha(if (q != null && q != 0) 1f else 0.55f).padding(horizontal = 12.dp, vertical = 13.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(q?.toString() ?: "–", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = C.fg, textAlign = TextAlign.Center, modifier = Modifier.width(70.dp))
+            Row(Modifier.fillMaxWidth().alpha(if ((q != null && q != 0) || (fan && pt != 0)) 1f else 0.55f).padding(horizontal = 12.dp, vertical = 13.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(q?.toString() ?: if (fan) "" else "–", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = C.fg, textAlign = TextAlign.Center, modifier = Modifier.width(70.dp))
                 Text(n, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = C.fg, textAlign = TextAlign.Center, modifier = Modifier.weight(1f))
                 Text(if (pt == null) "–" else (if (pt > 0) "+" else "") + pt, fontWeight = FontWeight.ExtraBold, fontSize = 17.sp, color = fanCol(pt) ?: C.muted, textAlign = TextAlign.Center, modifier = Modifier.width(56.dp))
             }

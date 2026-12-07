@@ -134,7 +134,7 @@ fun ViewSet() {
     }
     CopaAdmin()
     H3("Origen de los puntos")
-    val notes = mapOf("helios" to "Se calcula con goles, asistencias, minutos, tarjetas, portería a cero y, desde la J11, goles en contra y puntos Helios. Estable y sin depender de terceros.",
+    val notes = mapOf("helios" to "Desde la jornada 16, las mismas reglas que LaLiga Fantasy con las estadísticas detalladas de cada partido. Las jornadas anteriores conservan los puntos que se dieron con la fórmula anterior.",
         "sofascore" to "Usa la nota de Sofascore convertida a puntos. Depende de una API no oficial y puede fallar.", "manual" to "El administrador introduce los puntos de cada jugador tras la jornada.")
     Panel(pad = true) {
         val src = R["src"]?.toString() ?: "helios"
@@ -142,10 +142,13 @@ fun ViewSet() {
         else Text(mapOf("helios" to "Fórmula Helios", "sofascore" to "Sofascore (no oficial)", "manual" to "Introducción manual")[src] ?: src, color = C.fg, fontWeight = FontWeight.SemiBold)
         Small(notes[src] ?: "", modifier = Modifier.padding(top = 10.dp))
     }
-    H3("Fórmula Helios")
+    H3("Puntuación (desde la jornada 16)")
     Panel {
-        for ((k, v) in listOf("Gol de portero o defensa" to "+6", "Gol de centrocampista" to "+5", "Gol de delantero" to "+4", "Asistencia" to "+3", "Más de 60 minutos jugados" to "+2", "Portería a cero (POR/DEF)" to "+4",
-            "Penalti marcado / fallado" to "+3 / −2", "Tarjeta amarilla / roja" to "−1 / −3", "Gol en propia puerta" to "−2", "Goles en contra (POR/DEF, +60 min), desde J11" to "−1 cada 2 goles", "Puntos Helios, desde J11" to "0 a 4")) Kv(k, v)
+        for ((k, v) in listOf("Minutos jugados: menos de 60 / 60 o más" to "+1 / +2", "Gol de portero o defensa" to "+6", "Gol de centrocampista" to "+5", "Gol de delantero" to "+4",
+            "Asistencia de gol" to "+3", "Asistencia sin gol (ocasión clara)" to "+1", "Portería a cero (60 min): POR / DEF / MED / DEL" to "+4 / +3 / +2 / +1", "Penalti parado / provocado" to "+5 / +2",
+            "Penalti fallado / cometido" to "−2 / −2", "Goles en contra, cada 2: POR y DEF / MED y DEL" to "−2 / −1", "Amarilla / segunda amarilla / roja" to "−1 / −1 / −3", "Gol en propia puerta" to "−2",
+            "Paradas del portero, cada 2" to "+1", "Tiros a puerta, regates y balones al área, cada 2" to "+1", "Balones recuperados, cada 5" to "+1", "Despejes, cada 3" to "+1",
+            "Posesiones perdidas: cada 8 (POR y DEF), 10 (MED), 12 (DEL)" to "−1", "Nota del partido" to "0 a 4")) Kv(k, v)
     }
     H3("Cómo se mueven los precios")
     Panel(pad = true) {
