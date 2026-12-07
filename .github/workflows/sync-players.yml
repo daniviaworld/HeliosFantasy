@@ -9,6 +9,10 @@ on:
         description: 'Solo enseñar lo que cambiaría (no guarda nada)'
         type: boolean
         default: true
+      forzar:
+        description: 'Permitir que salgan más de 60 jugadores de golpe (solo la primera vez con Biwenger)'
+        type: boolean
+        default: false
 
 jobs:
   sync:
@@ -26,6 +30,7 @@ jobs:
         env:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
           DRY_RUN: ${{ inputs.prueba && '1' || '' }}
+          FORCE: ${{ inputs.forzar && '1' || '' }}
       - name: Guardar vista previa
         if: always()
         uses: actions/upload-artifact@v4
