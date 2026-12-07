@@ -227,7 +227,7 @@ for (const t of prev.teams || []) {
 if (coachesOut.length) { console.log('\n== ENTRENADORES QUE CAMBIAN =='); for (const t of coachesOut) console.log('  ' + t); }
 if (parecidos.length) { console.log(`\n== EMPAREJADOS POR PARECIDO (${parecidos.length}): revisar ==`); for (const t of parecidos) console.log('  ? ' + t); }
 if (noTeam.length) console.log(`\nSin equipo reconocido en Biwenger (${noTeam.length}, no se añaden):`, noTeam.slice(0, 30).join(', '));
-console.log(`\n== POSICIÓN DISTINTA EN BIWENGER (${posDistinta.length}, NO se cambia ahora; para cuando toquemos la economía) ==`); for (const t of posDistinta) console.log('  · ' + t);
+console.log(`\n== POSICIÓN DISTINTA EN BIWENGER (${posDistinta.length}, ${UPDATE_POS ? "SE CAMBIA a la de Biwenger" : "no se cambia; activa «posiciones» para cambiarla"}) ==`); for (const t of posDistinta) console.log('  · ' + t);
 console.log(`\nSin dorsal en Biwenger: ${sinDorsal.length}`);
 const fpN = bwPlayers.filter((p) => p.fantasyPrice != null).length;
 console.log(`Con precio Fantasy en Biwenger: ${fpN} de ${bwPlayers.length}`);
