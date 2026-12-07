@@ -13,6 +13,10 @@ on:
         description: 'Permitir que salgan más de 60 jugadores de golpe (solo la primera vez con Biwenger)'
         type: boolean
         default: false
+      posiciones:
+        description: 'Cambiar también las posiciones a las de Biwenger'
+        type: boolean
+        default: false
 
 jobs:
   sync:
@@ -31,6 +35,7 @@ jobs:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
           DRY_RUN: ${{ inputs.prueba && '1' || '' }}
           FORCE: ${{ inputs.forzar && '1' || '' }}
+          UPDATE_POS: ${{ inputs.posiciones && '1' || '' }}
       - name: Guardar vista previa
         if: always()
         uses: actions/upload-artifact@v4

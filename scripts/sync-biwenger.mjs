@@ -15,6 +15,7 @@ import { makeMatcher } from './results-lib.mjs';
 
 const SA = process.env.FIREBASE_SERVICE_ACCOUNT;
 const DRY = !!process.env.DRY_RUN;
+const UPDATE_POS = !!process.env.UPDATE_POS; // cambia la posición de los emparejados a la de Biwenger (no entrenadores)
 const URL_BW = 'https://cf.biwenger.com/api/v2/competitions/la-liga/data?lang=es&score=5';
 const VALUES_URL = process.env.VALUES_URL || 'https://pub-e682421888d945d684bcae8890b0ec20.r2.dev/data/players.csv.gz';
 export const BW_OFFSET = 10000000;
@@ -160,15 +161,18 @@ for (const bp of bwPl) {
     if (o.x) vuelven.push(q);
     if (o.t !== tc) cambian.push(`${o.n}: ${o.t} → ${tc}`);
     if (mm.how === 'parecido' || mm.how === 'casi') parecidos.push(`${bp.name} (Biwenger) = ${o.n} (juego, ${tc})`);
-    if (pos !== o.p) posDistinta.push(`${o.n} (${tc}): juego ${o.p} · Biwenger ${pos}`);
+    if (pos !== o.p) posDistinta.push(`${o.n} (${tc}): juego ${o.p} · Biwenger ${pos}${UPDATE_POS && o.p !== 'ENT' && pos !== 'ENT' ? ' → SE CAMBIA' : ''}`);
+    if (UPDATE_POS && pos && pos !== o.p && o.p !== 'ENT' && pos !== 'ENT') q.p = pos;
     players.push(q);
   } else {
     const a = BW_OFFSET + Number(bp.id);
     if (byA.has(a)) { keep.add(a); const q = { ...byA.get(a), t: tc, b: Number(bp.id) }; delete q.x; players.push(q); continue; }
+    // precio inicial: el de LaLiga Fantasy (Biwenger fantasyPrice, en euros) si lo hay; si no, Transfermarkt o por posición
     const mi = idx ? matchValueInfo(idx, bp.name, label[tc] || tc, pos) : null;
-    const v = Math.max(MIN_VALUE, Math.round(((mi && !mi.dubious) ? mi.val : DEFAULT_VALUE[pos]) * 100) / 100);
+    const fp = bp.fantasyPrice > 0 ? Math.round(bp.fantasyPrice / 1e4) / 100 : null;
+    const v = Math.max(MIN_VALUE, fp != null ? fp : Math.round(((mi && !mi.dubious) ? mi.val : DEFAULT_VALUE[pos]) * 100) / 100);
     const q = { a, n: bp.name, t: tc, p: pos, v, num: num(bp), b: Number(bp.id) };
-    nuevos.push({ ...q, fp: bp.fantasyPrice, bwp: bp.price, mi: !!(mi && !mi.dubious) });
+    nuevos.push({ ...q, fp: bp.fantasyPrice, bwp: bp.price, mi: !!(mi && !mi.dubious), src: fp != null ? 'Fantasy' : (mi && !mi.dubious) ? 'Transfermarkt' : 'por posición' });
     players.push(q);
   }
 }
@@ -209,7 +213,7 @@ try {
 const how = {}; for (const v of match.values()) how[v.how] = (how[v.how] || 0) + 1;
 console.log(`\n== EMPAREJADOS == ${match.size} de ${bwPl.length} jugadores de Biwenger: ${JSON.stringify(how)} · entrenadores en Biwenger: ${bwCo.length}`);
 console.log(`\n== NUEVOS (${nuevos.length}) ==`);
-for (const p of nuevos) console.log(`  + ${p.n} (${p.t}, ${p.p}) id ${p.a} · precio inicial ${Number(p.v).toFixed(2)} M${p.mi ? ' (Transfermarkt)' : ' (por posición)'}${p.fp != null ? ` · Fantasy ${(p.fp / 1e6).toFixed(2)} M · Biwenger ${(p.bwp / 1e6).toFixed(2)} M` : ''}`);
+for (const p of nuevos) console.log(`  + ${p.n} (${p.t}, ${p.p}) id ${p.a} · precio inicial ${Number(p.v).toFixed(2)} M (${p.src})${p.fp != null ? ` · Fantasy ${(p.fp / 1e6).toFixed(2)} M · Biwenger ${(p.bwp / 1e6).toFixed(2)} M` : ''}`);
 console.log(`\n== CAMBIAN DE CLUB (${cambian.length}) ==`); for (const t of cambian) console.log('  ⇄ ' + t);
 console.log(`\n== VUELVEN (${vuelven.length}) ==`); for (const p of vuelven) console.log(`  ↺ ${p.n} (${p.t})`);
 console.log(`\n== SALEN → «No disponible» (${salen.length}) ==`); for (const p of salen) console.log(`  ✕ ${p.n} (${p.t}, ${p.p})${owned.get(Number(p.a)) ? ` · ¡EN ${owned.get(Number(p.a))} PLANTILLA(S)!` : ''}`);

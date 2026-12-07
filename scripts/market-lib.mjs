@@ -7,9 +7,13 @@ const r2 = (x) => Math.round(x * 100) / 100;
 
 // ---- El valor sube o baja según los puntos de cada jornada terminada (solo a quien ha jugado)
 // 12 o más: +10 % · 8 a 11: +6 % · 5 a 7: +3 % · 1 a 4: sin cambio · 0 o -1: -3 % · -2 o menos: -6 %
-export function pointFactor(pts) {
+// Desde la jornada 16 se puntúa con las reglas de LaLiga Fantasy (salen el doble de puntos): los tramos se ajustan para que
+// la proporción de jugadores en cada uno sea la misma que antes (calculado con la J15 puntuada de las dos formas).
+export const FANTASY_FROM = 16;
+export function pointFactor(pts, r = 0) {
   const p = Number(pts);
   if (!Number.isFinite(p)) return 0;
+  if ((r | 0) >= FANTASY_FROM) return p >= 19 ? 0.10 : p >= 12 ? 0.06 : p >= 8 ? 0.03 : p >= 3 ? 0 : p >= -2 ? -0.03 : -0.06;
   return p >= 12 ? 0.10 : p >= 8 ? 0.06 : p >= 5 ? 0.03 : p >= 1 ? 0 : p >= -1 ? -0.03 : -0.06;
 }
 // pl: { api: { j: { ronda: puntos } } } · devuelve { api: factor } acumulando las jornadas from+1 ... to
@@ -18,7 +22,7 @@ export function roundMoves(pl, from, to) {
   for (const [a, e] of Object.entries(pl || {})) {
     if (Number(a) < 0 || !e || !e.j) continue;
     let f = 1;
-    for (let r = from + 1; r <= to; r++) if (e.j[r] != null) f *= 1 + pointFactor(e.j[r]);
+    for (let r = from + 1; r <= to; r++) if (e.j[r] != null) f *= 1 + pointFactor(e.j[r], r);
     if (Math.abs(f - 1) > 1e-9) factors[a] = f;
   }
   return factors;

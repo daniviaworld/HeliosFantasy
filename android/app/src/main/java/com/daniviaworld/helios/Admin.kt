@@ -154,7 +154,7 @@ fun ViewSet() {
     Panel(pad = true) {
         Small("Cada vez que un jugador de LaLiga se compra por encima de su valor, una parte de esa diferencia (10 %) se suma a su valor. Si nadie puja, baja un 3 %.", color = C.fg)
         Small("Máximo diario: +15 % o +0,25 M, lo que sea mayor. Mínimo: 0,16 M. Los traspasos entre mánagers no cambian el valor.", color = C.fg, modifier = Modifier.padding(top = 8.dp))
-        Small("Según los puntos. Al terminar cada jornada, el valor de quien ha jugado cambia así: 12 puntos o más, +10 %; de 8 a 11, +6 %; de 5 a 7, +3 %; de 1 a 4, sin cambio; 0 o −1, −3 %; −2 o menos, −6 %. Quien no juega no cambia.", color = C.fg, modifier = Modifier.padding(top = 8.dp))
+        Small("Según los puntos. Al terminar cada jornada, el valor de quien ha jugado cambia así: 19 puntos o más, +10 %; de 12 a 18, +6 %; de 8 a 11, +3 %; de 3 a 7, sin cambio; de −2 a 2, −3 %; −3 o menos, −6 % (tramos desde la jornada 16, con la puntuación de Fantasy). Quien no juega no cambia.", color = C.fg, modifier = Modifier.padding(top = 8.dp))
     }
 }
 

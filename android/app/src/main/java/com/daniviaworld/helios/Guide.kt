@@ -44,7 +44,7 @@ val GUIDE = listOf(
     GuideCh("💰", "Dinero y valor", "Primas y cómo cambian los precios", listOf(
         GP("Cada jornada cobras una prima por tus puntos y otra por cada jugador tuyo que entre en el 11 ideal. Las cantidades las fija el administrador."),
         GP("Después de cada jornada, el valor de los jugadores que han jugado cambia según sus puntos:"),
-        GT(listOf("12 puntos o más" to "+10 %", "De 8 a 11" to "+6 %", "De 5 a 7" to "+3 %", "De 1 a 4" to "igual", "0 o −1" to "−3 %", "−2 o menos" to "−6 %")))),
+        GT(listOf("19 puntos o más" to "+10 %", "De 12 a 18" to "+6 %", "De 8 a 11" to "+3 %", "De 3 a 7" to "igual", "De −2 a 2" to "−3 %", "−3 o menos" to "−6 %")))),
     GuideCh("🔐", "Cláusulas", "Clausulazos, blindaje y protección", listOf(
         GP("Cada jugador tiene una cláusula. Si alguien la paga, se lo lleva sin preguntarte: es un clausulazo. La cláusula empieza en 1,5 veces su valor y puedes subirla pagando la diferencia."),
         GP("Puedes hacer 2 blindajes por semana (de lunes a domingo) en cada liga: cada uno protege a un jugador durante 48 horas."),
