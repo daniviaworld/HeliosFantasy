@@ -114,8 +114,12 @@ for (const tier of ['exacto', 'palabras', 'casi']) {
       h = list.filter((p) => tier === 'exacto' ? p.nn === n : tier === 'palabras' ? tokOk(nt, p.toks)
         // «casi»: el nombre del juego es una palabra del de Biwenger (Noé / Noé Carrillo), una es el principio de la otra
         // (Alti / Altimira, Reque / Requena) o una letra de diferencia (Brugui / Brugué, Belid / Belaid)
-        : (p.toks.length === 1 && p.nn.length >= 3 && nt.includes(p.nn)) ||
-          nt.some((t) => p.toks.some((u) => (t.length >= 4 && u.length >= 4 && (t.startsWith(u) || u.startsWith(t))) || (t.length >= 5 && u.length >= 5 && lev1(t, u))))); if (h.length === 1) break; }
+        : (p.toks.length === 1 && p.nn.length >= 3 && nt[0] === p.nn) || (() => {
+          // solo se compara el apellido (última palabra); si los dos tienen nombre y apellido, la inicial tiene que coincidir
+          const t = nt[nt.length - 1], u = p.toks[p.toks.length - 1];
+          if (nt.length > 1 && p.toks.length > 1 && nt[0][0] !== p.toks[0][0]) return false;
+          return (t.length >= 4 && u.length >= 4 && (t.startsWith(u) || u.startsWith(t))) || (t.length >= 5 && u.length >= 5 && lev1(t, u));
+        })()); if (h.length === 1) break; }
     if (h.length === 1) want.set(h[0].a, [...(want.get(h[0].a) || []), bp]);
   }
   for (const [a, bps] of want) if (bps.length === 1) claim(bps[0], a, tier);
