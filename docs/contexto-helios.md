@@ -1295,38 +1295,23 @@ Sonda `scripts/probe-planb.mjs` (workflow «Sonda plan B»), desde GitHub Action
 - Fantasy/Comunio/Biwenger usan datos de Opta (Stats Perform), vía SofaScore en Comunio/Biwenger: proveedor profesional de pago, fuera de alcance.
 Idea pendiente: que la sincronización use ESPN automáticamente si Biwenger falla, con las mismas protecciones (sin cambiar ids, sin borrar a nadie).
 
-## Puntuación tipo LaLiga Fantasy (pendiente, acordado 7-12-2026)
+## Puntuación tipo LaLiga Fantasy: HECHA el 7-12-2026 (app 0.8.0), cuenta desde la J16
 
-El usuario quiere puntuar con todos los parámetros de LaLiga Fantasy. Se aplicará **desde la jornada 16**
-(nunca hacia atrás). Plan para el 8-12-2026: servidor (results-lib, redesplegar Functions), desglose en la ficha
-y tabla en Ajustes (web y app), recalcular la J15 en seco y comparar con Fantasy antes de activar, y solo con su «sí».
-
-- Datos: la API "core" de ESPN, gratis y sin clave, da por jugador y partido unas 150 estadísticas de Opta:
-  `sports.core.api.espn.com/v2/sports/soccer/leagues/esp.1/events/{ev}/competitions/{ev}/competitors/{team}/roster`
-  → entries[].statistics.$ref. Prueba: scripts/probe-fantasy.mjs (workflow «Sonda plan B»).
-- Tabla de Fantasy (copiada por el usuario):
-  - Minutos: <60 → 1, ≥60 → 2.
-  - Gol: POR/DEF 6, MED 5, DEL 4. Asistencia 3. Asistencia sin gol 1.
-  - Portería a cero (con ≥60'): POR 4, DEF 3, MED 2, DEL 1.
-  - Penaltis: fallado −2, parado +5, provocado +2, cometido −2.
-  - Goles recibidos (cada 2): POR/DEF −2, MED/DEL −1. Solo los encajados con el jugador en el campo.
-  - Tarjetas: amarilla −1, doble amarilla −1, roja −3. Gol en propia −2.
-  - Paradas (POR): +1 cada 2.
-  - Tiros a puerta, regates y balones al área: +1 cada 2. Recuperaciones: +1 cada 5. Despejes: +1 cada 3.
-  - Posesiones perdidas: −1 cada 8 (POR, DEF), cada 10 (MED) y cada 12 (DEL).
-  - Puntos DAZN: de 0 a 4.
-- Equivalencias con ESPN, verificadas con Danjuma, Oblak y Lejeune (J15):
-  - minutes, totalGoals, goalAssists;
-  - asistencia sin gol = bigChanceCreated;
-  - goalsConceded (por jugador), saves, penaltyKicksSaved, penaltyKickConceded, penaltyKicksMissed;
-  - yellowCards, secondYellow, redCards;
-  - shotsOnTarget, wonContest (regates), accurateCrosses (balones al área);
-  - recuperaciones = ballRecovery + interceptions;
-  - despejes = effectiveClearance;
-  - perdidas = inaccuratePasses + turnover + regates fallados.
-  - Penalti provocado no lo da ESPN: hay que sacarlo de los eventos del partido.
-- Puntos DAZN: usar la nota de SofaScore que Biwenger guarda por partido (rawStats.sofascore) con cortes.
-  Referencias: 8,7→4, 8,4→4, 7,0→3, 4,6→0. Faltan las notas DAZN de Pedri (6,5), Koundé (6,2),
-  Mbappé (6,3) y Courtois (7,2) para fijar los cortes.
-- Se puntúa con la posición de nuestro catálogo, que puede diferir de la de Fantasy (p. ej. Raphinha).
-- No se tocan entrenadores ni la economía (lo de «100.000 € por punto» de Fantasy se habla aparte).
+- results-lib.mjs: V3_FROM = 16, FANTASY (tabla), fantasyRows (desglose), loadCore (lee la API "core" de ESPN:
+  events/{ev}/competitions/{ev}/competitors/{team}/roster → statistics.$ref de cada jugador), fantasyExtra y nota del partido
+  (DAZN_BASE por posición + DAZN_W × estadísticas, cortes DAZN_CUTS = [6,2 6,6 7,0 7,8] → 0..4; ajustada con 547 notas de
+  SofaScore de las J14-J15, error medio 0,27). La nota usa la posición del catálogo (setDazn en finalizePoints/resolveUnmatched).
+- Si un partido de la J16 o posterior no tiene las estadísticas de los titulares, results.mjs no lo puntúa y lo reintenta.
+- statArr de esas jornadas: [12] = 3 marca la fila; [13] ocasiones, [14] balones al área, [15] penaltis provocados (de la
+  narración: "X draws a foul in the penalty area"), [16] cometidos, [17] parados, [18] paradas, [19] despejes, [20] segundas
+  amarillas, [21] tiros a puerta, [22] regates, [23] recuperaciones (ballRecovery + interceptions), [24] posesiones perdidas
+  (pases fallados + balones perdidos + regates fallados), [25] nota 0..4; [11] = goles encajados con el jugador en el campo.
+  addStat/addArr: 8, 11 y 12 con máximo. Web (fanRowsOf) y app (fanRowsOf en Market.kt, FantasyTest) suman igual que el servidor.
+- live-run.mjs (solo en el paquete de Functions) lee las estadísticas detalladas como mucho cada 4 minutos por partido.
+- Prueba de solo lectura: workflow «Prueba puntuación Fantasy» (scripts/test-fantasy-jornada.mjs, RONDA=15).
+- J15 recalculada: Oblak −2 y Lejeune 10 iguales que Fantasy; Danjuma y Raphinha difieren por la posición del catálogo.
+- Hay que redesplegar las Functions (paquete helios-functions-0.8.0) ANTES del 11-12 (primer partido de la J16).
+- PENDIENTE (economía, el usuario está de acuerdo en ajustarla): con estas reglas salen el doble de puntos (media 4,6 por
+  jugador frente a 2,3). Revisar la prima por punto (propuesta: la mitad) y los tramos de subida de valor por puntos
+  (market-lib roundMoves). Junto con los precios de Fantasy desde Biwenger y las 52 posiciones distintas.
+- Puntos DAZN reales que faltan para afinar los cortes: Pedri, Koundé, Mbappé y Courtois (J15).
