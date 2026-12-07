@@ -48,9 +48,9 @@ function fantasy(s, pos) {
   b.tiros = Math.floor((s.shotsOnTarget || 0) / 2);
   b.regates = Math.floor((s.wonContest || 0) / 2);
   b.centros = Math.floor((s.accurateCrosses || 0) / 2);
-  b.recup = Math.floor((s.ballRecovery || 0) / 5);
+  b.recup = Math.floor(((s.ballRecovery || 0) + (s.interceptions || 0)) / 5);
   b.despejes = Math.floor((s.effectiveClearance || s.totalClearance || 0) / 3);
-  b.perd = -Math.floor((s.possessionLost || s.dispossessed || s.turnover || 0) / LOST[pos]);
+  b.perd = -Math.floor(((s.inaccuratePasses || 0) + (s.turnover || 0) + Math.max(0, (s.totalContest || 0) - (s.wonContest || 0))) / LOST[pos]);
   b.og = -2 * (s.ownGoals || 0);
   return { b, t: Object.values(b).reduce((a, x) => a + x, 0) };
 }
@@ -66,7 +66,7 @@ const findBw = (r) => {
 };
 const out = [];
 await pool(rows, 6, async (r) => {
-  const p = findBw(r); const f = fantasy(r.s, r.pos); let sc = null;
+  const p = findBw(r); if (p && p.position >= 1 && p.position <= 4) r.pos = ['', 'POR', 'DEF', 'MED', 'DEL'][p.position]; const f = fantasy(r.s, r.pos); let sc = null;
   if (p) {
     const j = await g(`https://cf.biwenger.com/api/v2/players/la-liga/${p.slug}?lang=es&fields=*,reports(rawStats,match(date,round))`);
     const reps = ((j && j.data && j.data.reports) || []).filter((x) => x.match && /Jornada 15/.test(x.match.round && x.match.round.name || ''));
@@ -81,7 +81,7 @@ for (const k of ['score1', 'score2', 'score3', 'score5', 'score6', 'score7', 'sc
   console.log(`${k}: ${v.length} jugadores · diferencia en 0..4: ${inR} (${Math.round(100 * inR / v.length)}%) · media ${(d.reduce((a, x) => a + x, 0) / v.length).toFixed(2)}`);
 }
 const RAW = ['minutes','ballRecovery','interceptions','possWonDef3rd','possWonMid3rd','possWonAtt3rd','effectiveTackles','totalTackles','effectiveClearance','totalClearance','turnover','inaccuratePasses','totalContest','wonContest','timesTackled','duelsLost','aerialsLost','inaccurateCrosses','inaccurateLongBalls','offsides','saves','goalsConceded','shotsOnTarget','bigChanceCreated','shotAssists','accurateCrosses','totalCrosses','touches','accuratePasses','totalPasses'];
-for (const o of out) if (/Danjuma|Oblak|Lejeune|Raphinha|Pedri|Kound|Pepelu/.test(o.name)) console.log('RAW', o.name, RAW.map((k) => k + '=' + (o.s[k] || 0)).join(' '));
+for (const o of out) if (/Danjuma|Oblak|Lejeune|Raphinha|Pedri|Kound|Pepelu|Diomande|Mbapp|Vin.cius|Courtois/.test(o.name)) console.log('RAW', o.name, o.pos, 'base=' + o.f.t, 'sofa=' + (o.sc && o.sc.sofascore), 'picas=' + (o.sc && o.sc.picas), Object.entries(o.f.b).filter(([, x]) => x).map(([k, x]) => k + ':' + x).join(' '), '||', RAW.map((k) => k + '=' + (o.s[k] || 0)).join(' '));
 out.sort((a, b) => (b.sc && b.sc.score1 || -99) - (a.sc && a.sc.score1 || -99));
 console.log('\nJUGADOR | POS | MIN | REGLAS(sin DAZN) | s1 s8 | desglose');
 for (const o of out) console.log(`${o.name} (${o.bwName || '?'}) | ${o.pos} | ${o.s.minutes} | ${o.f.t} | ${o.sc ? o.sc.score1 + ' ' + o.sc.score8 : '-'} | ${Object.entries(o.f.b).filter(([, x]) => x).map(([k, x]) => k + ':' + x).join(' ')}`);
