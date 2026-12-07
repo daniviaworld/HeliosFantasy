@@ -1,12 +1,20 @@
-// Sonda: ¿qué puntos por jornada publica Biwenger para un jugador según el modo de puntuación (score=N)? Solo lee.
+// Sonda: puntuaciones por partido que guarda Biwenger (score1..score8) para comparar con LaLiga Fantasy. Solo lee.
 const H = { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124 Safari/537.36', Accept: 'application/json' };
-for (const slug of ['raphinha', 'franco-mastantuono', 'pedri']) {
-  for (const sc of [1, 2, 3, 4, 5, 6]) {
-    const u = `https://cf.biwenger.com/api/v2/players/la-liga/${slug}?lang=es&score=${sc}&fields=*,reports(points,home,events,rawStats,match(*,round,home,away))`;
-    try {
-      const r = await fetch(u, { headers: H }); const j = await r.json(); const d = j.data || {};
-      const reps = (d.reports || []).slice(-3).map((x) => `${x.match && x.match.round && x.match.round.name}: ${x.points}${x.rawStats ? ' raw=' + JSON.stringify(x.rawStats).slice(0, 300) : ''}`);
-      console.log(`${slug} score=${sc}: HTTP ${r.status} · ${d.name || ''} · campos: ${Object.keys(d).slice(0, 30).join(',')} · últimas: ${reps.join(' | ')}`);
-    } catch (e) { console.log(slug, sc, 'falló', e.message); }
-  }
+const bw = await (await fetch('https://cf.biwenger.com/api/v2/competitions/la-liga/data?lang=es&score=5', { headers: H })).json();
+const all = Object.values(bw.data.players);
+const want = ['raphinha', 'pedri', 'lamine', 'mbappe', 'vinicius', 'oblak', 'courtois', 'diomande', 'koundé', 'kounde', 'giuliano'];
+const pick = all.filter((p) => want.some((w) => String(p.slug).includes(w))).slice(0, 12);
+for (const p of pick) {
+  const u = `https://cf.biwenger.com/api/v2/players/la-liga/${p.slug}?lang=es&fields=*,reports(points,rawStats,match(date,round,home,away))`;
+  try {
+    const j = await (await fetch(u, { headers: H })).json(); const reps = (j.data && j.data.reports) || [];
+    reps.sort((a, b) => (a.match && a.match.date || 0) - (b.match && b.match.date || 0));
+    console.log(`\n## ${p.name} (${p.slug}) · ${reps.length} partidos`);
+    for (const x of reps.slice(-5)) {
+      const r = x.rawStats || {}; const sc = [1, 2, 3, 4, 5, 6, 7, 8].map((n) => `s${n}=${r['score' + n] ?? '-'}`).join(' ');
+      const d = x.match && x.match.date ? new Date(x.match.date * 1000).toISOString().slice(0, 10) : '?';
+      const extra = Object.entries(r).filter(([k]) => !/^score|^pos|price|roundPhase|home|away|Score$/.test(k)).map(([k, v]) => k + ':' + v).join(' ');
+      console.log(`  ${d} ${x.match && x.match.round && x.match.round.name} · ${sc} · ${extra}`);
+    }
+  } catch (e) { console.log(p.slug, 'falló', e.message); }
 }
