@@ -11,8 +11,8 @@ android {
         applicationId = "com.daniviaworld.helios"
         minSdk = 24
         targetSdk = 34
-        versionCode = 46
-        versionName = "0.8.2"
+        versionCode = 47
+        versionName = "0.8.3"
     }
     signingConfigs {
         create("release") {

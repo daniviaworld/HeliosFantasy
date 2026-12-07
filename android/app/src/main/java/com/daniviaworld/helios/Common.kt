@@ -37,6 +37,8 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -159,22 +161,41 @@ fun LinkBtn(t: String, color: Color = C.muted, onClick: () -> Unit) { UiState.ve
 /** Segmento de pestañas (.seg). fit: "" se desplaza; "fit" reparte el ancho (.seg.fit); "n4" columnas iguales (.seg.fit.n4); "grid4" rejilla de 4 (Formación). */
 @Composable
 fun Seg(items: List<Pair<String, String>>, sel: String, badge: Map<String, Int> = emptyMap(), fit: String = "", onSel: (String) -> Unit) { UiState.ver;
-    // Pestañas subrayadas (dic 2026, igual que .seg de la web): texto en letra deportiva, raya de color bajo la elegida; si no caben, se deslizan
-    // y la elegida se centra. El parámetro fit se mantiene por compatibilidad, ya no cambia el dibujo.
+    // Pestañas subrayadas (dic 2026, igual que .seg de la web): texto en letra deportiva, raya de color bajo la elegida.
+    // Si caben, ocupan todo el ancho con la letra algo más grande (hasta 19); si no caben ni a 14, se deslizan y la elegida se
+    // centra (igual que segFit de la web). El parámetro fit se mantiene por compatibilidad, ya no cambia el dibujo.
     val sc = rememberScrollState()
     val pos = remember { HashMap<String, Pair<Int, Int>>() }
     var vw by remember { mutableIntStateOf(0) }
+    val base = kSize(17f, 17f, 13f)
+    val tm = rememberTextMeasurer()
+    val dn = LocalDensity.current
+    val n = items.size
+    val gap = if (n > 4) 10 else 14
+    // tamaño que cabe (0 = no cabe: se desliza)
+    val fs = remember(items, badge, base, vw, Th.skin) {
+        if (vw <= 0 || n == 0) 0f else {
+            val st = TextStyle(fontFamily = Display, fontWeight = FontWeight.ExtraBold, fontStyle = FontStyle.Italic, fontSize = base.sp)
+            var w = 0f; var fixed = 0f
+            for ((k, l) in items) { w += tm.measure(l, st, maxLines = 1, softWrap = false).size.width; if ((badge[k] ?: 0) > 0) fixed += with(dn) { 25.dp.toPx() } }
+            val avail = vw - with(dn) { (4 + gap * (n - 1) + 4).dp.toPx() } - fixed
+            val f = minOf(base * 19f / 17f, kotlin.math.floor(base * avail / w * 2f) / 2f)
+            if (w > 0f && f >= base * 14f / 17f) f else 0f
+        }
+    }
     LaunchedEffect(sel, vw, sc.maxValue) {
         val p = pos[sel] ?: return@LaunchedEffect
         if (sc.maxValue > 0 && vw > 0) sc.scrollTo((p.first - (vw - p.second) / 2).coerceIn(0, sc.maxValue))
     }
     Column(Modifier.fillMaxWidth().padding(top = 2.dp, bottom = 6.dp)) {
-        Row(Modifier.fillMaxWidth().onGloballyPositioned { vw = it.size.width }.horizontalScroll(sc).padding(horizontal = 2.dp), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+        val fitOn = fs > 0f
+        Row(Modifier.fillMaxWidth().onGloballyPositioned { vw = it.size.width }.let { if (fitOn) it else it.horizontalScroll(sc) }.padding(horizontal = 2.dp),
+            horizontalArrangement = if (fitOn && n > 1) Arrangement.SpaceBetween else Arrangement.spacedBy(20.dp)) {
             for ((k, l) in items) {
                 val on = k == sel
                 Column(Modifier.width(IntrinsicSize.Max).onGloballyPositioned { pos[k] = Pair(it.positionInParent().x.toInt(), it.size.width) }.clickable { onSel(k) }) {
                     Row(Modifier.heightIn(min = 42.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text(l, fontFamily = Display, fontWeight = FontWeight.ExtraBold, fontStyle = FontStyle.Italic, fontSize = kSize(17f, 17f, 13f).sp, color = if (on) C.fg else C.muted, maxLines = 1, softWrap = false)
+                        Text(l, fontFamily = Display, fontWeight = FontWeight.ExtraBold, fontStyle = FontStyle.Italic, fontSize = (if (fitOn) fs else base).sp, color = if (on) C.fg else C.muted, maxLines = 1, softWrap = false)
                         val b = badge[k] ?: 0
                         if (b > 0) { Spacer(Modifier.width(5.dp)); Text(b.toString(), color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold, modifier = Modifier.clip(CircleShape).background(Color(0xFFFF4D6A)).padding(horizontal = 5.dp, vertical = 1.dp)) }
                     }
