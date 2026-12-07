@@ -3782,8 +3782,8 @@ function viewAdm(){
 function viewSet(){
   if(S.admOpen&&S.lg.admin&&REAL&&CLOUD)return viewAdm();
   var R=S.rules,dis=S.lg.admin?'':' disabled';
-  var notes={helios:'Se calcula con goles, asistencias, minutos, tarjetas, portería a cero y, desde la J11, goles en contra y puntos Helios. Estable y sin depender de terceros.',sofascore:'Usa la nota de Sofascore convertida a puntos. Depende de una API no oficial y puede fallar.',manual:'El administrador introduce los puntos de cada jugador tras la jornada.'};
-  var sc=[['Gol de portero o defensa','+6'],['Gol de centrocampista','+5'],['Gol de delantero','+4'],['Asistencia','+3'],['Más de 60 minutos jugados','+2'],['Portería a cero (POR/DEF)','+4'],['Penalti marcado / fallado','+3 / −2'],['Tarjeta amarilla / roja','−1 / −3'],['Gol en propia puerta','−2'],['Goles en contra (POR/DEF, +60 min), desde J11','−1 cada 2 goles'],['Puntos Helios, desde J11','0 a 4']];
+  var notes={helios:'Desde la jornada 16, las mismas reglas que LaLiga Fantasy con las estadísticas detalladas de cada partido. Las jornadas anteriores conservan los puntos que se dieron con la fórmula anterior.',sofascore:'Usa la nota de Sofascore convertida a puntos. Depende de una API no oficial y puede fallar.',manual:'El administrador introduce los puntos de cada jugador tras la jornada.'};
+  var sc=[['Minutos jugados: menos de 60 / 60 o más','+1 / +2'],['Gol de portero o defensa','+6'],['Gol de centrocampista','+5'],['Gol de delantero','+4'],['Asistencia de gol','+3'],['Asistencia sin gol (ocasión clara)','+1'],['Portería a cero (60 min): POR / DEF / MED / DEL','+4 / +3 / +2 / +1'],['Penalti parado / provocado','+5 / +2'],['Penalti fallado / cometido','−2 / −2'],['Goles en contra, cada 2: POR y DEF / MED y DEL','−2 / −1'],['Amarilla / segunda amarilla / roja','−1 / −1 / −3'],['Gol en propia puerta','−2'],['Paradas del portero, cada 2','+1'],['Tiros a puerta, regates y balones al área, cada 2','+1'],['Balones recuperados, cada 5','+1'],['Despejes, cada 3','+1'],['Posesiones perdidas: cada 8 (POR y DEF), 10 (MED), 12 (DEL)','−1'],['Nota del partido','0 a 4']];
   return '<h2>Ajustes de la liga</h2><div class="small muted" style="margin:2px 0 0">'+esc(S.lg.name)+' · '+(S.lg.admin?'Eres el administrador.':'Eres mánager de esta liga.')+'</div>'+
   (S.lg.admin?'':'<div class="strip" style="margin-top:10px">Solo el administrador puede cambiar las reglas.</div>')+
   (S.lg.admin&&REAL&&CLOUD?'<section><h3>Administrar la liga</h3><div class="panel pad" style="display:flex;align-items:center;justify-content:space-between;gap:12px"><div><b>Herramientas del administrador</b><div class="small muted">Deshacer fichajes, saldos, plantillas, expulsar y reiniciar.</div></div><button class="btn sm" data-a="admOpen">Abrir</button></div></section>':'')+
@@ -3809,7 +3809,7 @@ function viewSet(){
   '</div></section>'+
   copaAdminHtml()+
   '<section><h3>Origen de los puntos</h3><div class="panel pad"><select class="inp" style="margin-top:0" data-change="src" aria-label="Origen de los puntos"'+dis+'><option value="helios"'+(R.src==='helios'?' selected':'')+'>Fórmula Helios</option><option value="sofascore"'+(R.src==='sofascore'?' selected':'')+'>Sofascore (no oficial)</option><option value="manual"'+(R.src==='manual'?' selected':'')+'>Introducción manual</option></select><p class="small muted" style="margin:10px 0 0">'+notes[R.src]+'</p></div></section>'+
-  '<section><h3>Fórmula Helios</h3><div class="panel">'+sc.map(function(r){return '<div class="kv"><span>'+r[0]+'</span><b>'+r[1]+'</b></div>'}).join('')+'</div></section>'+
+  '<section><h3>Puntuación (desde la jornada 16)</h3><div class="panel">'+sc.map(function(r){return '<div class="kv"><span>'+r[0]+'</span><b>'+r[1]+'</b></div>'}).join('')+'</div></section>'+
   '<section><h3>Cómo se mueven los precios</h3><div class="panel pad small"><p style="margin:0 0 8px">Cada vez que un jugador de LaLiga se compra por encima de su valor, una parte de esa diferencia (10 %) se suma a su valor. Si nadie puja, baja un 3 %.</p><p style="margin:0">Máximo diario: +15 % o +0,25 M, lo que sea mayor. Mínimo: 0,16 M. Los traspasos entre mánagers no cambian el valor.</p><p style="margin:8px 0 0"><b>Según los puntos.</b> Al terminar cada jornada, el valor de quien ha jugado cambia así: 12 puntos o más, +10 %; de 8 a 11, +6 %; de 5 a 7, +3 %; de 1 a 4, sin cambio; 0 o −1, −3 %; −2 o menos, −6 %. Quien no juega no cambia.</p></div></section>';
 }
 
@@ -4351,7 +4351,7 @@ function supSend(){
 /* ---- Cómo se juega: guía por capítulos (mismo texto en la app Android) ---- */
 var GUIDE=[["⚽","Tu equipo","Plantilla, alineación y capitán",[["p", "Tienes una plantilla de jugadores reales de LaLiga: de 11 a 26 jugadores entre porteros, defensas, centrocampistas y delanteros, más un entrenador."],["p", "En Equipo eliges la formación y tu once. Ordena el banquillo: si un titular no juega, entra el primer suplente de su posición."],["p", "Cada jugador juega solo en su posición. El entrenador suma por el resultado de su equipo: 5 puntos si gana, 2 si empata y 0 si pierde."],["p", "Si tu liga tiene capitán, el jugador que elijas suma el doble."]]],
 ["🔒","La jornada","Cuándo se congela tu once",[["p", "Cuando empieza el primer partido de la jornada, tu once se congela: es el que puntúa. Lo que cambies después vale para la jornada siguiente."],["p", "Si un equipo adelanta su partido, el once se congela antes de ese primer partido adelantado y esos puntos cuentan en su jornada oficial."],["p", "Ojo: si al empezar la jornada tienes saldo negativo o menos de 11 jugadores alineados, no puntúas."]]],
-["📊","Puntos","Qué suma y qué resta cada jugador",[["p", "Los puntos se ven en directo mientras se juega y son definitivos al acabar cada partido."],["t", [["Gol de portero o defensa", "+6"], ["Gol de centrocampista", "+5"], ["Gol de delantero", "+4"], ["Asistencia", "+3"], ["Más de 60 minutos jugados", "+2"], ["Portería a cero (portero o defensa)", "+4"], ["Penalti marcado / fallado", "+3 / −2"], ["Tarjeta amarilla / roja", "−1 / −3"], ["Gol en propia puerta", "−2"], ["Goles encajados (portero o defensa)", "−1 cada 2"], ["Puntos Helios", "0 a 4"]]],["p", "Los puntos Helios premian las paradas del portero, los tiros a puerta, las faltas recibidas y ganar jugando los 90 minutos. La fórmula de tu liga está en Ajustes de la liga."]]],
+["📊","Puntos","Qué suma y qué resta cada jugador",[["p", "Los puntos se ven en directo mientras se juega y son definitivos al acabar cada partido."],["t", [["Minutos jugados: menos de 60 / 60 o más", "+1 / +2"], ["Gol de portero o defensa", "+6"], ["Gol de centrocampista", "+5"], ["Gol de delantero", "+4"], ["Asistencia de gol / sin gol", "+3 / +1"], ["Portería a cero: POR / DEF / MED / DEL", "+4 / +3 / +2 / +1"], ["Penalti parado / provocado", "+5 / +2"], ["Penalti fallado / cometido", "−2 / −2"], ["Goles en contra, cada 2 (POR y DEF / MED y DEL)", "−2 / −1"], ["Amarilla / segunda amarilla / roja", "−1 / −1 / −3"], ["Paradas, tiros a puerta, regates y balones al área", "+1 cada 2"], ["Balones recuperados / despejes", "+1 cada 5 / cada 3"], ["Posesiones perdidas", "−1 cada 8, 10 o 12"], ["Nota del partido", "0 a 4"]]],["p", "Desde la jornada 16 se puntúa con las reglas de LaLiga Fantasy. La nota del partido (0 a 4) sale de las estadísticas avanzadas: duelos, pases, ocasiones, paradas, faltas y errores. Pulsa una jornada en la ficha de un jugador para ver su desglose."]]],
 ["🛒","Mercado","Pujas, ventas y ofertas",[["p", "Cada día hay un mercado de 24 horas con jugadores libres y los que otros mánagers ponen a la venta. Pujas en secreto: al cierre gana la puja más alta que se pueda pagar."],["p", "Si pujas por un jugador de otro mánager, no lo fichas directamente: le llega una oferta y él decide si la acepta."],["p", "Si pones un jugador a la venta, la liga te hace ofertas al cerrar el mercado y tú eliges si aceptas. No puedes pedir más del 125 % de su valor ni quedarte con menos de 11 jugadores."],["p", "Puedes gastar algo más de tu saldo (endeudarte) hasta el límite que fije el administrador, pero recuerda: con saldo negativo no puntúas."]]],
 ["💰","Dinero y valor","Primas y cómo cambian los precios",[["p", "Cada jornada cobras una prima por tus puntos y otra por cada jugador tuyo que entre en el 11 ideal. Las cantidades las fija el administrador."],["p", "Después de cada jornada, el valor de los jugadores que han jugado cambia según sus puntos:"],["t", [["12 puntos o más", "+10 %"], ["De 8 a 11", "+6 %"], ["De 5 a 7", "+3 %"], ["De 1 a 4", "igual"], ["0 o −1", "−3 %"], ["−2 o menos", "−6 %"]]]]],
 ["🔐","Cláusulas","Clausulazos, blindaje y protección",[["p", "Cada jugador tiene una cláusula. Si alguien la paga, se lo lleva sin preguntarte: es un clausulazo. La cláusula empieza en 1,5 veces su valor y puedes subirla pagando la diferencia."],["p", "Puedes hacer 2 blindajes por semana (de lunes a domingo) en cada liga: cada uno protege a un jugador durante 48 horas."],["p", "Todo jugador recién fichado queda protegido 14 días, y también el equipo que te entregan al entrar en una liga. Tampoco se pueden hacer clausulazos desde 24 horas antes del primer partido de la jornada hasta que empieza."],["p", "Tu liga puede desactivar los clausulazos o limitar cuántos se hacen por semana: míralo en Ajustes de la liga."]]],
@@ -5119,7 +5119,7 @@ function loadRStats(r){
   return db.collection('points').doc('s'+r).get().then(function(d){if(!d.exists)return null;RSTATS[r]=(d.data()||{}).pl||{};return RSTATS[r]},function(){return null});
 }
 // ---- Ficha del jugador estilo Fantasy: tira de jornadas + tabla de estadísticas de la jornada elegida
-function addArr(a,b){return a.map(function(v,i){return i===8?Math.max(v,b[i]||0):v+(b[i]||0)})}
+function addArr(a,b){var n=Math.max(a.length,b.length),o=[];for(var i=0;i<n;i++)o.push(i===8||i===11||i===12?Math.max(a[i]||0,b[i]||0):(a[i]||0)+(b[i]||0));return o}
 function liveStatOf(p,r){
   if(!LIVE||!LIVE.m||!FIX)return null;
   var st={},acc=null;(FIX.matches||[]).forEach(function(m){st[m.id]=m.st});
@@ -5138,7 +5138,28 @@ function fanMatch(p,r){
   var sc=(m.st==='pre')?'':' '+m.hs+'–'+m.as+' ';
   return '<p class="fanm"><b>'+m.h+'</b>'+(sc||' vs ')+'<b>'+m.a+'</b>'+(m.st==='in'?' · <span style="color:#ff4d4f;font-weight:700">EN DIRECTO</span>':m.st==='pre'?' · todavía sin jugar':'')+'</p>';
 }
+/* reglas de LaLiga Fantasy (desde la J16): misma cuenta que fantasyRows de scripts/results-lib.mjs; st[12]===3 marca esas filas */
+var FAN_RULES={goal:{POR:6,DEF:6,MED:5,DEL:4},cs:{POR:4,DEF:3,MED:2,DEL:1},conc:{POR:-2,DEF:-2,MED:-1,DEL:-1},lost:{POR:8,DEF:8,MED:10,DEL:12}};
+function isFanSt(st){return !!(st&&st[12]===3)}
+function fanRowsOf(st,pos){
+  var F=FAN_RULES,m=st[0]||0,cg=st[11]||0,y2=st[20]||0,am=Math.max(0,(st[5]||0)-y2),rj=(st[6]||0)-y2>0?1:0,k=function(n,e){return Math.floor((n||0)/e)};
+  return [
+    ['Minutos jugados',m,m>0?(m>=60?2:1):0],['Goles',st[1]||0,(st[1]||0)*(F.goal[pos]||0)],['Asistencias de gol',st[2]||0,(st[2]||0)*3],
+    ['Asistencias sin gol',st[13]||0,st[13]||0],['Balones al área',st[14]||0,k(st[14],2)],['Penaltis provocados',st[15]||0,(st[15]||0)*2],
+    ['Penaltis cometidos',st[16]||0,(st[16]||0)*-2],['Penaltis parados',st[17]||0,(st[17]||0)*5],['Paradas',st[18]||0,pos==='POR'?k(st[18],2):0],
+    ['Despejes',st[19]||0,k(st[19],3)],['Penaltis fallados',st[4]||0,(st[4]||0)*-2],['Goles en propia puerta',st[7]||0,(st[7]||0)*-2],
+    ['Goles en contra',cg,m>=60&&cg===0?(F.cs[pos]||0):k(cg,2)*(F.conc[pos]||0)],['Tarjetas amarillas',am,-am],['Segundas amarillas',y2,-y2],
+    ['Tarjetas rojas',rj,rj*-3],['Tiros a puerta',st[21]||0,k(st[21],2)],['Regates',st[22]||0,k(st[22],2)],['Balones recuperados',st[23]||0,k(st[23],5)],
+    ['Posesiones perdidas',st[24]||0,-k(st[24],F.lost[pos]||99)],['Nota del partido (0 a 4)',null,st[25]||0]
+  ];
+}
+function fanTotOf(st,pos){return fanRowsOf(st,pos).reduce(function(a,r){return a+r[2]},0)}
 function breakdownHtml(p,st){
+  if(isFanSt(st)){
+    var fh='<div class="fant"><div class="fanr hd"><span>Cantidad</span><span>Estadística</span><span>Puntos</span></div>';
+    fanRowsOf(st,p.p).forEach(function(r){var c=r[2]>0?'pos':r[2]<0?'neg':'zero';fh+='<div class="fanr'+(r[1]||r[2]?'':' dim')+'"><span>'+(r[1]==null?'':r[1])+'</span><span>'+r[0]+'</span><b class="'+c+'">'+(r[2]>0?'+':'')+r[2]+'</b></div>'});
+    return fh+'</div>';
+  }
   var pos=p.p,g=({POR:6,DEF:6,MED:5,DEL:4})[pos]||0,min=st?(st[0]||0):0,cs=st&&st[8]&&min>60&&(pos==='POR'||pos==='DEF');
   var rows=[
     ['Minutos jugados',st?min:null,st?(min>60?2:0):null],
@@ -5167,7 +5188,8 @@ function fanFill(p,id,j){
     var st=base&&live?addArr(base,live):(base||live||null);
     var box=$('#rdet');if(!box||fanNow!==j)return;
     var tot=null;
-    if(st){var pos=p.p,g=({POR:6,DEF:6,MED:5,DEL:4})[pos]||0,min=st[0]||0;tot=(min>60?2:0)+st[1]*g+st[2]*3+((st[8]&&min>60&&(pos==='POR'||pos==='DEF'))?4:0)+st[3]*3-st[4]*2-st[5]-st[6]*3-st[7]*2}
+    if(isFanSt(st))tot=fanTotOf(st,p.p);
+    else if(st){var pos=p.p,g=({POR:6,DEF:6,MED:5,DEL:4})[pos]||0,min=st[0]||0;tot=(min>60?2:0)+st[1]*g+st[2]*3+((st[8]&&min>60&&(pos==='POR'||pos==='DEF'))?4:0)+st[3]*3-st[4]*2-st[5]-st[6]*3-st[7]*2}
     else if(fanPts(p,j)!=null)tot=fanPts(p,j);
     box.innerHTML=(st?'':'<p class="muted small" style="margin:0 0 8px">'+(fanPts(p,j)!=null?'Desglose no disponible para esta jornada.':'No ha jugado esta jornada.')+'</p>')+breakdownHtml(p,st)+fanTotalHtml(j,tot);
   }).catch(function(e){var box=$('#rdet');if(box)box.innerHTML='<p class="muted small">Error: '+esc(String(e&&e.message||e))+'</p>'});

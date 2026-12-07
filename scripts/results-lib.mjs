@@ -344,13 +344,13 @@ export async function loadCore(getJson, eventId, teamIds, pool = 8) {
   for (const tid of teamIds) {
     const ros = await getJson(`${B}/events/${eventId}/competitions/${eventId}/competitors/${tid}/roster?lang=es&limit=60`);
     if (!ros || !Array.isArray(ros.entries)) return null;
-    const ents = ros.entries.filter((e) => e.statistics && e.statistics.$ref && (e.starter || e.subbedIn)); // solo los que jugaron
+    const ents = ros.entries.filter((e) => e.statistics && e.statistics.$ref);
     let i = 0, fail = 0;
     await Promise.all(Array.from({ length: pool }, async () => {
       while (i < ents.length) {
         const e = ents[i++];
         const st = await getJson(e.statistics.$ref.replace(/^http:/, 'https:'));
-        if (!st) { fail++; continue; }
+        if (!st) { if (e.starter === true) fail++; continue; } // sin los titulares no se puntúa; un suplente sin datos no bloquea
         out[String(e.playerId)] = parseCoreStats(st);
       }
     }));
@@ -377,7 +377,8 @@ export function fantasyExtra(c, pos, teamConceded, minutes, pw) {
     sv: c.saves | 0, cl: c.effectiveClearance | 0, y2: c.secondYellow | 0, sot: c.shotsOnTarget | 0, dr: c.wonContest | 0,
     rc: (c.ballRecovery | 0) + (c.interceptions | 0), lo: (c.inaccuratePasses | 0) + (c.turnover | 0) + Math.max(0, (c.totalContest | 0) - (c.wonContest | 0)),
   };
-  x.dz = dazn(c, pos, minutes);
+  x.dn = minutes > 0 ? daznSum(c) : null; // nota sin la base por posición (la posición buena es la del catálogo: ver setDazn)
+  x.dz = setDazn(x, pos);
   return { v3: true, x, cg: c.goalsConceded != null ? (c.goalsConceded | 0) : teamConceded };
 }
 // Puntos DAZN (0 a 4): nota propia con las mismas estadísticas que describe Fantasy (portería, defensa, distribución, ataque y
@@ -386,16 +387,18 @@ export function fantasyExtra(c, pos, teamConceded, minutes, pw) {
 export const DAZN_BASE = { POR: 5.633, DEF: 6.544, MED: 6.622, DEL: 6.581 };
 export const DAZN_W = { saves: 0.307, smothers: -0.181, crossesCaught: 0.112, accurateKeeperSweeper: 0.058, goodHighClaim: -0.054, punches: -0.009, duelsWon: 0.072, duelsLost: -0.057, interceptions: 0.013, effectiveClearance: 0.042, effectiveTackles: 0.033, ballRecovery: 0.006, touches: -0.012, inaccuratePasses: 0.002, accuratePasses: 0.011, accurateCrosses: 0.075, successfulFinalThirdPasses: 0.022, accurateLongBalls: 0.036, accurateThroughBalls: 0.025, bigChanceCreated: 0.073, wonContest: 0.056, totalGoals: 0.784, goalAssists: 0.323, shotsOnTarget: 0.137, shotAssists: 0.035, foulsCommitted: -0.019, yellowCards: -0.058, redCards: -0.492, goalsConceded: -0.172, bigChanceMissed: -0.187, minutes: 0.003 };
 export const DAZN_CUTS = [6.2, 6.6, 7.0, 7.8]; // por debajo de 6,2 → 0; 6,2 → 1; 6,6 → 2; 7,0 → 3; 7,8 o más → 4
-export function daznNote(c, pos) {
-  let n = DAZN_BASE[pos] != null ? DAZN_BASE[pos] : DAZN_BASE.MED;
+export function daznSum(c) {
+  let n = 0;
   for (const [k, w] of Object.entries(DAZN_W)) n += (+c[k] || 0) * w;
-  return Math.round(n * 100) / 100;
+  return Math.round(n * 1000) / 1000;
 }
-export function dazn(c, pos, minutes) {
-  if (!(minutes > 0) || !c) return 0;
-  const n = daznNote(c, pos);
-  let d = 0; for (const t of DAZN_CUTS) if (n >= t) d++;
-  return d;
+export function daznNote(c, pos) { return Math.round(((DAZN_BASE[pos] != null ? DAZN_BASE[pos] : DAZN_BASE.MED) + daznSum(c)) * 100) / 100; }
+export function daznCut(n) { let d = 0; for (const t of DAZN_CUTS) if (n >= t) d++; return d; }
+export function dazn(c, pos, minutes) { return (!(minutes > 0) || !c) ? 0 : daznCut(daznNote(c, pos)); }
+// Recalcula la nota 0..4 con la posición indicada (x.dn = suma de estadísticas × peso).
+export function setDazn(x, pos) {
+  if (!x || x.dn == null) return 0;
+  return (x.dz = daznCut((DAZN_BASE[pos] != null ? DAZN_BASE[pos] : DAZN_BASE.MED) + x.dn));
 }
 
 // ---- emparejar jugadores de ESPN con los del catálogo (por club y nombre)
@@ -491,6 +494,7 @@ export function finalizePoints(res, catalogByApi) {
   for (const [api, s] of Object.entries(res.pl)) {
     const pos = (catalogByApi[api] && catalogByApi[api].p) || s.pos;
     s.pos = pos;
+    if (s.v3) setDazn(s.x, pos);
     out[api] = playerPoints(s, pos);
   }
   return out;
@@ -504,6 +508,7 @@ export function resolveUnmatched(items, matcher, catalogByApi) {
     const api = matcher(it.code, it.names || [], it.espnId);
     if (api == null || !catalogByApi[api]) { left.push(it); continue; }
     it.s.pos = catalogByApi[api].p || it.pos;
+    if (it.s.v3) setDazn(it.s.x, it.s.pos);
     resolved.push({ api, r: it.r, pts: playerPoints(it.s, catalogByApi[api].p || it.pos), item: it });
   }
   return { resolved, left };
