@@ -4,7 +4,7 @@ import { norm } from './lib.mjs';
 const H = { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/124 Safari/537.36', Accept: 'application/json' };
 const g = async (u, n = 3) => { for (let i = 0; i < n; i++) { try { const r = await fetch(u, { headers: H }); if (r.ok) return await r.json(); } catch {} await new Promise((r) => setTimeout(r, 800)); } return null; };
 const pool = async (xs, k, f) => { const out = []; let i = 0; await Promise.all(Array.from({ length: k }, async () => { while (i < xs.length) { const j = i++; out[j] = await f(xs[j]); } })); return out; };
-const DAYS = (process.env.DAYS || '20261205,20261206,20261207').split(',');
+const DAYS = (process.env.DAYS || '20261128,20261129,20261130,20261201,20261202,20261203,20261205,20261206,20261207').split(',');
 const POS = { G: 'POR', D: 'DEF', M: 'MED', F: 'DEL' };
 const names = new Set();
 // ---- ESPN
@@ -22,7 +22,7 @@ for (const d of DAYS) {
         if (!s.minutes) return;
         const at = e.athlete && await g(e.athlete.$ref);
         const pos = POS[(at && at.position && at.position.abbreviation || '').slice(0, 1)] || 'MED';
-        rows.push({ team: c.team ? c.team.displayName : c.id, teamId: c.id, name: (at && at.displayName) || e.playerId, pos, s, ev: ev.name });
+        rows.push({ date: d, team: c.team ? c.team.displayName : c.id, teamId: c.id, name: (at && at.displayName) || e.playerId, pos, s, ev: ev.name });
       });
     }
   }
@@ -69,7 +69,7 @@ await pool(rows, 6, async (r) => {
   const p = findBw(r); if (p && p.position >= 1 && p.position <= 4) r.pos = ['', 'POR', 'DEF', 'MED', 'DEL'][p.position]; const f = fantasy(r.s, r.pos); let sc = null;
   if (p) {
     const j = await g(`https://cf.biwenger.com/api/v2/players/la-liga/${p.slug}?lang=es&fields=*,reports(rawStats,match(date,round))`);
-    const reps = ((j && j.data && j.data.reports) || []).filter((x) => x.match && /Jornada 15/.test(x.match.round && x.match.round.name || ''));
+    const reps = ((j && j.data && j.data.reports) || []).filter((x) => x.match && x.match.date && Math.abs(x.match.date * 1000 - Date.UTC(+r.date.slice(0, 4), +r.date.slice(4, 6) - 1, +r.date.slice(6, 8), 12)) < 36 * 3600e3);
     if (reps[0]) sc = reps[0].rawStats;
   }
   out.push({ ...r, f, sc, bwName: p && p.name });
@@ -82,6 +82,7 @@ for (const k of ['score1', 'score2', 'score3', 'score5', 'score6', 'score7', 'sc
 }
 const RAW = ['minutes','ballRecovery','interceptions','possWonDef3rd','possWonMid3rd','possWonAtt3rd','effectiveTackles','totalTackles','effectiveClearance','totalClearance','turnover','inaccuratePasses','totalContest','wonContest','timesTackled','duelsLost','aerialsLost','inaccurateCrosses','inaccurateLongBalls','offsides','saves','goalsConceded','shotsOnTarget','bigChanceCreated','shotAssists','accurateCrosses','totalCrosses','touches','accuratePasses','totalPasses'];
 for (const o of out) if (/Danjuma|Oblak|Lejeune|Raphinha|Pedri|Kound|Pepelu|Diomande|Mbapp|Vin.cius|Courtois/.test(o.name)) console.log('RAW', o.name, o.pos, 'base=' + o.f.t, 'sofa=' + (o.sc && o.sc.sofascore), 'picas=' + (o.sc && o.sc.picas), Object.entries(o.f.b).filter(([, x]) => x).map(([k, x]) => k + ':' + x).join(' '), '||', RAW.map((k) => k + '=' + (o.s[k] || 0)).join(' '));
+for (const o of out) if (o.sc && o.sc.sofascore) console.log('DUMP ' + JSON.stringify({ n: o.name, d: o.date, pos: o.pos, sofa: o.sc.sofascore, s: o.s }));
 out.sort((a, b) => (b.sc && b.sc.score1 || -99) - (a.sc && a.sc.score1 || -99));
 console.log('\nJUGADOR | POS | MIN | REGLAS(sin DAZN) | s1 s8 | desglose');
 for (const o of out) console.log(`${o.name} (${o.bwName || '?'}) | ${o.pos} | ${o.s.minutes} | ${o.f.t} | ${o.sc ? o.sc.score1 + ' ' + o.sc.score8 : '-'} | ${Object.entries(o.f.b).filter(([, x]) => x).map(([k, x]) => k + ':' + x).join(' ')}`);
