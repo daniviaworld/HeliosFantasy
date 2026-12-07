@@ -1294,3 +1294,39 @@ Sonda `scripts/probe-planb.mjs` (workflow «Sonda plan B»), desde GitHub Action
 - SofaScore (403), FotMob (404) y la API antigua de LaLiga Fantasy (404): no sirven.
 - Fantasy/Comunio/Biwenger usan datos de Opta (Stats Perform), vía SofaScore en Comunio/Biwenger: proveedor profesional de pago, fuera de alcance.
 Idea pendiente: que la sincronización use ESPN automáticamente si Biwenger falla, con las mismas protecciones (sin cambiar ids, sin borrar a nadie).
+
+## Puntuación tipo LaLiga Fantasy (pendiente, acordado 7-12-2026)
+
+El usuario quiere puntuar con todos los parámetros de LaLiga Fantasy. Se aplicará **desde la jornada 16**
+(nunca hacia atrás). Plan para el 8-12-2026: servidor (results-lib, redesplegar Functions), desglose en la ficha
+y tabla en Ajustes (web y app), recalcular la J15 en seco y comparar con Fantasy antes de activar, y solo con su «sí».
+
+- Datos: la API "core" de ESPN, gratis y sin clave, da por jugador y partido unas 150 estadísticas de Opta:
+  `sports.core.api.espn.com/v2/sports/soccer/leagues/esp.1/events/{ev}/competitions/{ev}/competitors/{team}/roster`
+  → entries[].statistics.$ref. Prueba: scripts/probe-fantasy.mjs (workflow «Sonda plan B»).
+- Tabla de Fantasy (copiada por el usuario):
+  - Minutos: <60 → 1, ≥60 → 2.
+  - Gol: POR/DEF 6, MED 5, DEL 4. Asistencia 3. Asistencia sin gol 1.
+  - Portería a cero (con ≥60'): POR 4, DEF 3, MED 2, DEL 1.
+  - Penaltis: fallado −2, parado +5, provocado +2, cometido −2.
+  - Goles recibidos (cada 2): POR/DEF −2, MED/DEL −1. Solo los encajados con el jugador en el campo.
+  - Tarjetas: amarilla −1, doble amarilla −1, roja −3. Gol en propia −2.
+  - Paradas (POR): +1 cada 2.
+  - Tiros a puerta, regates y balones al área: +1 cada 2. Recuperaciones: +1 cada 5. Despejes: +1 cada 3.
+  - Posesiones perdidas: −1 cada 8 (POR, DEF), cada 10 (MED) y cada 12 (DEL).
+  - Puntos DAZN: de 0 a 4.
+- Equivalencias con ESPN, verificadas con Danjuma, Oblak y Lejeune (J15):
+  - minutes, totalGoals, goalAssists;
+  - asistencia sin gol = bigChanceCreated;
+  - goalsConceded (por jugador), saves, penaltyKicksSaved, penaltyKickConceded, penaltyKicksMissed;
+  - yellowCards, secondYellow, redCards;
+  - shotsOnTarget, wonContest (regates), accurateCrosses (balones al área);
+  - recuperaciones = ballRecovery + interceptions;
+  - despejes = effectiveClearance;
+  - perdidas = inaccuratePasses + turnover + regates fallados.
+  - Penalti provocado no lo da ESPN: hay que sacarlo de los eventos del partido.
+- Puntos DAZN: usar la nota de SofaScore que Biwenger guarda por partido (rawStats.sofascore) con cortes.
+  Referencias: 8,7→4, 8,4→4, 7,0→3, 4,6→0. Faltan las notas DAZN de Pedri (6,5), Koundé (6,2),
+  Mbappé (6,3) y Courtois (7,2) para fijar los cortes.
+- Se puntúa con la posición de nuestro catálogo, que puede diferir de la de Fantasy (p. ej. Raphinha).
+- No se tocan entrenadores ni la economía (lo de «100.000 € por punto» de Fantasy se habla aparte).
