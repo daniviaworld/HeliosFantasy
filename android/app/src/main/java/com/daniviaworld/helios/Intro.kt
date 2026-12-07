@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Rect
@@ -42,6 +41,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameMillis
+import kotlinx.coroutines.flow.first
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -109,6 +109,17 @@ private fun kf(p: Float, vararg k: Pair<Float, Float>): Float {
     return k.last().second
 }
 
+/** Reloj como estado: quien lo lee en el dibujo (Canvas, graphicsLayer) se repinta sin recomponer toda la pantalla. */
+@Composable
+private fun rememberClockState(key: Any, total: Long): androidx.compose.runtime.State<Long> {
+    val t = remember(key) { mutableLongStateOf(0L) }
+    LaunchedEffect(key) {
+        val s = withFrameMillis { it }
+        while (t.longValue < total) withFrameMillis { t.longValue = it - s }
+    }
+    return t
+}
+
 @Composable
 private fun rememberClock(key: Any, total: Long): Long {
     var t by remember(key) { mutableLongStateOf(0L) }
@@ -123,17 +134,17 @@ private fun rememberClock(key: Any, total: Long): Long {
 private fun DrawScope.rays(center: Offset, radius: Float, on: Float, period: Float, col: Color, alpha: Float, rot: Float, fadeTo: Float) {
     if (alpha <= 0f) return
     val n = (360f / period).toInt()
+    // todas las cuñas en un solo trazo con un solo degradado (antes, una por cuña y por fotograma)
+    val p = Path()
+    for (i in 0 until n) {
+        val a0 = Math.toRadians((i * period - 90).toDouble()); val a1 = Math.toRadians((i * period + on - 90).toDouble())
+        p.moveTo(center.x, center.y)
+        p.lineTo(center.x + radius * cos(a0).toFloat(), center.y + radius * sin(a0).toFloat())
+        p.lineTo(center.x + radius * cos(a1).toFloat(), center.y + radius * sin(a1).toFloat())
+        p.close()
+    }
     rotate(rot, center) {
-        for (i in 0 until n) {
-            val a0 = Math.toRadians((i * period - 90).toDouble()); val a1 = Math.toRadians((i * period + on - 90).toDouble())
-            val p = Path().apply {
-                moveTo(center.x, center.y)
-                lineTo(center.x + radius * cos(a0).toFloat(), center.y + radius * sin(a0).toFloat())
-                lineTo(center.x + radius * cos(a1).toFloat(), center.y + radius * sin(a1).toFloat())
-                close()
-            }
-            drawPath(p, Brush.radialGradient(0f to col.copy(alpha = col.alpha * alpha), fadeTo to Color.Transparent, center = center, radius = radius))
-        }
+        drawPath(p, Brush.radialGradient(0f to col.copy(alpha = col.alpha * alpha), fadeTo to Color.Transparent, center = center, radius = radius))
     }
 }
 
@@ -182,28 +193,30 @@ private val HfBody = FontFamily(Font(R.font.body_500, FontWeight.Medium), Font(R
 @Composable
 fun SplashHost() {
     if (!Intro.splash) return
-    val t = rememberClock("splash", 60000)
+    // el tiempo solo se lee al dibujar: cada fotograma se repinta, pero no se recompone toda la pantalla (iba a tirones)
+    val clock = rememberClockState("splash", 60000)
+    val t by clock
     var outAt by remember { mutableLongStateOf(3000L) }
-    if (t >= outAt + 800) { Intro.splash = false; return }
+    LaunchedEffect(Unit) { androidx.compose.runtime.snapshotFlow { clock.value >= outAt + 800 }.first { it }; Intro.splash = false }
     val dn = LocalDensity.current; val dp = dn.density
-    val out = prog(t, outAt, 450)                       // lo que se apaga al salir
-    val bgOut = ease(prog(t, outAt + 200, 500))         // el fondo
-    val fly = bez(prog(t, outAt, 650), .6f, 0f, .2f, 1f) // el logo vuela a la cabecera
+    fun out() = prog(t, outAt, 450)                       // lo que se apaga al salir
+    fun bgOut() = ease(prog(t, outAt + 200, 500))         // el fondo
+    fun fly() = bez(prog(t, outAt, 650), .6f, 0f, .2f, 1f) // el logo vuela a la cabecera
     var logoBox by remember { mutableStateOf<Rect?>(null) }
     BoxWithConstraints(Modifier.fillMaxSize().clickable(remember { MutableInteractionSource() }, null) { if (t < outAt) outAt = t }) {
         val w = constraints.maxWidth.toFloat(); val h = constraints.maxHeight.toFloat()
         val sy = h * .48f; val cx = w / 2
         // fondo y escena
-        Canvas(Modifier.fillMaxSize().graphicsLayer { alpha = 1f - bgOut }) {
+        Canvas(Modifier.fillMaxSize().graphicsLayer { alpha = 1f - bgOut() }) {
             drawRect(Color(0xFF050A18))
-            val skyA = ease(prog(t, 0, 800)) * (1f - out)
+            val skyA = ease(prog(t, 0, 800)) * (1f - out())
             if (skyA > 0f) withTransform({ scale(1f, (.55f * h) / (.9f * w), Offset(cx, sy)) }) {
                 drawRect(Brush.radialGradient(0f to Color(0xFF18264B), .5f to Color(0xFF0B1530), 1f to Color(0xFF050A18), center = Offset(cx, sy), radius = .9f * w),
                     topLeft = Offset(0f, sy - h * 4), size = Size(w, h * 8), alpha = skyA)
             }
         }
         // campo: se apaga hacia abajo (la máscara de la web va metida en los degradados)
-        Canvas(Modifier.fillMaxSize().graphicsLayer { alpha = 1f - out }) {
+        Canvas(Modifier.fillMaxSize().graphicsLayer { alpha = 1f - out() }) {
             val pe = bez(prog(t, 200, 1100), .2f, .7f, .2f, 1f)
             val o = Offset(cx, sy); val top = sy - 24 * dp; val mh = 464 * dp
             fun m(f: Float) = kf(f, 0f to 1f, .45f to .75f, .85f to 0f)          // máscara vertical (0..1 de top a top+464)
@@ -241,7 +254,7 @@ fun SplashHost() {
             }
         }
         // sol y rayos (solo por encima de la línea de fondo)
-        Canvas(Modifier.fillMaxSize().graphicsLayer { alpha = 1f - out }) {
+        Canvas(Modifier.fillMaxSize().graphicsLayer { alpha = 1f - out() }) {
             clipRect(bottom = sy) {
                 val ra = ease(prog(t, 750, 1200))
                 rays(Offset(cx, sy), 340 * dp, 2.2f, 11f, Color(255, 200, 110, 28), ra, ((t - 750).coerceAtLeast(0) % 40000) / 40000f * 360f, 1f)
@@ -267,24 +280,25 @@ fun SplashHost() {
             }
         }
         // logo: sale por detrás de la portería y vuela a la cabecera al terminar
-        val flying = t >= outAt
+        val flying by remember { androidx.compose.runtime.derivedStateOf { clock.value >= outAt } }
         Box(Modifier.offset(y = with(dn) { (sy / dp - 240).dp }).fillMaxWidth().height(240.dp).then(if (flying) Modifier else Modifier.clipToBounds()), contentAlignment = Alignment.BottomCenter) {
-            val re = bez(prog(t, 600, 1050), .16f, .9f, .3f, 1.1f)
-            val shine = ease(prog(t, 1550, 900))
+            fun re() = bez(prog(t, 600, 1050), .16f, .9f, .3f, 1.1f)
+            fun shine() = ease(prog(t, 1550, 900))
             Image(painterResource(R.drawable.logo), null, Modifier.padding(bottom = 22.dp).size(132.dp)
                 .onGloballyPositioned { if (!flying) logoBox = it.boundsInRoot() }
                 .graphicsLayer {
-                    val lb = logoBox; val hb = Intro.logoAt
-                    translationY = (1 - re) * 170 * dp
+                    val lb = logoBox; val hb = Intro.logoAt; val fly = fly()
+                    translationY = (1 - re()) * 170 * dp
                     if (flying && lb != null && hb != null && hb.width > 0f) {
                         translationX = (hb.center.x - lb.center.x) * fly; translationY += (hb.center.y - lb.center.y) * fly
                         val sc = lerp(1f, hb.width / lb.width, fly); scaleX = sc; scaleY = sc
                     } else if (flying) { scaleX = lerp(1f, .6f, fly); scaleY = scaleX; alpha = 1f - fly }
                 }
-                .drawBehind { if (!flying || fly < 1f) drawCircle(Brush.radialGradient(listOf(Color(0xFFF5A524).copy(alpha = .42f * (1 - fly)), Color.Transparent), radius = size.width * .95f), size.width * .95f) }
+                .drawBehind { val fly = fly(); if (!flying || fly < 1f) drawCircle(Brush.radialGradient(listOf(Color(0xFFF5A524).copy(alpha = .42f * (1 - fly)), Color.Transparent), radius = size.width * .95f), size.width * .95f) }
                 .clip(RoundedCornerShape(28.dp))
                 .drawWithContent {
                     drawContent()
+                    val shine = shine()
                     if (shine in 0.001f..0.999f && !flying) {
                         val x0 = lerp(-.7f, 1.3f, shine) * size.width; val bw = .4f * size.width
                         drawRect(Brush.linearGradient(listOf(Color.Transparent, Color.White.copy(alpha = .55f), Color.Transparent), Offset(x0, size.height * .15f), Offset(x0 + bw, 0f)))
@@ -292,24 +306,34 @@ fun SplashHost() {
                 })
         }
         // HELIOS FANTASY letra a letra y DWT
-        Column(Modifier.fillMaxWidth().offset(y = with(dn) { (sy / dp + 41).dp }).graphicsLayer { alpha = 1f - out }, horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(Modifier.fillMaxWidth().offset(y = with(dn) { (sy / dp + 41).dp }).graphicsLayer { alpha = 1f - out() }, horizontalAlignment = Alignment.CenterHorizontally) {
             Row {
                 val word = "HELIOS FANTASY"
                 word.forEachIndexed { i, ch ->
-                    val e = bez(prog(t, 1150L + i * 40L, 600), .2f, .8f, .2f, 1f)
+                    fun e() = bez(prog(t, 1150L + i * 40L, 600), .2f, .8f, .2f, 1f)
                     Text(if (ch == ' ') " " else ch.toString(), color = Color(0xFFE9EFFB), fontFamily = HfCond, fontWeight = FontWeight.Bold, fontSize = 28.sp, letterSpacing = 5.sp,
                         style = TextStyle(shadow = Shadow(Color(0xBF000000), Offset(0f, 2 * dp), 14 * dp)),
-                        modifier = Modifier.graphicsLayer { alpha = e; translationX = (1 - e) * (i - (word.length - 1) / 2f) * 6 * dp }.then(if (e < 1f) Modifier.blur((5 * (1 - e)).dp) else Modifier))
+                        modifier = Modifier.graphicsLayer {
+                            val e = e(); alpha = e; translationX = (1 - e) * (i - (word.length - 1) / 2f) * 6 * dp
+                            // mismo desenfoque que antes (Modifier.blur), pero calculado al dibujar
+                            renderEffect = if (e < 1f && android.os.Build.VERSION.SDK_INT >= 31) androidx.compose.ui.graphics.BlurEffect(5 * (1 - e) * dp, 5 * (1 - e) * dp, androidx.compose.ui.graphics.TileMode.Clamp) else null
+                            clip = e < 1f })
                 }
             }
-            val de = ease(prog(t, 1800, 800))
-            Text("DWT", color = Color(0xFFF5A524), fontFamily = HfBody, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, letterSpacing = lerp(14.3f, 7.15f, de).sp,
-                style = TextStyle(shadow = Shadow(Color(0xCC000000), Offset(0f, 1 * dp), 10 * dp)),
-                modifier = Modifier.padding(top = 4.dp).graphicsLayer { alpha = de })
+            SplashDwt(clock, dp)
         }
         Text("DANIVIA WORLD TECHNOLOGIES", color = Color(0xFF93A1C0), fontFamily = HfBody, fontWeight = FontWeight.Medium, fontSize = 11.sp, letterSpacing = 2.sp,
-            modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 24.dp).graphicsLayer { alpha = .8f * ease(prog(t, 2000, 800)) * (1f - out) })
+            modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 24.dp).graphicsLayer { alpha = .8f * ease(prog(t, 2000, 800)) * (1f - out()) })
     }
+}
+
+/** «DWT»: su espaciado cambia en cada fotograma, así que solo se recompone este texto. */
+@Composable
+private fun SplashDwt(clock: androidx.compose.runtime.State<Long>, dp: Float) {
+    val de = ease(prog(clock.value, 1800, 800))
+    Text("DWT", color = Color(0xFFF5A524), fontFamily = HfBody, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, letterSpacing = lerp(14.3f, 7.15f, de).sp,
+        style = TextStyle(shadow = Shadow(Color(0xCC000000), Offset(0f, 1 * dp), 10 * dp)),
+        modifier = Modifier.padding(top = 4.dp).graphicsLayer { alpha = de })
 }
 
 // ---------- entrada a Copa / Champions ----------
