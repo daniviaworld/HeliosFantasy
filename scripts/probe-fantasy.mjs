@@ -80,6 +80,8 @@ for (const k of ['score1', 'score2', 'score3', 'score5', 'score6', 'score7', 'sc
   const inR = d.filter((x) => x >= 0 && x <= 4).length, ex = d.filter((x) => Math.abs(x) <= 1).length;
   console.log(`${k}: ${v.length} jugadores · diferencia en 0..4: ${inR} (${Math.round(100 * inR / v.length)}%) · media ${(d.reduce((a, x) => a + x, 0) / v.length).toFixed(2)}`);
 }
+const RAW = ['minutes','ballRecovery','interceptions','possWonDef3rd','possWonMid3rd','possWonAtt3rd','effectiveTackles','totalTackles','effectiveClearance','totalClearance','turnover','inaccuratePasses','totalContest','wonContest','timesTackled','duelsLost','aerialsLost','inaccurateCrosses','inaccurateLongBalls','offsides','saves','goalsConceded','shotsOnTarget','bigChanceCreated','shotAssists','accurateCrosses','totalCrosses','touches','accuratePasses','totalPasses'];
+for (const o of out) if (/Danjuma|Oblak|Lejeune|Raphinha|Pedri|Kound|Pepelu/.test(o.name)) console.log('RAW', o.name, RAW.map((k) => k + '=' + (o.s[k] || 0)).join(' '));
 out.sort((a, b) => (b.sc && b.sc.score1 || -99) - (a.sc && a.sc.score1 || -99));
 console.log('\nJUGADOR | POS | MIN | REGLAS(sin DAZN) | s1 s8 | desglose');
 for (const o of out) console.log(`${o.name} (${o.bwName || '?'}) | ${o.pos} | ${o.s.minutes} | ${o.f.t} | ${o.sc ? o.sc.score1 + ' ' + o.sc.score8 : '-'} | ${Object.entries(o.f.b).filter(([, x]) => x).map(([k, x]) => k + ':' + x).join(' ')}`);
