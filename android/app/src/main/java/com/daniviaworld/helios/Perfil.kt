@@ -174,7 +174,7 @@ fun ColumnScope.PrivacyText() { UiState.ver;
 private fun StadSection(uid: String, nm: String) {
     Stad.load(uid)
     val cur = Stad.names[uid] ?: ""
-    val v = androidx.compose.runtime.remember(cur) { androidx.compose.runtime.mutableStateOf(cur) }
+    val v = androidx.compose.runtime.remember(uid, cur) { androidx.compose.runtime.mutableStateOf(cur) }
     H3("🏟️ Tu estadio")
     Panel(pad = true) {
         Small("En Copa y Champions de ida y vuelta, un partido se juega en tu estadio y el otro en el del rival. Sale en el marcador en directo y en el duelo.")

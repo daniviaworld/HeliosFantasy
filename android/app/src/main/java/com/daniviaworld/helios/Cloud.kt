@@ -128,8 +128,9 @@ object Cloud {
         auth.addAuthStateListener { fa ->
             val u = fa.currentUser
             S.authReady = true
-            if (u == null) { detachAll(); S.user = null; S.leagues = emptyList(); S.lg = NOLG(); S.rv = emptyList(); S.tab = "leagues"; loadingLeague = false; lastSaved = ""; render(); return@addAuthStateListener }
+            if (u == null) { detachAll(); S.user = null; S.leagues = emptyList(); S.lg = NOLG(); S.rv = emptyList(); S.tab = "leagues"; loadingLeague = false; lastSaved = ""; S.fav = ""; render(); return@addAuthStateListener }
             if (S.user?.uid == u.uid) return@addAuthStateListener
+            S.fav = "" // el equipo favorito es de cada cuenta: llega con su ficha de la liga
             S.user = User(u.uid, u.displayName?.takeIf { it.isNotEmpty() } ?: pendingName.ifEmpty { (u.email ?: "").substringBefore('@').ifEmpty { "Mánager" } }, u.email ?: "")
             S.ph = Prefs.get("helios.ph." + u.uid) ?: ""
             if (REAL) startLeagues() else loadCatalog()

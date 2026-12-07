@@ -2442,7 +2442,8 @@ function detachAll(){Object.keys(unsubs).forEach(function(k){try{unsubs[k]()}cat
 function startAuth(){
   auth.onAuthStateChanged(function(u){
     S.authReady=true;
-    if(!u){detachAll();S.user=null;S.leagues=[];S.lg=NOLG();S.rv=[];S.tab='leagues';loadingLeague=false;lastSaved='';render();return}
+    if(!u){detachAll();S.user=null;S.leagues=[];S.lg=NOLG();S.rv=[];S.tab='leagues';loadingLeague=false;lastSaved='';S.fav='';STD=null;render();return}
+    if(!S.user||S.user.uid!==u.uid){S.fav='';STD=null}
     S.user={uid:u.uid,name:u.displayName||pendingName||(u.email||'').split('@')[0]||'Mánager',email:u.email||''};
     try{S.ph=localStorage.getItem('helios.ph.'+u.uid)||''}catch(e){S.ph=''}
     authErr='';authBusy=false;
