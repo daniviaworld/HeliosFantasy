@@ -1277,3 +1277,12 @@ pantalla con la web y no avanzar hasta que coincidan.
 - App: `Pitch.kt` (mismo dibujo), `Th.pitch`, `PITCHES` y `PK_SKIN` en `Theme.kt`; selector «Campo» en el perfil.
 - Helios = «Clásico» (el césped de siempre, sin cambios). Estadio, Retro→Pizarra, Neón, Copa, Mi equipo, Minimal→Plano, y temas nuevos Holograma e Invierno. «Sol de Helios» se elige a mano.
 - Solo es aspecto: no toca Firestore.
+
+## Jugadores desde Biwenger (7-12-2026, app 0.7.6)
+API-Football suspendió la cuenta (nov-2026). El catálogo pasa a salir de Biwenger (`cf.biwenger.com/api/v2/competitions/la-liga/data`, sin clave), con `scripts/sync-biwenger.mjs` y el workflow «Sincronizar jugadores» (solo a mano; casilla «prueba» marcada por defecto = no guarda nada y deja `biwenger-preview.json` como artefacto).
+- Biwenger trae los 20 equipos, ~535 jugadores y los 20 entrenadores (posición 5), con dorsal, posición, estado, precio Biwenger y `fantasyPrice` (precio LaLiga Fantasy) de todos. Fotos: `https://cdn.biwenger.com/i/p/{id}.png` (también entrenadores); escudos `i/t/{id}.png`. Las fotos de API-Football (`media.api-sports.io`) siguen funcionando sin clave.
+- Nadie cambia de id. Emparejamiento: por `b` guardado → nombre exacto en su equipo → palabras → «casi» (apellido con prefijo o una letra de diferencia, misma inicial) → emparejador de resultados contra los libres. Se aceptan solo coincidencias únicas. Alias a mano en `scripts/biwenger-alias.json` ("Nombre Biwenger|COD": "Nombre en el juego" o "nuevo").
+- Campo opcional nuevo en cada jugador del catálogo: `b` = id de Biwenger.
+- Nuevos: `a = 10.000.000 + id Biwenger` (entrenadores `-(10.000.000 + id)`), precio inicial Transfermarkt o por posición. Web y app usan la foto de Biwenger cuando |a| ≥ 10.000.000 (`pimgUrl`).
+- Los que no están en Biwenger → `x: 1` («No disponible»). Precios y posiciones de los que ya estaban NO se tocan (el informe lista las posiciones distintas para cuando se toque la economía).
+- Se quitó la ejecución automática de los lunes: con la cuenta suspendida, `sync-players.mjs` caía en «modo solo precios» y reescribía el catálogo.

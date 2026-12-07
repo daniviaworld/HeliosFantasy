@@ -14,7 +14,7 @@ import kotlin.math.min
  */
 
 // ---------- modelo ----------
-class Pl(val id: Int, val a: Long, val n: String, val t: String, val p: String, val v: Double, val num: Int, val x: Boolean = false) {
+class Pl(val id: Int, val a: Long, val n: String, val t: String, val p: String, val v: Double, val num: Int, val x: Boolean = false, val b: Long = 0L) {
     var jp: Map<Int, Int> = emptyMap()
     var pts: Int = 0
     var lv: Int = 0
@@ -447,7 +447,7 @@ fun applyCatalog(cat: Map<String, Any?>) {
     val ps = ArrayList<Pl>()
     for ((i, r0) in listOf0(cat["players"]).withIndex()) {
         val r = mapOf0(r0)
-        ps.add(Pl(i, numL(r["a"]) ?: (-1_000_000L - i), (r["n"] as? String) ?: "?", (r["t"] as? String) ?: "", (r["p"] as? String) ?: "MED", numD(r["v"]), numI(r["num"]), truthy(r["x"])))
+        ps.add(Pl(i, numL(r["a"]) ?: (-1_000_000L - i), (r["n"] as? String) ?: "?", (r["t"] as? String) ?: "", (r["p"] as? String) ?: "MED", numD(r["v"]), numI(r["num"]), truthy(r["x"]), numL(r["b"]) ?: 0L))
     }
     P = ps; VAL = DoubleArray(P.size) { P[it].v }
     HIST = Array(P.size) { DoubleArray(15) { _ -> P[it].v } }

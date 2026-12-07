@@ -49,6 +49,8 @@ import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 
 const val IMGP = "https://media.api-sports.io/football/"
+// foto: los jugadores que entraron desde Biwenger (id >= 10.000.000, o <= -10.000.000 si son entrenadores) usan la foto de Biwenger
+fun pimgUrl(p: Pl): String = if (p.b != 0L && kotlin.math.abs(p.a) >= 10_000_000L) "https://cdn.biwenger.com/i/p/" + p.b + ".png" else IMGP + (if (p.p == "ENT") "coachs/" + (-p.a) else "players/" + p.a) + ".png"
 
 fun hslColor(h: Float, s: Float, l: Float): Color {
     val c = (1f - Math.abs(2f * l - 1f)) * s
@@ -311,8 +313,8 @@ fun Ph(id: Int?, size: String = "", modifier: Modifier = Modifier, pc: Boolean =
             drawPath(v, Color.White.copy(alpha = 0.75f), style = Stroke(width = 1.6f * s, cap = StrokeCap.Round))
         }
         if (p != null && p.num > 0) Text(p.num.toString(), color = Color.White, fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = (h.value / 6f).sp, modifier = Modifier.padding(bottom = 1.dp))
-        if (p != null && p.a != 0L && p.a > -1_000_000L) {
-            AsyncImage(model = IMGP + (if (p.p == "ENT") "coachs/" + (-p.a) else "players/" + p.a) + ".png", contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop, alignment = Alignment.TopCenter)
+        if (p != null && p.a != 0L && (p.a > -1_000_000L || p.a <= -10_000_000L)) {
+            AsyncImage(model = pimgUrl(p), contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop, alignment = Alignment.TopCenter)
         }
         // brillos de la categoría por encima de la foto (.ph.t-g.lg::before, .ph.t-e::before)
         if (tr == "g" && big) Canvas(Modifier.fillMaxSize()) { drawRect(Brush.linearGradient(0f to Color(0x47FFE182), .45f to Color.Transparent, start = Offset.Zero, end = Offset(this.size.width, this.size.height))) }

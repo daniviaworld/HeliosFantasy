@@ -1991,6 +1991,8 @@ var ABBR=['RMA','FCB','ATM','ATH','RSO','VIL','BET','SEV','VAL','CEL','GIR','OSA
 var JC=[];
 var REAL=false,IDX={},TLOGO={},CATERR='',catBusy=false;
 var IMGP='https://media.api-sports.io/football/';
+// foto: los jugadores que entraron desde Biwenger (id >= 10.000.000, o <= -10.000.000 si son entrenadores) usan la foto de Biwenger
+function pimgUrl(q){return (q.b&&Math.abs(q.a)>=1e7)?'https://cdn.biwenger.com/i/p/'+q.b+'.png':IMGP+(q.p==='ENT'?'coachs/'+(-q.a):'players/'+q.a)+'.png'}
 var AVAIL=null,IDEAL={},FIX=null,PTS=null,LIVE=null,LAST=0,CUR=0,ptsT=null,lastPts=0;
 function isLate(m){return m.st==='ppd'||(m.st==='pre'&&+new Date(m.d)<Date.now()-6*3600e3)}
 function coreFx(){
@@ -2216,7 +2218,7 @@ function realJornadas(p){
 function applyCatalog(cat){
   var tn={},tl={};
   cat.teams.forEach(function(t){tn[t.c]=t.n;tl[t.c]=t.i});
-  P=cat.players.map(function(r,i){return {id:i,a:r.a,n:r.n,t:r.t,p:r.p,v:r.v,pts:0,f:[0,0,0,0,0],num:r.num,real:true,x:r.x?1:0}});
+  P=cat.players.map(function(r,i){return {id:i,a:r.a,n:r.n,t:r.t,p:r.p,v:r.v,pts:0,f:[0,0,0,0,0],num:r.num,real:true,x:r.x?1:0,b:r.b||0}});
   VAL=P.map(function(p){return p.v});
   HIST=P.map(function(p){var a=[];for(var k=0;k<15;k++)a.push(p.v);return a});
   IDX={};P.forEach(function(p){IDX[p.a]=p.id});
@@ -2756,7 +2758,7 @@ function dorsal(id){return P[id].real?(P[id].num||''):(P[id].p==='POR'?1:(id*7)%
 function tierOf(id){var p=P[id];if(!p||p.p==='ENT')return '';var v=VAL[id];if(!(v>=0))return '';return v>=50?'e':v>=15?'g':v>=3?'s':'b'}
 function avatar(id,size){
   var h=hue(P[id].t),tr=tierOf(id);
-  return '<span class="ph '+(size||'')+(tr?' t-'+tr:'')+'" style="--h:'+h+'" aria-hidden="true"><svg viewBox="0 0 40 48" preserveAspectRatio="xMidYMax slice"><circle cx="20" cy="16" r="8" fill="rgba(255,255,255,.88)"/><path d="M2 48c0-11 8-17 18-17s18 6 18 17z" style="fill:hsl('+h+' 68% 50%)"/><path d="M14 32l6 6 6-6" fill="none" stroke="rgba(255,255,255,.75)" stroke-width="1.6" stroke-linecap="round"/><text x="20" y="46" text-anchor="middle" font-size="8" font-weight="700" fill="#fff" style="font-family:var(--font-display)">'+dorsal(id)+'</text></svg>'+(P[id].real&&P[id].a?'<img class="pimg" loading="lazy" alt="" src="'+IMGP+(P[id].p==='ENT'?'coachs/'+(-P[id].a):'players/'+P[id].a)+'.png" onerror="this.remove()">':'')+'</span>';
+  return '<span class="ph '+(size||'')+(tr?' t-'+tr:'')+'" style="--h:'+h+'" aria-hidden="true"><svg viewBox="0 0 40 48" preserveAspectRatio="xMidYMax slice"><circle cx="20" cy="16" r="8" fill="rgba(255,255,255,.88)"/><path d="M2 48c0-11 8-17 18-17s18 6 18 17z" style="fill:hsl('+h+' 68% 50%)"/><path d="M14 32l6 6 6-6" fill="none" stroke="rgba(255,255,255,.75)" stroke-width="1.6" stroke-linecap="round"/><text x="20" y="46" text-anchor="middle" font-size="8" font-weight="700" fill="#fff" style="font-family:var(--font-display)">'+dorsal(id)+'</text></svg>'+(P[id].real&&P[id].a?'<img class="pimg" loading="lazy" alt="" src="'+pimgUrl(P[id])+'" onerror="this.remove()">':'')+'</span>';
 }
 function crest(t,sz){
   var h=hue(t),w=sz||20;
