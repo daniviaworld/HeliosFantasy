@@ -1311,7 +1311,12 @@ Idea pendiente: que la sincronización use ESPN automáticamente si Biwenger fal
 - Prueba de solo lectura: workflow «Prueba puntuación Fantasy» (scripts/test-fantasy-jornada.mjs, RONDA=15).
 - J15 recalculada: Oblak −2 y Lejeune 10 iguales que Fantasy; Danjuma y Raphinha difieren por la posición del catálogo.
 - Hay que redesplegar las Functions (paquete helios-functions-0.8.0) ANTES del 11-12 (primer partido de la J16).
-- PENDIENTE (economía, el usuario está de acuerdo en ajustarla): con estas reglas salen el doble de puntos (media 4,6 por
-  jugador frente a 2,3). Revisar la prima por punto (propuesta: la mitad) y los tramos de subida de valor por puntos
-  (market-lib roundMoves). Junto con los precios de Fantasy desde Biwenger y las 52 posiciones distintas.
+- Economía HECHA el 7-12-2026 (app 0.8.2, Functions 0.8.2):
+  · Prima por punto 0,1 → 0,05 M en Helios 2.0 y HISPANIA DWT (scripts/set-prima.mjs, con noticia en cada liga).
+  · Tramos de valor desde la J16 (market-lib pointFactor(pts, r)): 19+ +10 %, 12-18 +6 %, 8-11 +3 %, 3-7 0, −2..2 −3 %,
+    −3 o menos −6 %. Hasta la J15, los antiguos.
+  · Precio de Fantasy (Biwenger fantasyPrice) SOLO para jugadores nuevos; los existentes conservan su valor (el usuario
+    no quiere revalorizar las plantillas en bloque).
+  · 52 posiciones cambiadas a las de Biwenger (sync-players con «posiciones»; copia en catalog/backup-202612072252).
+  · Redesplegar Functions 0.8.2 (market-lib nuevo) antes del 11-12.
 - Puntos DAZN reales que faltan para afinar los cortes: Pedri, Koundé, Mbappé y Courtois (J15).
