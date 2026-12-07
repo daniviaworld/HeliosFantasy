@@ -313,17 +313,29 @@ fun RowScope.CmpTile(sh: Shape, bg: Modifier, onClick: () -> Unit, icon: @Compos
     Box(Modifier.weight(1f).fillMaxHeight().then(bg).clickable { onClick() }) {
         deco()
         Column(Modifier.fillMaxWidth().padding(start = 6.dp, end = 6.dp, top = 12.dp, bottom = 11.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Box(Modifier.size(42.dp), contentAlignment = Alignment.Center) { icon() }
-            Box(Modifier.padding(top = 7.dp)) { title() }
-            Text(txt, color = txtColor, fontSize = 11.sp, lineHeight = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 3.dp))
+            Box(Modifier.size(38.dp), contentAlignment = Alignment.Center) { icon() }
+            Box(Modifier.padding(top = 5.dp)) { title() }
+            FitText(txt, 13f, 2) { f, ok -> Text(txt, color = txtColor, fontSize = f.sp, lineHeight = (f * 1.25f).sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Clip, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 3.dp), onTextLayout = ok) }
         }
         if (badge > 0) Text(badge.toString(), color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center,
             modifier = Modifier.align(Alignment.TopEnd).padding(7.dp).border(2.dp, badgeRing, RoundedCornerShape(10.dp)).clip(RoundedCornerShape(10.dp)).background(Color(0xFFFF4D6D)).widthIn(min = 20.dp).padding(horizontal = 6.dp, vertical = 1.dp))
     }
 }
 @Composable fun TileTitle(t: String, color: Color? = null, brush: Brush? = null, ls: Float = .05f) =
-    Text(t.uppercase(), color = color ?: Color.Unspecified, fontFamily = Display, fontWeight = FontWeight.ExtraBold, fontSize = 12.5.sp, lineHeight = 14.sp, letterSpacing = (12.5f * ls).sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
-        style = if (brush != null) androidx.compose.ui.text.TextStyle(brush = brush) else androidx.compose.ui.text.TextStyle.Default)
+    FitText(t, 15f, 1) { f, ok -> Text(t.uppercase(), color = color ?: Color.Unspecified, fontFamily = Display, fontWeight = FontWeight.ExtraBold, fontSize = f.sp, lineHeight = (f * 1.1f).sp, letterSpacing = (f * ls).sp, maxLines = 1, softWrap = false, overflow = TextOverflow.Clip,
+        style = if (brush != null) androidx.compose.ui.text.TextStyle(brush = brush) else androidx.compose.ui.text.TextStyle.Default, onTextLayout = ok) }
+
+/** Texto que empieza a [start] sp y se reduce (hasta 10) si no cabe en [lines] líneas o tendría que partir una palabra (cmpFit de la web). */
+@Composable
+fun FitText(key: String, start: Float, lines: Int, content: @Composable (Float, (androidx.compose.ui.text.TextLayoutResult) -> Unit) -> Unit) {
+    var f by remember(key, start) { mutableFloatStateOf(start) }
+    content(f) { r ->
+        var bad = r.hasVisualOverflow || r.lineCount > lines
+        if (!bad) for (i in 0 until r.lineCount - 1) { val e = r.getLineEnd(i); val t = r.layoutInput.text.text
+            if (e in 1 until t.length && t[e - 1].isLetterOrDigit() && t[e].isLetterOrDigit()) { bad = true; break } }
+        if (bad && f > 10f) f -= 0.5f
+    }
+}
 
 /** .copacard de la web, en ficha: dorada con copa de fondo. */
 @Composable
@@ -334,7 +346,7 @@ private fun RowScope.CopaTile(txt: String) { UiState.ver;
     val ink = if (hel || (0.2126f * gold.red + 0.7152f * gold.green + 0.0722f * gold.blue) > .45f) Color(0xFF241900) else Color.White
     CmpTile(sh, Modifier.shadow(8.dp, sh, ambientColor = gold, spotColor = gold).clip(sh).background(Brush.linearGradient(listOf(gold, hot), start = androidx.compose.ui.geometry.Offset(0f, 0f), end = androidx.compose.ui.geometry.Offset(400f, 420f))),
         { copaOpen("copa") },
-        { Box(Modifier.size(42.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.38f)).border(2.dp, Color.White.copy(alpha = 0.55f), CircleShape), contentAlignment = Alignment.Center) { Text("🏆", fontSize = 22.sp) } },
+        { Box(Modifier.size(38.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.38f)).border(2.dp, Color.White.copy(alpha = 0.55f), CircleShape), contentAlignment = Alignment.Center) { Text("🏆", fontSize = 20.sp) } },
         { TileTitle("Copa", color = ink) }, txt, ink.copy(alpha = .85f),
         deco = { Text("🏆", fontSize = 48.sp, modifier = Modifier.align(Alignment.BottomEnd).offset(x = 14.dp, y = 14.dp).rotate(-14f).graphicsAlpha(0.16f)) })
 }
@@ -347,7 +359,7 @@ private fun RowScope.ClTile(txt: String) { UiState.ver;
         .drawBehind { drawRect(Brush.radialGradient(0f to Color(0xFF2A52D0), 0.45f to Color(0xFF0C1F78), 1f to Color(0xFF050C3A), center = androidx.compose.ui.geometry.Offset(size.width * 0.85f, 0f), radius = size.width * 1.2f)) }
         .border(1.dp, Color(0xFF5F86E6), sh),
         { copaOpen("cl") },
-        { Box(Modifier.size(42.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.12f)).border(1.dp, Color(0x80BED7FF), CircleShape), contentAlignment = Alignment.Center) { Trophy(27, listOf(Color.White, Color(0xFFC7D9FF), Color(0xFF6F8FD8))) } },
+        { Box(Modifier.size(38.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.12f)).border(1.dp, Color(0x80BED7FF), CircleShape), contentAlignment = Alignment.Center) { Trophy(25, listOf(Color.White, Color(0xFFC7D9FF), Color(0xFF6F8FD8))) } },
         { TileTitle("Champions", brush = Brush.verticalGradient(listOf(Color.White, Color(0xFFAAC4FF)))) }, txt, Color(0xFFC9DBFF))
 }
 

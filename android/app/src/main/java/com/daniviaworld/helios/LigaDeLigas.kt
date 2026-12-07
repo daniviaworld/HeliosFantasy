@@ -162,7 +162,7 @@ fun RowScope.LlTile() { UiState.ver
         .drawBehind { drawRect(Brush.radialGradient(0f to LlG1, .45f to LlG2, 1f to LlG3, center = Offset(size.width * .85f, 0f), radius = size.width * 1.2f)) }
         .border(1.dp, Color(0xFF2FC79A), sh),
         { S.vm = null; S.tab = "ll"; LL.err = ""; clIntroGo("ll"); render() },
-        { Box(Modifier.size(42.dp).clip(CircleShape).background(Color.White.copy(alpha = .12f)).border(1.dp, Color(0x80AAFFE1), CircleShape), contentAlignment = Alignment.Center) { Text("⚔️", fontSize = 22.sp) } },
+        { Box(Modifier.size(38.dp).clip(CircleShape).background(Color.White.copy(alpha = .12f)).border(1.dp, Color(0x80AAFFE1), CircleShape), contentAlignment = Alignment.Center) { Text("⚔️", fontSize = 20.sp) } },
         { TileTitle("Liga de ligas", brush = Brush.verticalGradient(listOf(Color.White, Color(0xFFA8FFE0)))) }, txt, Color(0xFFC4F5E4),
         badge = if (S.lg.admin) inc else 0, badgeRing = LlG2)
 }
