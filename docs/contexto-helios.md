@@ -1286,3 +1286,11 @@ API-Football suspendió la cuenta (nov-2026). El catálogo pasa a salir de Biwen
 - Nuevos: `a = 10.000.000 + id Biwenger` (entrenadores `-(10.000.000 + id)`), precio inicial Transfermarkt o por posición. Web y app usan la foto de Biwenger cuando |a| ≥ 10.000.000 (`pimgUrl`).
 - Los que no están en Biwenger → `x: 1` («No disponible»). Precios y posiciones de los que ya estaban NO se tocan (el informe lista las posiciones distintas para cuando se toque la economía).
 - Se quitó la ejecución automática de los lunes: con la cuenta suspendida, `sync-players.mjs` caía en «modo solo precios» y reescribía el catálogo.
+
+### Plan B si Biwenger falla: ESPN (anotado 7-12-2026)
+Sonda `scripts/probe-planb.mjs` (workflow «Sonda plan B»), desde GitHub Actions:
+- **ESPN funciona** sin clave: `site.api.espn.com/apis/site/v2/sports/soccer/esp.1/teams/{id}/roster` da la plantilla completa con dorsal (`jersey`) y posición. Ya dependemos de ESPN para resultados y lesiones. No trae precios Fantasy y muchas fotos faltan (se seguirían usando las que hay).
+- football-data.org: necesita clave gratuita (registro). Opción 3.
+- SofaScore (403), FotMob (404) y la API antigua de LaLiga Fantasy (404): no sirven.
+- Fantasy/Comunio/Biwenger usan datos de Opta (Stats Perform), vía SofaScore en Comunio/Biwenger: proveedor profesional de pago, fuera de alcance.
+Idea pendiente: que la sincronización use ESPN automáticamente si Biwenger falla, con las mismas protecciones (sin cambiar ids, sin borrar a nadie).
