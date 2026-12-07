@@ -34,6 +34,8 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -157,42 +159,30 @@ fun LinkBtn(t: String, color: Color = C.muted, onClick: () -> Unit) { UiState.ve
 /** Segmento de pestañas (.seg). fit: "" se desplaza; "fit" reparte el ancho (.seg.fit); "n4" columnas iguales (.seg.fit.n4); "grid4" rejilla de 4 (Formación). */
 @Composable
 fun Seg(items: List<Pair<String, String>>, sel: String, badge: Map<String, Int> = emptyMap(), fit: String = "", onSel: (String) -> Unit) { UiState.ver;
-    val small = fit == "n4" || (fit == "fit" && items.size >= 5)
-    @Composable fun Pill(k: String, l: String, m0: Modifier) {
-        val on = k == sel; val r = RoundedCornerShape(if (Th.skin == "helios") 20.dp else KT.btn.dp)
-        var m = m0.heightIn(min = if (fit == "n4") 42.dp else if (fit == "grid4") 36.dp else 40.dp).clip(r)
-        m = if (on) m.background(SunBrush) else segOff(m, r)
-        Row(m.clickable { onSel(k) }.padding(horizontal = if (fit == "") 8.dp else if (fit == "fit") 5.dp else 2.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
-            Text(l, color = if (on) SunInk else segFg(), fontWeight = FontWeight.Bold, fontSize = if (small) 12.5.sp else 13.sp, maxLines = 1, softWrap = false,
-                modifier = Modifier.padding(vertical = 10.dp).weight(1f, fill = false), overflow = if (fit == "fit") TextOverflow.Clip else TextOverflow.Ellipsis)
-            val b = badge[k] ?: 0
-            if (b > 0) { Spacer(Modifier.width(6.dp)); Text(b.toString(), color = Color(0xFF02222B), fontSize = 10.sp, fontWeight = FontWeight.Bold, modifier = Modifier.clip(CircleShape).background(Cyan).padding(horizontal = 5.dp, vertical = 1.dp)) }
-        }
+    // Pestañas subrayadas (dic 2026, igual que .seg de la web): texto en letra deportiva, raya de color bajo la elegida; si no caben, se deslizan
+    // y la elegida se centra. El parámetro fit se mantiene por compatibilidad, ya no cambia el dibujo.
+    val sc = rememberScrollState()
+    val pos = remember { HashMap<String, Pair<Int, Int>>() }
+    var vw by remember { mutableIntStateOf(0) }
+    LaunchedEffect(sel, vw, sc.maxValue) {
+        val p = pos[sel] ?: return@LaunchedEffect
+        if (sc.maxValue > 0 && vw > 0) sc.scrollTo((p.first - (vw - p.second) / 2).coerceIn(0, sc.maxValue))
     }
-    when (fit) {
-        "" -> Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(top = 3.dp, bottom = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            for ((k, l) in items) Pill(k, l, Modifier)
-        }
-        "grid4" -> Column(Modifier.fillMaxWidth().padding(top = 3.dp, bottom = 6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            for (row in items.chunked(4)) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                for ((k, l) in row) Pill(k, l, Modifier.weight(1f))
-                repeat(4 - row.size) { Spacer(Modifier.weight(1f)) }
+    Column(Modifier.fillMaxWidth().padding(top = 2.dp, bottom = 6.dp)) {
+        Row(Modifier.fillMaxWidth().onGloballyPositioned { vw = it.size.width }.horizontalScroll(sc).padding(horizontal = 2.dp), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+            for ((k, l) in items) {
+                val on = k == sel
+                Column(Modifier.width(IntrinsicSize.Max).onGloballyPositioned { pos[k] = Pair(it.positionInParent().x.toInt(), it.size.width) }.clickable { onSel(k) }) {
+                    Row(Modifier.heightIn(min = 42.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(l, fontFamily = Display, fontWeight = FontWeight.ExtraBold, fontStyle = FontStyle.Italic, fontSize = kSize(17f, 17f, 13f).sp, color = if (on) C.fg else C.muted, maxLines = 1, softWrap = false)
+                        val b = badge[k] ?: 0
+                        if (b > 0) { Spacer(Modifier.width(5.dp)); Text(b.toString(), color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold, modifier = Modifier.clip(CircleShape).background(Color(0xFFFF4D6A)).padding(horizontal = 5.dp, vertical = 1.dp)) }
+                    }
+                    Box(Modifier.fillMaxWidth().height(3.dp).clip(RoundedCornerShape(2.dp)).background(if (on) SunBrush else SolidColor(Color.Transparent)))
+                }
             }
         }
-        "n4" -> Row(Modifier.fillMaxWidth().padding(top = 3.dp, bottom = 6.dp), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-            for ((k, l) in items) Pill(k, l, Modifier.weight(1f))
-        }
-        // .seg.fit: flex 1 1 auto, cada botón parte de su ancho de texto; sobra → se reparte igual, falta → encoge en proporción
-        else -> androidx.compose.ui.layout.Layout({ for ((k, l) in items) Pill(k, l, Modifier) }, Modifier.fillMaxWidth().padding(top = 3.dp, bottom = 6.dp)) { ms, cs ->
-            val gap = 6.dp.roundToPx(); val n = ms.size
-            val avail = cs.maxWidth - gap * (n - 1)
-            val base = ms.map { it.maxIntrinsicWidth(cs.maxHeight) }
-            val tot = base.sum().coerceAtLeast(1)
-            val ws = if (tot <= avail) base.map { it + (avail - tot) / n } else base.map { (it.toLong() * avail / tot).toInt() }
-            val ps = ms.mapIndexed { i, m -> m.measure(androidx.compose.ui.unit.Constraints.fixedWidth(ws[i].coerceAtLeast(0)).copy(minHeight = 0, maxHeight = cs.maxHeight)) }
-            val h = ps.maxOf { it.height }
-            layout(cs.maxWidth, h) { var x = 0; for (p in ps) { p.place(x, (h - p.height) / 2); x += p.width + gap } }
-        }
+        Box(Modifier.fillMaxWidth().height(1.dp).background(C.line))
     }
 }
 /** Botón sin pulsar de la piel Helios: azul con relieve (.btn / .seg button). */
