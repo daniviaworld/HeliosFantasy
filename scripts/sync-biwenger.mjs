@@ -5,7 +5,7 @@
 // - Jugador que ya estaba: conserva precio, posición y dorsal (si Biwenger no trae dorsal); solo cambia su club si se ha movido dentro de LaLiga.
 // - Jugador nuevo: id propio 10.000.000 + id de Biwenger (no puede chocar con los de API-Football), foto de Biwenger y precio inicial.
 // - Jugador del catálogo que no está en Biwenger: x: 1 («No disponible»), conserva precio y club para que su dueño lo venda.
-// - Entrenadores: Biwenger no los tiene. Se conservan los actuales; los cambios se apuntan en entrenadores-manuales.json.
+// - Entrenadores: también vienen de Biwenger (posición 5); si un equipo cambia de entrenador, el anterior pasa a «No disponible».
 // Con DRY_RUN=1 solo enseña lo que cambiaría (y lo deja en biwenger-preview.json); no escribe nada.
 import fs from 'node:fs';
 import zlib from 'node:zlib';
@@ -69,93 +69,132 @@ const missingTeams = (prev.teams || []).filter((t) => !codesUsed.has(t.c)).map((
 if (missingTeams.length) console.warn('Equipos del catálogo que no aparecen en Biwenger:', missingTeams.join(', '));
 if (codesUsed.size < 18) { console.error('Menos de 18 equipos emparejados. No se cambia nada.'); process.exit(1); }
 
-// 4) Emparejar jugadores (ya emparejados antes por `b`; si no, por nombre y equipo)
+// 4) Emparejar (1º por id de Biwenger ya guardado; 2º coincidencia clara de nombre en su equipo; 3º el resto, con el
+//    emparejador de resultados pero solo contra los jugadores que quedan libres, para que un «Pérez» no se quede con otro)
+const isCoachBw = (bp) => !POS[bp.position];
+const bwPl = bwPlayers.filter((bp) => !isCoachBw(bp)), bwCo = bwPlayers.filter(isCoachBw);
 const live = prevPlayers.filter((p) => p.p !== 'ENT');
-const byB = new Map(live.filter((p) => p.b != null).map((p) => [Number(p.b), p]));
 const byA = new Map(prevPlayers.map((p) => [p.a, p]));
-const matcher = makeMatcher(live, {});
-const claimed = new Map(); // a → jugador de Biwenger
-const pairs = [], conflicts = [], noTeam = [];
-const bwOut = /^(out|left|transferred|baja|fuera)$/i; // por si algún día marcan a los que se van
-for (const bp of bwPlayers) {
-  const tc = teamCode[bp.teamID] || teamCode[String(bp.teamID)] || null;
-  if (!tc) { noTeam.push(bp.name); continue; }
-  let a = byB.has(Number(bp.id)) ? byB.get(Number(bp.id)).a : null, how = a != null ? 'b' : '';
-  if (a == null) {
-    const names = [norm(bp.name), norm(String(bp.slug || '').replace(/-/g, ' '))].filter(Boolean);
-    a = matcher(tc, names, null); how = 'nombre';
+const tcOf = (bp) => teamCode[bp.teamID] || teamCode[String(bp.teamID)] || null;
+const namesOf = (bp) => [...new Set([norm(bp.name), norm(String(bp.slug || '').replace(/-/g, ' '))].filter(Boolean))];
+const claimed = new Map(), match = new Map(); // a → bp ; bp.id → {a, how}
+const claim = (bp, a, how) => { claimed.set(a, bp); match.set(bp.id, { a, how }); };
+const noTeam = [];
+for (const bp of bwPl) { if (!tcOf(bp)) noTeam.push(bp.name); }
+const byB = new Map(live.filter((p) => p.b != null).map((p) => [Number(p.b), p]));
+for (const bp of bwPl) { const o = byB.get(Number(bp.id)); if (o && tcOf(bp)) claim(bp, o.a, 'b'); }
+const tokOk = (nt, pt) => { const a = nt.length <= pt.length ? nt : pt, b = nt.length <= pt.length ? pt : nt; return a.every((t) => b.includes(t)) && (a.length >= 2 || a[0].length > 3); };
+const free = () => live.filter((p) => !claimed.has(p.a)).map((p) => ({ ...p, nn: norm(p.n), toks: norm(p.n).split(' ') }));
+for (const tier of ['exacto', 'palabras']) {
+  const fl = free();
+  const want = new Map(); // a → [bp] (si dos de Biwenger quieren al mismo, no se da a ninguno en este paso)
+  for (const bp of bwPl) {
+    if (match.has(bp.id)) continue; const tc = tcOf(bp); if (!tc) continue;
+    const list = fl.filter((p) => p.t === tc);
+    let h = [];
+    for (const n of namesOf(bp)) { h = list.filter((p) => tier === 'exacto' ? p.nn === n : tokOk(n.split(' '), p.toks)); if (h.length === 1) break; }
+    if (h.length === 1) want.set(h[0].a, [...(want.get(h[0].a) || []), bp]);
   }
-  if (a != null && claimed.has(a)) { conflicts.push(`${bp.name} (${tc}) y ${claimed.get(a).bp.name} → los dos se parecen a «${byA.get(a).n}»`); a = null; }
-  const pair = { bp, tc, a, how };
-  if (a != null) claimed.set(a, pair);
-  pairs.push(pair);
+  for (const [a, bps] of want) if (bps.length === 1) claim(bps[0], a, tier);
+}
+{
+  const fl = live.filter((p) => !claimed.has(p.a));
+  const m = makeMatcher(fl, {});
+  const want = new Map();
+  for (const bp of bwPl) {
+    if (match.has(bp.id)) continue; const tc = tcOf(bp); if (!tc) continue;
+    const a = m(tc, namesOf(bp), null);
+    if (a != null) want.set(a, [...(want.get(a) || []), bp]);
+  }
+  for (const [a, bps] of want) if (bps.length === 1) claim(bps[0], a, 'parecido');
 }
 
 // 5) Montar el catálogo nuevo
-const idxP = (async () => {
+const idx = await (async () => {
   try {
     const rr = await fetch(VALUES_URL); if (!rr.ok) throw new Error('HTTP ' + rr.status);
     const rows = parse(zlib.gunzipSync(Buffer.from(await rr.arrayBuffer())).toString('utf8'), { columns: true, skip_empty_lines: true, relax_column_count: true });
     return buildValueIndex(rows);
   } catch (e) { console.warn('Sin valores de mercado para los nuevos (' + e.message + '): precio por posición.'); return null; }
 })();
-const idx = await idxP;
 const label = {}; for (const t of prev.teams || []) label[t.c] = t.n;
-const num = (bp) => { const v = bp.number ?? bp.shirtNumber ?? null; return v == null || v === '' ? null : Number(v); };
-const players = [], nuevos = [], cambian = [], vuelven = [], sinDorsal = [], posDistinta = [];
+const num = (bp) => { const v = bp.number ?? null; return v == null || v === '' ? null : Number(v); };
+const players = [], nuevos = [], cambian = [], vuelven = [], sinDorsal = [], posDistinta = [], parecidos = [];
 const keep = new Set();
-for (const { bp, tc, a } of pairs) {
-  const pos = POS[bp.position] || null;
-  if (a != null) {
-    const o = byA.get(a); keep.add(a);
+for (const bp of bwPl) {
+  const tc = tcOf(bp); if (!tc) continue;
+  const pos = POS[bp.position];
+  const mm = match.get(bp.id);
+  if (num(bp) == null) sinDorsal.push(bp.name);
+  if (mm) {
+    const o = byA.get(mm.a); keep.add(mm.a);
     const q = { ...o, t: tc, b: Number(bp.id), num: num(bp) ?? (o.num ?? null) };
     delete q.x;
     if (o.x) vuelven.push(q);
     if (o.t !== tc) cambian.push(`${o.n}: ${o.t} → ${tc}`);
-    if (pos && pos !== o.p) posDistinta.push(`${o.n} (${tc}): juego ${o.p} · Biwenger ${pos}`);
+    if (mm.how === 'parecido') parecidos.push(`${bp.name} (Biwenger) = ${o.n} (juego, ${tc})`);
+    if (pos !== o.p) posDistinta.push(`${o.n} (${tc}): juego ${o.p} · Biwenger ${pos}`);
     players.push(q);
   } else {
-    if (!pos) { console.warn('Sin posición en Biwenger, no se añade:', bp.name); continue; }
+    const a = BW_OFFSET + Number(bp.id);
+    if (byA.has(a)) { keep.add(a); const q = { ...byA.get(a), t: tc, b: Number(bp.id) }; delete q.x; players.push(q); continue; }
     const mi = idx ? matchValueInfo(idx, bp.name, label[tc] || tc, pos) : null;
     const v = Math.max(MIN_VALUE, Math.round(((mi && !mi.dubious) ? mi.val : DEFAULT_VALUE[pos]) * 100) / 100);
-    const q = { a: BW_OFFSET + Number(bp.id), n: bp.name, t: tc, p: pos, v, num: num(bp), b: Number(bp.id) };
-    if (byA.has(q.a)) { keep.add(q.a); const o = byA.get(q.a); players.push({ ...o, t: tc, b: q.b }); continue; }
+    const q = { a, n: bp.name, t: tc, p: pos, v, num: num(bp), b: Number(bp.id) };
     nuevos.push({ ...q, fp: bp.fantasyPrice, bwp: bp.price, mi: !!(mi && !mi.dubious) });
     players.push(q);
   }
-  if (num(bp) == null) sinDorsal.push(bp.name);
 }
-// Entrenadores: se conservan; entrenadores-manuales.json → { "COD": "Nombre del nuevo entrenador" }
-const coachMan = readJson('./entrenadores-manuales.json');
+// Entrenadores (Biwenger los trae con posición 5): mismo equipo y algún apellido en común = el mismo.
+// Si el de Biwenger es otro, el anterior pasa a «No disponible» y el nuevo entra con id -(10.000.000 + id de Biwenger).
 const coachesOut = [];
-for (const o of prevPlayers.filter((p) => p.p === 'ENT')) {
-  const want = coachMan[o.t];
-  if (want && norm(want) !== norm(o.n)) { if (!o.x) coachesOut.push(`${o.n} (${o.t}) → ${want}`); players.push({ ...o, x: 1 }); keep.add(o.a); continue; }
-  players.push(o); keep.add(o.a);
+const prevCo = prevPlayers.filter((p) => p.p === 'ENT');
+const sameCoach = (x, y) => { const a = norm(x).split(' ').filter((t) => t.length > 2), b = norm(y).split(' ').filter((t) => t.length > 2); return a.some((t) => b.includes(t)); };
+const bwCoByTeam = {}; for (const bp of bwCo) { const tc = tcOf(bp); if (tc) bwCoByTeam[tc] = bp; }
+for (const o of prevCo) {
+  const bp = bwCoByTeam[o.t];
+  if (o.x) { players.push(o); keep.add(o.a); continue; }
+  if (!bp || sameCoach(bp.name, o.n) || (o.b != null && Number(o.b) === Number(bp.id))) { players.push(bp ? { ...o, b: Number(bp.id) } : o); keep.add(o.a); if (bp) bp._ok = 1; continue; }
+  coachesOut.push(`${o.n} (${o.t}) → ${bp.name}`); players.push({ ...o, x: 1 }); keep.add(o.a);
 }
-for (const [code, name] of Object.entries(coachMan)) {
-  if (!label[code]) { console.warn('entrenadores-manuales.json: equipo desconocido', code); continue; }
-  if (players.some((p) => p.p === 'ENT' && p.t === code && !p.x && norm(p.n) === norm(name))) continue;
-  let h = 0; for (const ch of norm(name) + '|' + code) h = (h * 31 + ch.charCodeAt(0)) % 1000000;
-  const a = -(BW_OFFSET * 2 + h);
-  if (byA.has(a)) { const o = { ...byA.get(a), t: code }; delete o.x; players.push(o); keep.add(a); continue; }
-  players.push({ a, n: name, t: code, p: 'ENT', v: COACH_VALUE, num: null });
-  nuevos.push({ a, n: name, t: code, p: 'ENT', v: COACH_VALUE });
+for (const [tc, bp] of Object.entries(bwCoByTeam)) {
+  if (bp._ok) continue;
+  const a = -(BW_OFFSET + Number(bp.id));
+  if (byA.has(a)) { const q = { ...byA.get(a), t: tc, b: Number(bp.id) }; delete q.x; players.push(q); keep.add(a); continue; }
+  const q = { a, n: bp.name, t: tc, p: 'ENT', v: COACH_VALUE, num: null, b: Number(bp.id) };
+  players.push(q); nuevos.push(q);
 }
 // Los que no están en Biwenger: no disponibles (nunca se borran)
 const salen = [];
 for (const o of prevPlayers) if (!keep.has(o.a)) { if (!o.x) salen.push(o); players.push({ ...o, x: 1 }); }
+// ¿Alguno de los que salen está en la plantilla de algún mánager?
+const owned = new Map();
+try {
+  for (const L of (await admin.firestore().collection('leagues').get()).docs) {
+    for (const m of (await L.ref.collection('members').get()).docs) {
+      const x = m.data() || {};
+      for (const a of [...(x.squad || []), x.coach].filter((v) => v != null)) owned.set(Number(a), (owned.get(Number(a)) || 0) + 1);
+    }
+  }
+} catch (e) { console.warn('No se pudieron leer las plantillas:', e.message); }
 
 // 6) Informe
-const yaB = pairs.filter((p) => p.how === 'b' && p.a != null).length;
-console.log(`\n== EMPAREJADOS == ${claimed.size} de ${bwPlayers.length} jugadores de Biwenger (${yaB} por id de Biwenger guardado, ${claimed.size - yaB} por nombre y equipo).`);
+const how = {}; for (const v of match.values()) how[v.how] = (how[v.how] || 0) + 1;
+console.log(`\n== EMPAREJADOS == ${match.size} de ${bwPl.length} jugadores de Biwenger: ${JSON.stringify(how)} · entrenadores en Biwenger: ${bwCo.length}`);
 console.log(`\n== NUEVOS (${nuevos.length}) ==`);
 for (const p of nuevos) console.log(`  + ${p.n} (${p.t}, ${p.p}) id ${p.a} · precio inicial ${Number(p.v).toFixed(2)} M${p.mi ? ' (Transfermarkt)' : ' (por posición)'}${p.fp != null ? ` · Fantasy ${(p.fp / 1e6).toFixed(2)} M · Biwenger ${(p.bwp / 1e6).toFixed(2)} M` : ''}`);
 console.log(`\n== CAMBIAN DE CLUB (${cambian.length}) ==`); for (const t of cambian) console.log('  ⇄ ' + t);
 console.log(`\n== VUELVEN (${vuelven.length}) ==`); for (const p of vuelven) console.log(`  ↺ ${p.n} (${p.t})`);
-console.log(`\n== SALEN → «No disponible» (${salen.length}) ==`); for (const p of salen) console.log(`  ✕ ${p.n} (${p.t}, ${p.p})`);
+console.log(`\n== SALEN → «No disponible» (${salen.length}) ==`); for (const p of salen) console.log(`  ✕ ${p.n} (${p.t}, ${p.p})${owned.get(Number(p.a)) ? ` · ¡EN ${owned.get(Number(p.a))} PLANTILLA(S)!` : ''}`);
+const salenOwned = salen.filter((p) => owned.get(Number(p.a)));
+console.log(`De los que salen, en alguna plantilla: ${salenOwned.length}`);
+console.log('\n== POR EQUIPO: nuevos de Biwenger frente a los que salen (para cazar emparejamientos fallidos) ==');
+for (const t of prev.teams || []) {
+  const nu = nuevos.filter((p) => p.t === t.c && p.p !== 'ENT').map((p) => p.n), sa = salen.filter((p) => p.t === t.c && p.p !== 'ENT').map((p) => p.n);
+  if (nu.length && sa.length) console.log(`  ${t.c}: nuevos [${nu.join(', ')}] · salen [${sa.join(', ')}]`);
+}
 if (coachesOut.length) { console.log('\n== ENTRENADORES QUE CAMBIAN =='); for (const t of coachesOut) console.log('  ' + t); }
-if (conflicts.length) { console.log(`\n== DUDOSOS (${conflicts.length}): dos de Biwenger para uno del juego; el segundo entra como nuevo. Revisar ==`); for (const t of conflicts) console.log('  ? ' + t); }
+if (parecidos.length) { console.log(`\n== EMPAREJADOS POR PARECIDO (${parecidos.length}): revisar ==`); for (const t of parecidos) console.log('  ? ' + t); }
 if (noTeam.length) console.log(`\nSin equipo reconocido en Biwenger (${noTeam.length}, no se añaden):`, noTeam.slice(0, 30).join(', '));
 console.log(`\n== POSICIÓN DISTINTA EN BIWENGER (${posDistinta.length}, NO se cambia ahora; para cuando toquemos la economía) ==`); for (const t of posDistinta) console.log('  · ' + t);
 console.log(`\nSin dorsal en Biwenger: ${sinDorsal.length}`);
@@ -182,12 +221,15 @@ const size = Buffer.byteLength(JSON.stringify(doc));
 console.log(`\nJugadores en el catálogo nuevo: ${players.length} (antes ${prevPlayers.length}). Tamaño: ${(size / 1024).toFixed(0)} KB`);
 if (players.length < prevPlayers.length) { console.error('El catálogo nuevo tiene menos jugadores que el actual (no debería pasar). No se cambia nada.'); process.exit(1); }
 if (size > 900 * 1024) { console.error('El documento supera el límite de Firestore.'); process.exit(1); }
-if (salen.length > 60 && !process.env.FORCE) { console.error('Demasiados jugadores salen de golpe (¿falla el emparejamiento?). No se cambia nada.'); process.exit(1); }
+const seenA = new Set(), dupA = []; for (const p of players) { if (seenA.has(p.a)) dupA.push(p.a); seenA.add(p.a); }
+if (dupA.length) { console.error('Ids repetidos en el catálogo nuevo (no debería pasar):', dupA.join(', '), '. No se cambia nada.'); process.exit(1); }
 if (DRY) {
-  fs.writeFileSync('biwenger-preview.json', JSON.stringify({ nuevos, cambian, salen: salen.map((p) => ({ a: p.a, n: p.n, t: p.t })), conflicts, posDistinta, doc }, null, 1));
+  fs.writeFileSync('biwenger-preview.json', JSON.stringify({ nuevos, cambian, parecidos, salen: salen.map((p) => ({ a: p.a, n: p.n, t: p.t, en_plantillas: owned.get(Number(p.a)) || 0 })), posDistinta, doc }, null, 1));
   console.log('MODO PRUEBA: no se escribe nada en Firestore. Vista previa en biwenger-preview.json');
   process.exit(0);
 }
+// La primera vez salen de golpe los canteranos que API-Football metía en las plantillas: hace falta FORCE=1 a propósito.
+if (salen.length > 60 && !process.env.FORCE) { console.error('Demasiados jugadores salen de golpe (¿falla el emparejamiento?). No se cambia nada.'); process.exit(1); }
 await ref.set({ ...doc, updatedAt: admin.firestore.FieldValue.serverTimestamp() });
 console.log('Catálogo guardado en Firestore: catalog/main');
 process.exit(0);
