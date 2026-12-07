@@ -9,6 +9,14 @@ export const FORMULA = {
 // Reglas nuevas (goles en contra y puntos Helios): solo cuentan desde esta jornada, las anteriores no se tocan.
 export const V2_FROM = 11;
 export const COACH = { win: 5, draw: 2, loss: 0 };
+// Reglas de LaLiga Fantasy (con las estadísticas detalladas de ESPN): desde esta jornada. Las anteriores no se tocan.
+export const V3_FROM = 16;
+export const FANTASY = {
+  goal: { POR: 6, DEF: 6, MED: 5, DEL: 4, ENT: 0 }, cleanSheet: { POR: 4, DEF: 3, MED: 2, DEL: 1, ENT: 0 },
+  concEvery: 2, conc: { POR: -2, DEF: -2, MED: -1, DEL: -1, ENT: 0 }, lostEvery: { POR: 8, DEF: 8, MED: 10, DEL: 12, ENT: 99 },
+  assist: 3, chance: 1, penMissed: -2, penSaved: 5, penWon: 2, penConceded: -2, yellow: -1, secondYellow: -1, red: -3, ownGoal: -2,
+  savesEvery: 2, sotEvery: 2, dribblesEvery: 2, crossesEvery: 2, recEvery: 5, clearEvery: 3,
+};
 
 // Goles en contra (POR/DEF con >60': -1 por cada 2 encajados) y puntos Helios 0-4 (paradas, tiros a puerta, faltas recibidas, victoria).
 export function extras(s, pos) {
@@ -22,7 +30,36 @@ export function extras(s, pos) {
   if (s.win && min >= 90) h += 1;
   return { conc, hel: Math.max(0, Math.min(4, h)), cg };
 }
+// Desglose con las reglas de Fantasy: [clave, cantidad, puntos]. La web y la app enseñan lo mismo a partir de statArr.
+export function fantasyRows(s, pos) {
+  const F = FANTASY, m = s.minutes || 0, x = s.x || {}, cg = s.cg | 0, k = (n, e) => Math.floor((n || 0) / e);
+  const red = (s.red || 0) - (x.y2 || 0) > 0 ? 1 : 0; // la doble amarilla no cuenta como roja directa
+  return [
+    ['min', m, m > 0 ? (m >= 60 ? 2 : 1) : 0],
+    ['gol', s.goals || 0, (s.goals || 0) * (F.goal[pos] || 0)],
+    ['asis', s.assists || 0, (s.assists || 0) * F.assist],
+    ['ocas', x.ch || 0, (x.ch || 0) * F.chance],
+    ['cent', x.cr || 0, k(x.cr, F.crossesEvery)],
+    ['ppro', x.pw || 0, (x.pw || 0) * F.penWon],
+    ['pcom', x.pc || 0, (x.pc || 0) * F.penConceded],
+    ['ppar', x.ps || 0, (x.ps || 0) * F.penSaved],
+    ['par', x.sv || 0, pos === 'POR' ? k(x.sv, F.savesEvery) : 0],
+    ['desp', x.cl || 0, k(x.cl, F.clearEvery)],
+    ['pfal', s.penMissed || 0, (s.penMissed || 0) * F.penMissed],
+    ['prop', s.ownGoals || 0, (s.ownGoals || 0) * F.ownGoal],
+    ['enc', cg, m >= 60 && cg === 0 ? (F.cleanSheet[pos] || 0) : k(cg, F.concEvery) * (F.conc[pos] || 0)],
+    ['ama', Math.max(0, (s.yellow || 0) - (x.y2 || 0)), Math.max(0, (s.yellow || 0) - (x.y2 || 0)) * F.yellow],
+    ['ama2', x.y2 || 0, (x.y2 || 0) * F.secondYellow],
+    ['roja', red, red * F.red],
+    ['tiro', x.sot || 0, k(x.sot, F.sotEvery)],
+    ['reg', x.dr || 0, k(x.dr, F.dribblesEvery)],
+    ['rec', x.rc || 0, k(x.rc, F.recEvery)],
+    ['perd', x.lo || 0, -k(x.lo, F.lostEvery[pos] || 99)],
+    ['dazn', x.dz || 0, x.dz || 0],
+  ];
+}
 export function playerPoints(s, pos) {
+  if (s && s.v3) return fantasyRows(s, pos).reduce((a, r) => a + r[2], 0);
   const g = FORMULA.goal[pos] || 0;
   let p = 0;
   p += (s.goals || 0) * g;
@@ -38,16 +75,26 @@ export function playerPoints(s, pos) {
 // Estadísticas de un jugador en un partido, en formato compacto para guardar (desglose de puntos en la app):
 // [minutos, goles, asistencias, penaltis marcados, penaltis fallados, amarillas, rojas, goles en propia, portería a cero]
 // Desde la jornada 11 se añaden 3 valores: [9] puntos por goles en contra, [10] puntos Helios, [11] goles encajados.
+// Desde la jornada 16 (reglas de Fantasy) se añaden más valores: [12] = 3 (marca de versión), [13] ocasiones (asistencias sin gol),
+// [14] balones al área, [15] penaltis provocados, [16] penaltis cometidos, [17] penaltis parados, [18] paradas, [19] despejes,
+// [20] segundas amarillas, [21] tiros a puerta, [22] regates, [23] recuperaciones, [24] posesiones perdidas, [25] puntos DAZN.
+// En esas filas [9] y [10] valen 0 y [11] son los goles encajados con el jugador en el campo.
 export function statArr(s) {
   const a = [s.minutes | 0, s.goals | 0, s.assists | 0, s.penScored | 0, s.penMissed | 0, s.yellow | 0, s.red | 0, s.ownGoals | 0, s.cleanSheet ? 1 : 0];
-  if (s.v2) { const x = extras(s, s.pos); a.push(x.conc, x.hel, x.cg); }
+  if (s.v3) { const x = s.x || {}; a.push(0, 0, s.cg | 0, 3, x.ch | 0, x.cr | 0, x.pw | 0, x.pc | 0, x.ps | 0, x.sv | 0, x.cl | 0, x.y2 | 0, x.sot | 0, x.dr | 0, x.rc | 0, x.lo | 0, x.dz | 0); }
+  else if (s.v2) { const x = extras(s, s.pos); a.push(x.conc, x.hel, x.cg); }
   return a;
+}
+// Inversa de statArr para una fila de las reglas de Fantasy (la usa el desglose de la web y la app).
+export function statObj(a) {
+  return { v3: true, minutes: a[0] | 0, goals: a[1] | 0, assists: a[2] | 0, penScored: a[3] | 0, penMissed: a[4] | 0, yellow: a[5] | 0, red: a[6] | 0, ownGoals: a[7] | 0, cg: a[11] | 0,
+    x: { ch: a[13] | 0, cr: a[14] | 0, pw: a[15] | 0, pc: a[16] | 0, ps: a[17] | 0, sv: a[18] | 0, cl: a[19] | 0, y2: a[20] | 0, sot: a[21] | 0, dr: a[22] | 0, rc: a[23] | 0, lo: a[24] | 0, dz: a[25] | 0 } };
 }
 // Suma dos filas de estadísticas (jugador con dos partidos en la misma jornada).
 export function addStat(a, b) {
   if (!a) return b.slice();
   const n = Math.max(a.length, b.length), o = [];
-  for (let i = 0; i < n; i++) o.push(i === 8 || i === 11 ? Math.max(a[i] || 0, b[i] || 0) : (a[i] || 0) + (b[i] || 0));
+  for (let i = 0; i < n; i++) o.push(i === 8 || i === 11 || i === 12 ? Math.max(a[i] || 0, b[i] || 0) : (a[i] || 0) + (b[i] || 0));
   return o;
 }
 export function coachPoints(own, other) { return own > other ? COACH.win : own === other ? COACH.draw : COACH.loss; }
@@ -209,8 +256,11 @@ const POSMAP = { G: 'POR', GK: 'POR', D: 'DEF', CD: 'DEF', LB: 'DEF', RB: 'DEF',
 const statVal = (p, name) => { const s = (p.stats || []).find((x) => x.name === name); return s ? +s.value || 0 : 0; };
 
 // Devuelve, por equipo (id ESPN), la lista de jugadores con sus estadísticas del partido.
-export function parseSummary(sum, match) {
+// core: estadísticas detalladas de ESPN por jugador ({idAtleta: {minutes, saves, ...}}, ver loadCore). Si no hay, se puntúa como antes.
+export function parseSummary(sum, match, core = null) {
   const ev = sum.keyEvents || [];
+  const v3 = (match.r | 0) >= V3_FROM && !!core;
+  const penWon = penaltiesWon(sum);
   const teams = {};
   const conceded = { [match.h.id]: match.a.s, [match.a.id]: match.h.s };
   const per = {}; // espnAthleteId -> stats
@@ -267,6 +317,8 @@ export function parseSummary(sum, match) {
       const assists = Math.max(st.assists, statVal(p, 'goalAssists'));
       const yellow = Math.max(st.yellow, statVal(p, 'yellowCards'));
       const red = Math.max(st.red, statVal(p, 'redCards'));
+      const c = v3 ? (core[id] || {}) : null;
+      if (c && c.minutes > 0 && !live) minutes = Math.min(120, c.minutes);
       list.push({
         espnId: id, names, pos, minutes: Math.max(0, minutes), played: minutes > 0,
         goals, assists, penScored: st.penScored, penMissed: st.penMissed, yellow, red, ownGoals: Math.max(st.ownGoals, statVal(p, 'ownGoals')),
@@ -274,11 +326,76 @@ export function parseSummary(sum, match) {
         v2: (match.r | 0) >= V2_FROM, conceded: conceded[tid] | 0,
         saves: statVal(p, 'saves'), sot: statVal(p, 'shotsOnTarget'), fsuf: statVal(p, 'foulsSuffered'),
         win: tid === String(match.h.id) ? match.h.s > match.a.s : match.a.s > match.h.s,
+        ...(c ? fantasyExtra(c, pos || 'MED', conceded[tid] | 0, Math.max(0, minutes), names.some((n) => n && penWon.has(n)) ? 1 : 0) : {}),
       });
+      if (c) { const L = list[list.length - 1]; L.yellow = Math.max(L.yellow, c.yellowCards | 0); L.goals = Math.max(L.goals, c.totalGoals | 0); L.assists = Math.max(L.assists, c.goalAssists | 0); }
     }
     teams[tid] = list;
   }
   return teams;
+}
+
+// ---- reglas de Fantasy: estadísticas detalladas de ESPN ("core")
+// Lee las estadísticas de todos los jugadores de un partido. getJson(url) → objeto o null. Devuelve null si falla algo,
+// para no puntuar un partido con datos a medias (se reintenta en la siguiente pasada).
+export async function loadCore(getJson, eventId, teamIds, pool = 8) {
+  const B = 'https://sports.core.api.espn.com/v2/sports/soccer/leagues/esp.1';
+  const out = {};
+  for (const tid of teamIds) {
+    const ros = await getJson(`${B}/events/${eventId}/competitions/${eventId}/competitors/${tid}/roster?lang=es&limit=60`);
+    if (!ros || !Array.isArray(ros.entries)) return null;
+    const ents = ros.entries.filter((e) => e.statistics && e.statistics.$ref && (e.starter || e.subbedIn)); // solo los que jugaron
+    let i = 0, fail = 0;
+    await Promise.all(Array.from({ length: pool }, async () => {
+      while (i < ents.length) {
+        const e = ents[i++];
+        const st = await getJson(e.statistics.$ref.replace(/^http:/, 'https:'));
+        if (!st) { fail++; continue; }
+        out[String(e.playerId)] = parseCoreStats(st);
+      }
+    }));
+    if (fail) return null;
+  }
+  return out;
+}
+export function parseCoreStats(st) {
+  const o = {};
+  for (const k of (st && st.splits && st.splits.categories) || []) for (const x of k.stats || []) { const v = +x.value; if (v) o[x.name] = v; }
+  return o;
+}
+// Penaltis provocados: ESPN no los cuenta; salen del texto de la narración ("X draws a foul in the penalty area").
+export function penaltiesWon(sum) {
+  const set = new Set();
+  const txt = [...(sum.commentary || []).map((c) => c.text), ...(sum.keyEvents || []).map((e) => e.text)];
+  for (const t of txt) { const m = /Penalty [^.]+\.\s*([^.]+?) draws a foul in the penalty area/i.exec(t || ''); if (m) set.add(norm(m[1].replace(/\s*\([^)]*\)\s*$/, ''))); }
+  return set;
+}
+// Valores de las reglas de Fantasy para un jugador (se guardan en s.x; ver fantasyRows y statArr).
+export function fantasyExtra(c, pos, teamConceded, minutes, pw) {
+  const x = {
+    ch: c.bigChanceCreated | 0, cr: c.accurateCrosses | 0, pw: pw | 0, pc: c.penaltyKickConceded | 0, ps: c.penaltyKicksSaved | 0,
+    sv: c.saves | 0, cl: c.effectiveClearance | 0, y2: c.secondYellow | 0, sot: c.shotsOnTarget | 0, dr: c.wonContest | 0,
+    rc: (c.ballRecovery | 0) + (c.interceptions | 0), lo: (c.inaccuratePasses | 0) + (c.turnover | 0) + Math.max(0, (c.totalContest | 0) - (c.wonContest | 0)),
+  };
+  x.dz = dazn(c, pos, minutes);
+  return { v3: true, x, cg: c.goalsConceded != null ? (c.goalsConceded | 0) : teamConceded };
+}
+// Puntos DAZN (0 a 4): nota propia con las mismas estadísticas que describe Fantasy (portería, defensa, distribución, ataque y
+// negativas), ajustada con las notas de SofaScore de varias jornadas. Ver dazn-fit en docs/contexto-helios.md.
+// Nota de 0 a 10 (como SofaScore) = base por posición + suma de estadísticas × peso; luego cortes a 0..4.
+export const DAZN_BASE = { POR: 5.633, DEF: 6.544, MED: 6.622, DEL: 6.581 };
+export const DAZN_W = { saves: 0.307, smothers: -0.181, crossesCaught: 0.112, accurateKeeperSweeper: 0.058, goodHighClaim: -0.054, punches: -0.009, duelsWon: 0.072, duelsLost: -0.057, interceptions: 0.013, effectiveClearance: 0.042, effectiveTackles: 0.033, ballRecovery: 0.006, touches: -0.012, inaccuratePasses: 0.002, accuratePasses: 0.011, accurateCrosses: 0.075, successfulFinalThirdPasses: 0.022, accurateLongBalls: 0.036, accurateThroughBalls: 0.025, bigChanceCreated: 0.073, wonContest: 0.056, totalGoals: 0.784, goalAssists: 0.323, shotsOnTarget: 0.137, shotAssists: 0.035, foulsCommitted: -0.019, yellowCards: -0.058, redCards: -0.492, goalsConceded: -0.172, bigChanceMissed: -0.187, minutes: 0.003 };
+export const DAZN_CUTS = [6.2, 6.6, 7.0, 7.8]; // por debajo de 6,2 → 0; 6,2 → 1; 6,6 → 2; 7,0 → 3; 7,8 o más → 4
+export function daznNote(c, pos) {
+  let n = DAZN_BASE[pos] != null ? DAZN_BASE[pos] : DAZN_BASE.MED;
+  for (const [k, w] of Object.entries(DAZN_W)) n += (+c[k] || 0) * w;
+  return Math.round(n * 100) / 100;
+}
+export function dazn(c, pos, minutes) {
+  if (!(minutes > 0) || !c) return 0;
+  const n = daznNote(c, pos);
+  let d = 0; for (const t of DAZN_CUTS) if (n >= t) d++;
+  return d;
 }
 
 // ---- emparejar jugadores de ESPN con los del catálogo (por club y nombre)
@@ -344,8 +461,8 @@ export function makeMatcher(players, aliases = {}) {
 }
 
 // Puntos de un partido: devuelve { pl: {apiId: {p, ...}}, coach: {code: pts}, unmatched: [...] }
-export function scoreMatch({ match, summary, teamCode, matcher }) {
-  const teams = parseSummary(summary, match);
+export function scoreMatch({ match, summary, teamCode, matcher, core = null }) {
+  const teams = parseSummary(summary, match, core);
   const pl = {}, unmatched = [], um = [];
   for (const [tid, list] of Object.entries(teams)) {
     const side = match.h.id === tid ? match.h : match.a;
@@ -357,7 +474,7 @@ export function scoreMatch({ match, summary, teamCode, matcher }) {
       if (api == null) {
         unmatched.push(`${code}:${p.names[0]} (ESPN ${p.espnId})`);
         // se guardan sus estadísticas para acreditarle los puntos cuando se pueda emparejar
-        um.push({ code, espnId: p.espnId, names: p.names.filter(Boolean), pos: p.pos || 'MED', s: { goals: p.goals, assists: p.assists, penScored: p.penScored, penMissed: p.penMissed, yellow: p.yellow, red: p.red, ownGoals: p.ownGoals, minutes: p.minutes, cleanSheet: p.cleanSheet, v2: p.v2, conceded: p.conceded, saves: p.saves, sot: p.sot, fsuf: p.fsuf, win: p.win } });
+        um.push({ code, espnId: p.espnId, names: p.names.filter(Boolean), pos: p.pos || 'MED', s: { goals: p.goals, assists: p.assists, penScored: p.penScored, penMissed: p.penMissed, yellow: p.yellow, red: p.red, ownGoals: p.ownGoals, minutes: p.minutes, cleanSheet: p.cleanSheet, v2: p.v2, conceded: p.conceded, saves: p.saves, sot: p.sot, fsuf: p.fsuf, win: p.win, ...(p.v3 ? { v3: true, x: p.x, cg: p.cg } : {}) } });
         continue;
       }
       const pos = p.pos || 'MED';

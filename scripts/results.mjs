@@ -5,7 +5,7 @@
 import fs from 'node:fs';
 import { norm } from './lib.mjs';
 import { planSettle, planAdvSettle, planBonus, planIdeal, payIdeal, bornRound, bornAdjust, bornAdvRounds, totalPts, leagueStats, doneRounds } from './rounds-lib.mjs';
-import { parseBiwenger, parseLaLigaFantasy, parseScoreboard, assignRounds, currentRound, lastCompleteRound, markAdvanced, medianPlayed, shiftRounds, makeTeamMap, makeMatcher, scoreMatch, finalizePoints, coachPoints, resolveUnmatched, statArr, addStat , planSuspensions, parseInjuries, parseApiInjuries, parseBiwengerStatus } from './results-lib.mjs';
+import { parseBiwenger, parseLaLigaFantasy, parseScoreboard, assignRounds, currentRound, lastCompleteRound, markAdvanced, medianPlayed, shiftRounds, makeTeamMap, makeMatcher, scoreMatch, finalizePoints, coachPoints, resolveUnmatched, statArr, addStat, loadCore, V3_FROM, planSuspensions, parseInjuries, parseApiInjuries, parseBiwengerStatus } from './results-lib.mjs';
 
 const DRY = !!process.env.DRY_RUN, FULL = !!process.env.FULL;
 const SA = process.env.FIREBASE_SERVICE_ACCOUNT;
@@ -23,6 +23,12 @@ async function get(u) {
   return null;
 }
 const ymd = (d) => d.toISOString().slice(0, 10).replace(/-/g, '');
+// estadísticas detalladas (reglas de Fantasy, desde V3_FROM): null si no se pueden leer todas
+async function getQ(u) {
+  for (let i = 1; i <= 3; i++) { try { const r = await fetch(u, { headers: H }); if (r.ok) return await r.json(); } catch (e) { /* reintento */ } await sleep(700 * i); }
+  return null;
+}
+const coreFor = async (m) => ((m.r | 0) >= V3_FROM ? loadCore(getQ, m.id, [m.h.id, m.a.id]) : null);
 
 let db = null, admin = null;
 if (SA || CF) {
@@ -177,7 +183,9 @@ for (const m of matches) {
   if (m.st !== 'post' || season.done[m.id]) continue;
   const sum = await get(`${E}/summary?event=${m.id}`); await sleep(200);
   if (!sum) { console.warn('Sin resumen para', m.id); continue; }
-  const res = scoreMatch({ match: m, summary: sum, teamCode, matcher });
+  const core = await coreFor(m);
+  if ((m.r | 0) >= V3_FROM && !core) { console.warn('Sin estadísticas detalladas de ESPN para', m.id, '(se reintenta en la próxima pasada)'); continue; }
+  const res = scoreMatch({ match: m, summary: sum, teamCode, matcher, core });
   const pts = finalizePoints(res, byApi);
   console.log(`\nJ${m.r} · ${m.h.n} ${m.h.s}-${m.a.s} ${m.a.n}  (${Object.keys(pts).length} jugadores puntuados)`);
   const top = Object.entries(pts).sort((x, y) => y[1] - x[1]).slice(0, DRY ? 10 : 4);
@@ -230,7 +238,7 @@ for (const m of matches) {
   if (m.st !== 'in') continue;
   const sum = await get(`${E}/summary?event=${m.id}`); await sleep(200);
   if (!sum) { console.warn('Sin resumen en directo para', m.id); continue; }
-  const res = scoreMatch({ match: m, summary: sum, teamCode, matcher });
+  const res = scoreMatch({ match: m, summary: sum, teamCode, matcher, core: await coreFor(m) });
   const pts = finalizePoints(res, byApi);
   const coach = {};
   for (const [side, o] of [[m.h, m.a], [m.a, m.h]]) { const code = teamCode(side.n); if (code) coach[code] = coachPoints(side.s, o.s); }

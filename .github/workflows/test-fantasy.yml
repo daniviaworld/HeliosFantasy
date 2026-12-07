@@ -1,0 +1,23 @@
+name: Prueba puntuación Fantasy (solo lectura)
+
+on:
+  workflow_dispatch:
+    inputs:
+      ronda:
+        description: 'Jornada ya jugada a recalcular'
+        default: '15'
+
+jobs:
+  prueba:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm ci --prefix scripts
+      - run: node scripts/test-fantasy-jornada.mjs
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          RONDA: ${{ inputs.ronda }}
