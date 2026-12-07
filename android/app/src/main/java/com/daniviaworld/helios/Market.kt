@@ -558,8 +558,8 @@ fun sheetSell(id: Int) = Ui.open {
         val x = parseE(v)
         if (x.isNaN() || x < 0.16) { err = "El precio mínimo es " + fmt(0.16) + "."; return@Btn }
         if (x > askCapOf(id) + 1e-9) { err = "El precio máximo para " + P[id].n + " es " + fmt(askCapOf(id)) + " (el 125 % de su valor de mercado)."; return@Btn }
-        S.listings.add(0, Listing(id, "Tú", null, fix2(x))); favPing(id, "listed"); Ui.close(); S.tab = "market"; S.mtab = "market"
-        toast(P[id].n + " está en el mercado desde " + fmt(x)); render()
+        S.listings.add(0, Listing(id, "Tú", null, fix2(x))); favPing(id, "listed"); Ui.close() // te quedas donde estabas (p. ej. en tu plantilla), como en la web
+        toast(P[id].n + " está en el mercado desde " + fmt(x) + ". Lo ves en Mercado."); render()
     }
 }
 

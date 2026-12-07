@@ -159,6 +159,7 @@ class DesignShots {
         Ui.newsR = Fake.DONE; render(); shot("gaceta"); Ui.newsR = null
         annShow(annList("copa").first { it.r > LAST }.r, false, false, "copa"); render(); shot("anuncio-copa"); Ui.annOpen = null
         annShow(annList("cl").first { it.r > LAST }.r, false, false, "cl"); render(); shot("anuncio-cl"); Ui.annOpen = null
+        run { Reveal.show(); render(); shot("presentacion"); Reveal.on = false; render() }
         run { // elegir suplente: las bajas tienen que verse en las cartas del banquillo
             val pos = POS.filter { it != "POR" }.maxByOrNull { benchSorted(it).size }!!
             val old = S.rules["inj"]; val bn = benchSorted(pos)

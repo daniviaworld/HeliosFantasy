@@ -165,6 +165,7 @@ fun App() {
             AnnHost()
             SignHost()
             UpdaterDialog()
+            RevealHost()
             ClIntroHost()
             SplashHost()
             var crash by remember { mutableStateOf(CrashLog.take()) }

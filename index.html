@@ -1084,6 +1084,24 @@ main{padding-bottom:calc(108px + env(safe-area-inset-bottom,0px))}
     radial-gradient(circle at 50% 50%,var(--ln) 0 3.2px,transparent 3.8px),
     radial-gradient(circle at 50% 50%,transparent 0 41px,var(--ln) 41px 43px,transparent 43.5px)}
 .pitch>*{position:relative;z-index:1}
+.rvl{position:fixed;inset:0;z-index:9500;background:radial-gradient(120% 80% at 50% 0%,rgba(40,60,170,.55),rgba(3,6,24,.97) 60%);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);overflow:auto;display:flex;justify-content:center;padding:max(18px,env(safe-area-inset-top)) 12px 28px;color:#fff}
+.rvl-in{width:100%;max-width:520px}
+.rvl-k{margin:4px 0 0;text-align:center;font:800 12px/1.2 var(--font-body);letter-spacing:2.5px;text-transform:uppercase;color:#FFD23F}
+.rvl h2{margin:4px 0 12px;text-align:center;font:italic 900 34px/1 var(--font-display);letter-spacing:.5px;text-shadow:0 4px 18px rgba(255,210,63,.35)}
+.rvl .pitch{margin-top:0}
+.rvl .slot{animation:rvlIn .62s cubic-bezier(.2,.9,.3,1.25) both}
+.rvl .rvl-late{animation:rvlUp .5s ease-out both}
+.rvl-bench{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin-top:10px}
+.rvl-bench .slot{color:#fff}
+.rvl h3{margin:16px 0 0;text-align:center;font:800 13px/1.2 var(--font-body);letter-spacing:1.5px;text-transform:uppercase;color:rgba(255,255,255,.75)}
+.rvl-tot{text-align:center;margin:14px 0 0;font:700 14px/1.4 var(--font-body);color:rgba(255,255,255,.85)}
+.rvl-btns{display:flex;gap:10px;justify-content:center;margin-top:16px}
+.rvl-skip{position:fixed;top:max(12px,env(safe-area-inset-top));right:12px;z-index:2}
+.rvl.all .slot,.rvl.all .rvl-late{animation:none!important}
+@keyframes rvlIn{0%{opacity:0;transform:translateY(46px) scale(.35) rotateY(110deg)}55%{opacity:1}100%{opacity:1;transform:none}}
+@keyframes rvlUp{0%{opacity:0;transform:translateY(14px)}100%{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.rvl .slot,.rvl .rvl-late{animation:none!important}}
+
 /*PITCH-START*/
 /* campos por tema (data-pitch); el clásico es el césped de siempre de Helios */
 :root:root:root[data-pitch] .pitch{border-radius:30px;padding:30px 4px 28px;gap:22px}
@@ -2588,6 +2606,7 @@ function cloudEnter(id){
       render();
       if(!mine.exists||!okM)saveNow();
       if(showCreated){showCreated=false;sheetCreated()}
+      maybeReveal(id);
     });
   }).catch(function(e){loadingLeague=false;toast(fbErr(e));render()});
 }
@@ -2608,9 +2627,44 @@ function cloudCreate(name,budget,src,cap,clause,start){
     return db.collection('leagues').doc(lid).set({name:name,adminUid:uid,adminName:S.user.name,code:code,memberUids:[uid],rules:rules,createdAt:FB.firestore.FieldValue.serverTimestamp()}).then(function(){return code});
   }).then(function(code){
     return db.collection('leagues').doc(lid).collection('members').doc(uid).set(genMember(budget,src,{admin:true,name:name,code:code,draft:start==='draft'}));
-  }).then(function(){busy=false;goTo(lid)}).catch(function(e){
+  }).then(function(){busy=false;if(start!=='draft')revealMark(lid);goTo(lid)}).catch(function(e){
     busy=false;showCreated=false;var er=$('#lgErr');if(er){er.textContent=fbErr(e);er.hidden=false}if(bt)bt.disabled=false;
   });
+}
+// Presentación del equipo: solo la primera vez que un mánager recibe su plantilla al crear o unirse a una liga (en este dispositivo)
+function revealKey(lid){return 'helios.reveal.'+(S.user?S.user.uid:'')+'.'+lid}
+function revealMark(lid){try{localStorage.setItem(revealKey(lid),'1')}catch(x){}}
+function maybeReveal(lid){
+  var k=revealKey(lid),on=false;try{on=localStorage.getItem(k)==='1'}catch(x){}
+  if(!on||S.lg.id!==lid||!S.squad||S.squad.length<11)return;
+  try{localStorage.removeItem(k)}catch(x){}
+  showReveal();
+}
+function rvlTile(id,d){
+  var p=P[id];
+  return '<span class="slot" style="animation-delay:'+d.toFixed(2)+'s"><span class="tile">'+avatar(id,'lg')+'<span class="cr">'+crest(p.t,18)+'</span><span class="rpos '+p.p+'">'+lab(p.p)+'</span></span><span class="sn">'+esc(short(p.n))+'</span></span>';
+}
+function showReveal(){
+  var old=$('#rvl');if(old)old.remove();
+  var n=0,step=.38,start=.5,delay={};
+  ['POR','DEF','MED','DEL'].forEach(function(pos){(S.lineup[pos]||[]).forEach(function(id){if(id!=null)delay[id]=start+(n++)*step})});
+  var rows=['DEL','MED','DEF','POR'].map(function(pos){return '<div class="prow2">'+(S.lineup[pos]||[]).filter(function(id){return id!=null}).map(function(id){return rvlTile(id,delay[id])}).join('')+'</div>'}).join('');
+  var t=start+n*step+.2,bench=benchList(),co=S.coach!=null&&P[S.coach]?S.coach:null;
+  var bh=bench.length?'<h3 class="rvl-late" style="animation-delay:'+t.toFixed(2)+'s">Banquillo</h3><div class="rvl-bench">'+bench.map(function(id,k){return rvlTile(id,t+.15+k*.12)}).join('')+'</div>':'';
+  t+=.3+bench.length*.12;
+  var ch=co!=null?'<h3 class="rvl-late" style="animation-delay:'+t.toFixed(2)+'s">Entrenador</h3><div class="rvl-bench">'+rvlTile(co,t+.15)+'</div>':'';
+  t+=.5;
+  var val=S.squad.reduce(function(a,id){return a+(VAL[id]||0)},0);
+  var el=document.createElement('div');el.id='rvl';el.className='rvl';el.setAttribute('role','dialog');el.setAttribute('aria-label','Presentación de tu equipo');
+  el.innerHTML='<button class="btn ghost sm rvl-skip" data-rvl="skip">Ver todo</button><div class="rvl-in"><p class="rvl-k">'+esc(S.lg.name||'Tu liga')+'</p><h2>Este es tu equipo</h2><div class="pitch"><i class="pdeco" aria-hidden="true"></i>'+rows+'</div>'+bh+ch+
+    '<p class="rvl-tot rvl-late" style="animation-delay:'+t.toFixed(2)+'s">'+S.squad.length+' jugadores · valor del equipo '+fmt(val)+'</p><div class="rvl-btns rvl-late" style="animation-delay:'+(t+.15).toFixed(2)+'s"><button class="btn primary" data-rvl="go">¡A jugar!</button></div></div>';
+  el.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('[data-rvl]');if(!b)return;
+    if(b.getAttribute('data-rvl')==='skip'){el.classList.add('all');b.remove();return}
+    el.remove();
+  });
+  document.body.appendChild(el);
+  try{var go=el.querySelector('[data-rvl="go"]');if(go)setTimeout(function(){try{go.focus({preventScroll:true})}catch(x){}},(t+.2)*1000)}catch(x){}
 }
 function cloudJoin(code){
   var uid=S.user.uid,lid,bt=$('[data-a="doJoin"]');
@@ -2627,6 +2681,7 @@ function cloudJoin(code){
     return db.collection('leagues').doc(lid).collection('market').doc('draft').get().catch(function(){return {exists:false}}).then(function(dd){
       return db.collection('leagues').doc(lid).collection('members').get().then(function(qs){
         SEED_EX=takenBy(qs);var pm=genMember(r.budget,r.src,{admin:false,name:x.name,code:x.code,draft:r.start==='draft'&&!dd.exists,lockDays:r.lockDays});SEED_EX=[];
+        if(pm.squad&&pm.squad.length)revealMark(lid);
         return db.collection('leagues').doc(lid).collection('members').doc(uid).set(pm);
       });
     });
@@ -5674,7 +5729,7 @@ var A={
     var id=+d.id,v=parseE($('#askIn').value),e=$('#askErr');
     if(isNaN(v)||v<0.16){e.textContent='El precio mínimo es '+fmt(0.16)+'.';e.hidden=false;return}
     if(v>askCapOf(id)+1e-9){e.textContent='El precio máximo para '+P[id].n+' es '+fmt(askCapOf(id))+' (el 125 % de su valor de mercado).';e.hidden=false;return}
-    S.listings.unshift({id:id,seller:'Tú',ask:+v.toFixed(2)});favPing(id,'listed');closeSheet();S.tab='market';S.mtab='market';toast(P[id].n+' está en el mercado desde '+fmt(v));render();
+    S.listings.unshift({id:id,seller:'Tú',ask:+v.toFixed(2)});favPing(id,'listed');closeSheet();toast(P[id].n+' está en el mercado desde '+fmt(v)+'. Lo ves en Mercado.');render(); // te quedas donde estabas (p. ej. en tu plantilla)
   },
   accept:function(d){var o=S.offers[+d.i];if(!o)return;var id=o.id,amt=o.amount,who=S.rules.anon?'un mánager anónimo':o.from;removeFromSquad(id);S.cash=+(S.cash+amt).toFixed(2);log('Vendes a '+P[id].n+' a '+who+' por '+fmt(amt)+'.');news('fichaje','Vendes a '+P[id].n+' por '+fmt(amt)+'.');toast('Oferta aceptada: '+fmt(amt));render()},
   reject:function(d){S.offers.splice(+d.i,1);toast('Oferta rechazada');render()},

@@ -312,6 +312,7 @@ object Cloud {
                 render()
                 if (!d.exists() || !okM) saveNow()
                 if (showCreated) { showCreated = false; sheetCreated() }
+                Reveal.maybe(id)
             } catch (e: Exception) { loadingLeague = false; toast(fbErr(e)); render() }
         }
     }
@@ -442,6 +443,7 @@ object Cloud {
                 val bakR = S.rules; S.rules = mergeRules(rules)
                 val pm = genMember(budget.toDouble(), start == "draft"); S.rules = bakR
                 db.collection("leagues").document(lid).collection("members").document(u.uid).set(pm).await()
+                if (start != "draft") Reveal.mark(lid)
                 busy = false; goTo(lid)
             } catch (e: Exception) { busy = false; showCreated = false; onErr(fbErr(e)) }
         }
@@ -469,6 +471,7 @@ object Cloud {
                 val bakR = S.rules; S.rules = r
                 val pm = genMember(numD(r["budget"]), r["start"] == "draft" && !dd); S.rules = bakR; SEED_EX = emptyList()
                 db.collection("leagues").document(lid).collection("members").document(u.uid).set(pm).await()
+                if (listOf0(pm["squad"]).isNotEmpty()) Reveal.mark(lid)
                 busy = false; onDone(); toast("Te has unido a la liga"); goTo(lid)
             } catch (e: Exception) {
                 busy = false
