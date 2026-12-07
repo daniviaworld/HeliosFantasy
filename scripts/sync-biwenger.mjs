@@ -257,6 +257,10 @@ if (DRY) {
 }
 // La primera vez salen de golpe los canteranos que API-Football metía en las plantillas: hace falta FORCE=1 a propósito.
 if (salen.length > 60 && !process.env.FORCE) { console.error('Demasiados jugadores salen de golpe (¿falla el emparejamiento?). No se cambia nada.'); process.exit(1); }
+// Copia de seguridad del catálogo anterior (para deshacer: copiar su contenido de vuelta a catalog/main)
+const bk = 'backup-' + new Date().toISOString().slice(0, 16).replace(/[-:T]/g, '');
+await admin.firestore().doc('catalog/' + bk).set(prev);
+console.log('Copia del catálogo anterior en catalog/' + bk);
 await ref.set({ ...doc, updatedAt: admin.firestore.FieldValue.serverTimestamp() });
 console.log('Catálogo guardado en Firestore: catalog/main');
 process.exit(0);
