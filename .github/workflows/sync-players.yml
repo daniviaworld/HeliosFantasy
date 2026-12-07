@@ -1,6 +1,7 @@
-
 name: Sincronizar jugadores
 
+# Fuente: Biwenger (API-Football quedó suspendida en noviembre de 2026; el script anterior sigue en scripts/sync-players.mjs).
+# Sin ejecución automática hasta revisar la primera lista: solo se lanza a mano desde Actions.
 on:
   workflow_dispatch:
     inputs:
@@ -8,8 +9,6 @@ on:
         description: 'Solo enseñar lo que cambiaría (no guarda nada)'
         type: boolean
         default: true
-  schedule:
-    - cron: '0 5 * * 1'   # cada lunes a las 05:00 UTC
 
 jobs:
   sync:
@@ -22,9 +21,15 @@ jobs:
           node-version: 20
       - name: Instalar dependencias
         run: npm ci --prefix scripts
-      - name: Cargar jugadores en Firebase
-        run: node scripts/sync-players.mjs
+      - name: Jugadores desde Biwenger
+        run: node scripts/sync-biwenger.mjs
         env:
-          API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
-          DRY_RUN: ${{ (github.event_name == 'workflow_dispatch' && inputs.prueba) && '1' || '' }}
+          DRY_RUN: ${{ inputs.prueba && '1' || '' }}
+      - name: Guardar vista previa
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: biwenger-preview
+          path: biwenger-preview.json
+          if-no-files-found: ignore
