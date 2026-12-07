@@ -76,7 +76,16 @@ const bwPl = bwPlayers.filter((bp) => !isCoachBw(bp)), bwCo = bwPlayers.filter(i
 const live = prevPlayers.filter((p) => p.p !== 'ENT');
 const byA = new Map(prevPlayers.map((p) => [p.a, p]));
 const tcOf = (bp) => teamCode[bp.teamID] || teamCode[String(bp.teamID)] || null;
-const namesOf = (bp) => [...new Set([norm(bp.name), norm(String(bp.slug || '').replace(/-/g, ' '))].filter(Boolean))];
+const nrm = (x) => norm(String(x || '').replace(/ı/g, 'i').replace(/İ/g, 'I'));
+const namesOf = (bp) => [...new Set([nrm(bp.name), nrm(String(bp.slug || '').replace(/-/g, ' '))].filter(Boolean))];
+const lev1 = (a, b) => { // distancia de edición ≤ 1
+  if (a === b) return true; if (Math.abs(a.length - b.length) > 1) return false;
+  let i = 0, j = 0, e = 0;
+  while (i < a.length && j < b.length) { if (a[i] === b[j]) { i++; j++; continue; } if (++e > 1) return false; if (a.length > b.length) i++; else if (b.length > a.length) j++; else { i++; j++; } }
+  return e + (a.length - i) + (b.length - j) <= 1;
+};
+// alias revisados a mano: biwenger-alias.json → { "Nombre en Biwenger|COD": "Nombre en el juego" } (o "nuevo" para que entre como jugador nuevo)
+const alias = readJson('./biwenger-alias.json');
 const claimed = new Map(), match = new Map(); // a → bp ; bp.id → {a, how}
 const claim = (bp, a, how) => { claimed.set(a, bp); match.set(bp.id, { a, how }); };
 const noTeam = [];
@@ -84,15 +93,29 @@ for (const bp of bwPl) { if (!tcOf(bp)) noTeam.push(bp.name); }
 const byB = new Map(live.filter((p) => p.b != null).map((p) => [Number(p.b), p]));
 for (const bp of bwPl) { const o = byB.get(Number(bp.id)); if (o && tcOf(bp)) claim(bp, o.a, 'b'); }
 const tokOk = (nt, pt) => { const a = nt.length <= pt.length ? nt : pt, b = nt.length <= pt.length ? pt : nt; return a.every((t) => b.includes(t)) && (a.length >= 2 || a[0].length > 3); };
-const free = () => live.filter((p) => !claimed.has(p.a)).map((p) => ({ ...p, nn: norm(p.n), toks: norm(p.n).split(' ') }));
-for (const tier of ['exacto', 'palabras']) {
+const free = () => live.filter((p) => !claimed.has(p.a)).map((p) => ({ ...p, nn: nrm(p.n), toks: nrm(p.n).split(' ') }));
+const forced = new Set();
+for (const bp of bwPl) {
+  const tc = tcOf(bp); if (!tc || match.has(bp.id)) continue;
+  const k = Object.keys(alias).find((k) => { const [n, c] = k.split('|'); return nrm(n) === nrm(bp.name) && String(c || '').toUpperCase() === tc; });
+  if (!k) continue;
+  if (String(alias[k]).toLowerCase() === 'nuevo') { forced.add(bp.id); continue; }
+  const h = free().filter((p) => (p.t === tc && p.nn === nrm(alias[k])) || String(p.a) === String(alias[k]));
+  if (h.length === 1) claim(bp, h[0].a, 'alias'); else console.warn('biwenger-alias.json: sin coincidencia única para', k);
+}
+for (const tier of ['exacto', 'palabras', 'casi']) {
   const fl = free();
   const want = new Map(); // a → [bp] (si dos de Biwenger quieren al mismo, no se da a ninguno en este paso)
   for (const bp of bwPl) {
-    if (match.has(bp.id)) continue; const tc = tcOf(bp); if (!tc) continue;
+    if (match.has(bp.id) || forced.has(bp.id)) continue; const tc = tcOf(bp); if (!tc) continue;
     const list = fl.filter((p) => p.t === tc);
     let h = [];
-    for (const n of namesOf(bp)) { h = list.filter((p) => tier === 'exacto' ? p.nn === n : tokOk(n.split(' '), p.toks)); if (h.length === 1) break; }
+    for (const n of namesOf(bp)) { const nt = n.split(' ');
+      h = list.filter((p) => tier === 'exacto' ? p.nn === n : tier === 'palabras' ? tokOk(nt, p.toks)
+        // «casi»: el nombre del juego es una palabra del de Biwenger (Noé / Noé Carrillo), una es el principio de la otra
+        // (Alti / Altimira, Reque / Requena) o una letra de diferencia (Brugui / Brugué, Belid / Belaid)
+        : (p.toks.length === 1 && p.nn.length >= 3 && nt.includes(p.nn)) ||
+          nt.some((t) => p.toks.some((u) => (t.length >= 4 && u.length >= 4 && (t.startsWith(u) || u.startsWith(t))) || (t.length >= 5 && u.length >= 5 && lev1(t, u))))); if (h.length === 1) break; }
     if (h.length === 1) want.set(h[0].a, [...(want.get(h[0].a) || []), bp]);
   }
   for (const [a, bps] of want) if (bps.length === 1) claim(bps[0], a, tier);
@@ -102,7 +125,7 @@ for (const tier of ['exacto', 'palabras']) {
   const m = makeMatcher(fl, {});
   const want = new Map();
   for (const bp of bwPl) {
-    if (match.has(bp.id)) continue; const tc = tcOf(bp); if (!tc) continue;
+    if (match.has(bp.id) || forced.has(bp.id)) continue; const tc = tcOf(bp); if (!tc) continue;
     const a = m(tc, namesOf(bp), null);
     if (a != null) want.set(a, [...(want.get(a) || []), bp]);
   }
@@ -132,7 +155,7 @@ for (const bp of bwPl) {
     delete q.x;
     if (o.x) vuelven.push(q);
     if (o.t !== tc) cambian.push(`${o.n}: ${o.t} → ${tc}`);
-    if (mm.how === 'parecido') parecidos.push(`${bp.name} (Biwenger) = ${o.n} (juego, ${tc})`);
+    if (mm.how === 'parecido' || mm.how === 'casi') parecidos.push(`${bp.name} (Biwenger) = ${o.n} (juego, ${tc})`);
     if (pos !== o.p) posDistinta.push(`${o.n} (${tc}): juego ${o.p} · Biwenger ${pos}`);
     players.push(q);
   } else {
