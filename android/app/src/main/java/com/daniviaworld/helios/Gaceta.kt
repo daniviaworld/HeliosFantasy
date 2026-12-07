@@ -92,6 +92,7 @@ private fun npCup(k: String, r: Int, nm: String): NpCup? = withCmp(k) {
     if (parts.isEmpty()) null else NpCup(title, k == "cl", parts, notes)
 }
 
+fun newsReady(r: Int): Boolean = newsData(r) != null
 private fun newsData(r: Int): NpData? {
     val L = newsPts(r); if (L.size < 2) return null
     val u = S.user ?: return null
@@ -170,8 +171,8 @@ fun newsOpen(auto: Boolean, r0: Int? = null) {
     val r = r0 ?: LAST; if (r == 0 || S.user == null || S.lg.id == null) return
     if (auto && (newsSeen() >= r || Ui.newsR != null || Ui.sheet != null)) return
     val ok = newsData(r) != null
-    if (auto) newsMark(r)
     if (!ok) { if (!auto) toast("Todavía no hay datos suficientes para la portada."); return }
+    if (auto) newsMark(r)
     Ui.newsR = r
 }
 

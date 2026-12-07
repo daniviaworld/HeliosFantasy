@@ -107,7 +107,15 @@ object Ui {
         } catch (e: Exception) {}
     }
     // Gaceta y anuncios automáticos
-    fun newsAuto() { if (newsR == null && annOpen == null && sheet == null) { newsMark(LAST); newsR = LAST } }
+    // se marca como vista solo cuando de verdad se abre; si al cerrar la jornada aún faltan puntos, se reintenta cada 30 s
+    private var newsTry = 0L
+    fun newsAuto() {
+        if (newsR != null || annOpen != null || sheet != null) return
+        if (newsTry != 0L && now() - newsTry < 30000) return
+        val ok = try { newsReady(LAST) } catch (e: Exception) { false }
+        if (!ok) { newsTry = now(); return }
+        newsMark(LAST); newsR = LAST
+    }
     fun annAuto() {
         try {
             if (newsR != null || annOpen != null || sheet != null) return

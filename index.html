@@ -4657,9 +4657,11 @@ function newsHtml(r){
 function newsOpen(auto,r0){
   var r=r0||LAST;if(!r||!S.user||!S.lg.id)return;
   if(auto&&(newsSeen()>=r||$('#news')||($('#sheet')&&!$('#sheet').hidden)))return;
+  // automática: se marca como vista solo cuando de verdad se abre; si al cerrar la jornada aún faltan puntos, se reintenta
+  if(auto&&newsOpen.t&&Date.now()-newsOpen.t<30000)return;
   var h=newsHtml(r);
+  if(!h){if(auto)newsOpen.t=Date.now();else toast('Todavía no hay datos suficientes para la portada.');return}
   if(auto)newsMark(r);
-  if(!h){if(!auto)toast('Todavía no hay datos suficientes para la portada.');return}
   var old=$('#news');if(old)old.remove();
   var el=document.createElement('div');el.id='news';el.innerHTML=h;document.body.appendChild(el);
   var b=el.querySelector('.np-btns .pri');if(b&&b.focus)b.focus({preventScroll:true});
