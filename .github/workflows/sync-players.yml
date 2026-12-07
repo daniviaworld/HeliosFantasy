@@ -3,6 +3,11 @@ name: Sincronizar jugadores
 
 on:
   workflow_dispatch:
+    inputs:
+      prueba:
+        description: 'Solo enseñar lo que cambiaría (no guarda nada)'
+        type: boolean
+        default: true
   schedule:
     - cron: '0 5 * * 1'   # cada lunes a las 05:00 UTC
 
@@ -22,3 +27,4 @@ jobs:
         env:
           API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          DRY_RUN: ${{ (github.event_name == 'workflow_dispatch' && inputs.prueba) && '1' || '' }}

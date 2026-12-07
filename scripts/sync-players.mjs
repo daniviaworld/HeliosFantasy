@@ -132,12 +132,14 @@ for (const { want, team } of found) {
 
 // Entrenadores (si la API falla para un equipo, se conserva el que ya había en el catálogo)
 let admin = null, previous = null;
-if (!DRY) {
+if (!DRY || SA) {
   admin = (await import('firebase-admin')).default;
   admin.initializeApp({ credential: admin.credential.cert(JSON.parse(SA)) });
   const prev = await admin.firestore().doc('catalog/main').get();
   previous = prev.exists ? prev.data() : null;
 }
+// Los códigos de equipo no cambian nunca: se reutilizan los del catálogo actual (por id de la API).
+if (previous) for (const { team } of found) { const o = (previous.teams || []).find((x) => x.i === team.id); if (o && o.c) codes[team.id] = o.c; }
 const coaches = [];
 for (const { want, team } of found) {
   const code = codes[team.id];
@@ -157,7 +159,34 @@ const { teams, stats } = built;
 for (const t of teams) posLabel[t.c] = t.n;
 for (const p of built.players) { const fp = posFor(p); if (fp && fp !== p.p) { console.log(`Posición corregida: ${p.n} (${p.t}) ${p.p} → ${fp}`); p.p = fp; } }
 for (const p of built.players) { const m = manualFor(p); if (m != null && m > 0) p.v = Math.max(MIN_VALUE, Math.round(m * 100) / 100); }
-const players = built.players.concat(coaches);
+let players = built.players.concat(coaches);
+
+// SOLO AÑADIR (como en las apps de fantasy): nadie desaparece del juego y los precios de los que ya están no cambian.
+// - Jugador que ya estaba: conserva precio, posición y dorsal; solo se actualiza su club si ha cambiado dentro de LaLiga.
+// - Jugador nuevo: entra con su precio inicial.
+// - Jugador (o entrenador) que ya no aparece en ninguna plantilla: se queda con x: 1 («No disponible»), su precio y su último club,
+//   para que su dueño lo pueda vender. El mercado no lo vuelve a sacar.
+if (previous && Array.isArray(previous.players) && previous.players.length) {
+  const prevBy = new Map(previous.players.map((p) => [p.a, p]));
+  const nowBy = new Map(players.map((p) => [p.a, p]));
+  const nuevos = [], cambian = [], salen = [], vuelven = [];
+  players = players.map((p) => {
+    const o = prevBy.get(p.a);
+    if (!o) { nuevos.push(p); return p; }
+    if (o.x) vuelven.push(p);
+    if (o.t !== p.t) cambian.push(`${p.n}: ${o.t} → ${p.t}`);
+    const q = { ...p, v: o.v, p: (p.p !== 'ENT' && posFor(o)) || o.p, num: p.num == null ? (o.num ?? null) : p.num };
+    delete q.x;
+    return q;
+  });
+  for (const o of previous.players) if (!nowBy.has(o.a)) { if (!o.x) salen.push(o); players.push({ ...o, x: 1 }); }
+  console.log(`\n== SOLO AÑADIR ==\nNuevos: ${nuevos.length} · cambian de club: ${cambian.length} · salen (no disponibles): ${salen.length} · vuelven: ${vuelven.length}`);
+  for (const p of nuevos) console.log(`  + ${p.n} (${p.t}, ${p.p}) ${Number(p.v).toFixed(2)} M`);
+  for (const t of cambian) console.log(`  ⇄ ${t}`);
+  for (const p of salen) console.log(`  ✕ ${p.n} (${p.t}, ${p.p}) pasa a no disponible`);
+  for (const p of vuelven) console.log(`  ↺ ${p.n} (${p.t}) vuelve a estar disponible`);
+  if (salen.length > 60 && !process.env.FORCE) { console.error('Demasiados jugadores salen de golpe (¿falla la API?). No se actualiza nada.'); process.exit(1); }
+} else if (!DRY) { console.error('No se pudo leer el catálogo actual: sin él no se puede proteger a nadie. No se actualiza nada.'); process.exit(1); }
 console.log(`Jugadores: ${stats.players} (con valor de mercado: ${stats.priced}, con precio por posición: ${stats.defaulted}, descartados: ${stats.skipped})`);
 console.log('Por equipo:', JSON.stringify(stats.perTeam));
 if (stats.dubious.length) {

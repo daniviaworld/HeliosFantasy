@@ -37,7 +37,8 @@ export function freePlayers(base, members, exclude = []) {
     (m.squad || []).forEach((a) => taken.add(String(a)));
     Object.keys(m.selling || {}).forEach((a) => taken.add(String(a)));
   }
-  return Object.keys(base).filter((a) => !taken.has(a));
+  // los que han salido de LaLiga (x: «No disponible») no vuelven a salir en el mercado
+  return Object.keys(base).filter((a) => !taken.has(a) && !(base[a] && base[a].x));
 }
 
 // Siempre salen algunos entrenadores en el mercado (hasta COACHES), el resto jugadores.

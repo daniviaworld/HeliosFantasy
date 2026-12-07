@@ -920,6 +920,23 @@ Madrid es REA).
     cápsula (cplTies → hu/home/st), la intro y la pantalla del duelo.
     También en los cuadros de Copa/Champions (app 0.7.1), no en la Gaceta.
 
+### Sincronización de jugadores en modo «solo añadir» (7-12-2026, app 0.7.5)
+
+-   sync-players.mjs ya no borra a nadie ni cambia precios: conserva
+    precio, posición y dorsal de los que ya están (solo actualiza su club),
+    añade los nuevos con su precio inicial y marca con `x: 1` («No
+    disponible», campo opcional nuevo del catálogo) a los que ya no salen
+    en ninguna plantilla, para que su dueño los venda. Los códigos de equipo
+    se reutilizan del catálogo actual. Si salen más de 60 de golpe, no
+    guarda nada (FORCE=1 para forzar).
+-   Lanzado a mano, el workflow «Sincronizar jugadores» va en modo prueba
+    por defecto (no guarda; enseña nuevos, cambios de club y salidas).
+-   Web y app: insignia gris ✕ y texto «No disponible: ha salido de LaLiga».
+-   market-lib.mjs: el mercado no vuelve a sacar jugadores con `x`.
+    **Hay que redesplegar las Functions (desplegar.bat).**
+-   Falta: reactivar la cuenta de API-Football (suspendida) y hacer una
+    pasada de prueba antes de guardar.
+
 ### Precios de mercado, plantillas y fotos (lunes 7 o martes 8 de diciembre de 2026)
 
 Revisión hecha el 6-12-2026 (sin tocar nada, en plena jornada). Hacerlo

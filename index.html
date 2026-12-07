@@ -860,6 +860,7 @@ main{padding-bottom:calc(108px + env(safe-area-inset-bottom,0px))}
 /*AV-START*/
 .avb{display:inline-flex;gap:3px;vertical-align:middle;margin-left:5px}
 .avx{width:17px;height:17px;border-radius:50%;background:#fff;color:#E5213B;font:900 16px/16px var(--font-body);font-style:normal;text-align:center;box-shadow:0 0 0 1.5px #E5213B;display:inline-block}
+.avo{width:17px;height:17px;border-radius:50%;background:#5B6475;color:#fff;font:900 11px/17px var(--font-body);font-style:normal;text-align:center;box-shadow:0 0 0 1.5px #fff;display:inline-block}
 .avr{width:11px;height:15px;border-radius:2px;background:#E5213B;display:inline-block;box-shadow:0 0 0 1px rgba(255,255,255,.7)}
 .tile .avb{position:absolute;left:3px;top:26px;margin:0;z-index:3}
 .avwarn{margin-top:10px;padding:12px 14px;border-radius:18px;border:1px solid rgba(229,33,59,.5);background:linear-gradient(120deg,rgba(229,33,59,.18),transparent 75%),var(--surface)}
@@ -2215,7 +2216,7 @@ function realJornadas(p){
 function applyCatalog(cat){
   var tn={},tl={};
   cat.teams.forEach(function(t){tn[t.c]=t.n;tl[t.c]=t.i});
-  P=cat.players.map(function(r,i){return {id:i,a:r.a,n:r.n,t:r.t,p:r.p,v:r.v,pts:0,f:[0,0,0,0,0],num:r.num,real:true}});
+  P=cat.players.map(function(r,i){return {id:i,a:r.a,n:r.n,t:r.t,p:r.p,v:r.v,pts:0,f:[0,0,0,0,0],num:r.num,real:true,x:r.x?1:0}});
   VAL=P.map(function(p){return p.v});
   HIST=P.map(function(p){var a=[];for(var k=0;k<15;k++)a.push(p.v);return a});
   IDX={};P.forEach(function(p){IDX[p.a]=p.id});
@@ -3120,15 +3121,18 @@ function viewMarket(){
 
 /* sancionados y lesionados (points/avail, lo rellena el servidor) */
 function availOf(id){
-  if(!REAL||id==null||!P[id]||P[id].p==='ENT')return null;
+  if(!REAL||id==null||!P[id])return null;
+  var out=!!P[id].x;
+  if(P[id].p==='ENT')return out?{sus:null,inj:null,out:true}:null;
   var a=P[id].a,sus=(AVAIL&&AVAIL.sus&&AVAIL.sus[a])||(S.rules&&S.rules.sus&&S.rules.sus[a]),inj=(AVAIL&&AVAIL.inj&&AVAIL.inj[a])||(S.rules&&S.rules.inj&&S.rules.inj[a]);
   if(sus&&sus.r!=null&&CUR&&sus.r<CUR)sus=null;
-  if(!sus&&!inj)return null;
-  return {sus:sus||null,inj:inj||null};
+  if(!sus&&!inj&&!out)return null;
+  return {sus:sus||null,inj:inj||null,out:out};
 }
 function availTxt(id){
   var v=availOf(id);if(!v)return '';
   var o=[];
+  if(v.out)o.push('No disponible: ha salido de LaLiga y ya no puntúa. Puedes venderlo');
   if(v.sus)o.push(v.sus.k==='manual'?'Sancionado: se pierde hasta la jornada '+v.sus.r+(v.sus.n?' ('+v.sus.n+')':''):v.sus.k==='roja'?'Sancionado por roja: se pierde la jornada '+v.sus.r:'Sancionado por 5 amarillas: se pierde la jornada '+v.sus.r);
   if(v.inj)o.push((v.inj.s==='Duda'?'Duda':'Lesionado')+(v.inj.n?' ('+v.inj.n+')':'')+(v.inj.d?', vuelta prevista '+new Date(v.inj.d).toLocaleDateString('es-ES',{day:'numeric',month:'short'}):''));
   return o.join(' · ');
@@ -3136,7 +3140,7 @@ function availTxt(id){
 function availBadge(id){
   var v=availOf(id);if(!v)return '';
   var t=esc(availTxt(id));
-  return '<span class="avb" title="'+t+'" aria-label="'+t+'">'+(v.inj?'<i class="avx">+</i>':'')+(v.sus?'<i class="avr"></i>':'')+'</span>';
+  return '<span class="avb" title="'+t+'" aria-label="'+t+'">'+(v.out?'<i class="avo">✕</i>':'')+(v.inj?'<i class="avx">+</i>':'')+(v.sus?'<i class="avr"></i>':'')+'</span>';
 }
 function availWarn(){
   if(!REAL)return '';

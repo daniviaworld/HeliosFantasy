@@ -14,7 +14,7 @@ import kotlin.math.min
  */
 
 // ---------- modelo ----------
-class Pl(val id: Int, val a: Long, val n: String, val t: String, val p: String, val v: Double, val num: Int) {
+class Pl(val id: Int, val a: Long, val n: String, val t: String, val p: String, val v: Double, val num: Int, val x: Boolean = false) {
     var jp: Map<Int, Int> = emptyMap()
     var pts: Int = 0
     var lv: Int = 0
@@ -447,7 +447,7 @@ fun applyCatalog(cat: Map<String, Any?>) {
     val ps = ArrayList<Pl>()
     for ((i, r0) in listOf0(cat["players"]).withIndex()) {
         val r = mapOf0(r0)
-        ps.add(Pl(i, numL(r["a"]) ?: (-1_000_000L - i), (r["n"] as? String) ?: "?", (r["t"] as? String) ?: "", (r["p"] as? String) ?: "MED", numD(r["v"]), numI(r["num"])))
+        ps.add(Pl(i, numL(r["a"]) ?: (-1_000_000L - i), (r["n"] as? String) ?: "?", (r["t"] as? String) ?: "", (r["p"] as? String) ?: "MED", numD(r["v"]), numI(r["num"]), truthy(r["x"])))
     }
     P = ps; VAL = DoubleArray(P.size) { P[it].v }
     HIST = Array(P.size) { DoubleArray(15) { _ -> P[it].v } }
@@ -683,19 +683,23 @@ fun clauseGate(sellerUid: String?): String {
 fun clName(uid: Any?, n: Any?): String = if (rb("anon")) "Un mánager" else if (uid == S.user?.uid) "Tú" else (n as? String ?: "Mánager")
 
 // ---------- bajas ----------
-class Avail(val sus: Map<String, Any?>?, val inj: Map<String, Any?>?)
+/** out: ha salido de LaLiga (x en el catálogo): no disponible, solo para venderlo. */
+class Avail(val sus: Map<String, Any?>?, val inj: Map<String, Any?>?, val out: Boolean = false)
 fun availOf(id: Int?): Avail? {
-    if (!REAL || id == null || id >= P.size || P[id].p == "ENT") return null
+    if (!REAL || id == null || id < 0 || id >= P.size) return null
+    val out = P[id].x
+    if (P[id].p == "ENT") return if (out) Avail(null, null, true) else null
     val a = P[id].a.toString()
     var sus = (mapOf0(AVAIL?.get("sus"))[a] as? Map<String, Any?>) ?: (mapOf0(S.rules["sus"])[a] as? Map<String, Any?>)
     val inj = (mapOf0(AVAIL?.get("inj"))[a] as? Map<String, Any?>) ?: (mapOf0(S.rules["inj"])[a] as? Map<String, Any?>)
     if (sus != null && sus["r"] != null && CUR != 0 && numI(sus["r"]) < CUR) sus = null
-    if (sus == null && inj == null) return null
-    return Avail(sus, inj)
+    if (sus == null && inj == null && !out) return null
+    return Avail(sus, inj, out)
 }
 fun availTxt(id: Int?): String {
     val v = availOf(id) ?: return ""
     val o = ArrayList<String>()
+    if (v.out) o.add("No disponible: ha salido de LaLiga y ya no puntúa. Puedes venderlo")
     v.sus?.let { s ->
         val r = norm(s["r"]); val nn = s["n"] as? String
         o.add(when (s["k"]) { "manual" -> "Sancionado: se pierde hasta la jornada $r" + (if (!nn.isNullOrEmpty()) " ($nn)" else ""); "roja" -> "Sancionado por roja: se pierde la jornada $r"; else -> "Sancionado por 5 amarillas: se pierde la jornada $r" })

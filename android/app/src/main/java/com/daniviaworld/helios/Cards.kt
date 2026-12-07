@@ -58,6 +58,12 @@ fun FormChips(id: Int) { UiState.ver;
 fun AvailBadge(id: Int, pad: Boolean = true) { UiState.ver;
     val v = availOf(id) ?: return
     Row(Modifier.padding(start = if (pad) 5.dp else 0.dp), horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.CenterVertically) {
+        // Igual que .avo de la web: círculo gris con aspa blanca (no disponible, fuera de LaLiga).
+        if (v.out) Box(Modifier.size(20.dp), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(20.dp).clip(CircleShape).background(Color.White).padding(1.5.dp).clip(CircleShape).background(Color(0xFF5B6475)), contentAlignment = Alignment.Center) {
+                Text("✕", color = Color.White, fontSize = 11.sp, lineHeight = 11.sp, fontWeight = FontWeight.Black)
+            }
+        }
         // Igual que .avx de la web: círculo blanco con aro rojo y cruz roja gruesa.
         if (v.inj != null) androidx.compose.foundation.Canvas(Modifier.size(20.dp)) {
             val red = Color(0xFFE5213B); val c = center; val r = 8.5.dp.toPx()
