@@ -189,7 +189,7 @@ fun newsStar(r: Int): Pair<Int, Int>? {
 }
 
 // ---------- medallas ----------
-class Med { var g = 0; var s = 0; var b = 0; var big = 0; var best = 0; var run = 0; var cur = 0; var last: Pair<String, Int>? = null; var cup = 0; var cl = 0
+class Med { var pk = 0; var g = 0; var s = 0; var b = 0; var big = 0; var best = 0; var run = 0; var cur = 0; var last: Pair<String, Int>? = null; var cup = 0; var cl = 0
     var lead = 0; var up = 0; var c50 = 0; var r50 = 0; var ad = 0
     /** Jornada en que se consiguió cada logro, mejor subida, mejor puesto y quinielas jugadas (sala de trofeos). */
     val at = HashMap<String, Int>(); var mup = 0; var bp = 0; var pdn = 0
@@ -238,7 +238,7 @@ fun medals(): Map<String, Med> {
     withCmp("cl") { copaBracket() }?.champ?.let { get(it).cl = 1 }
     MEDC = out; MEDK = key; return out
 }
-fun medOf(uid: String): Med = medals()[uid] ?: Med()
+fun medOf(uid: String): Med = (medals()[uid] ?: Med()).also { it.pk = try { Pk.wins(uid) } catch (e: Exception) { 0 } }
 /** Logro: emoji, nombre, descripción, conseguido, progreso (cur de max), jornada en que se ganó y texto de progreso. */
 class Tro(val e: String, val n: String, val d: String, val ok: Boolean, val cur: Int = 0, val max: Int = 1, val at: Int? = null, val lab: String = "")
 /** Logros de la sala de trofeos (trophies() de la web), en el mismo orden y con el mismo progreso. */
@@ -255,7 +255,8 @@ fun trophies(m: Med): List<Tro> {
         Tro("📈", "Regular", "5 jornadas seguidas de 50 puntos o más", m.r50 >= 5, q(m.r50, 5), 5, m.at["r50"], q(m.r50, 5).toString() + "/5 jornadas seguidas"),
         Tro("🔮", "Adivino", "Acierta el ganador de una jornada en la quiniela", m.ad > 0, if (m.ad > 0) 1 else 0, 1, m.at["ad"], "Quinielas jugadas: " + m.pdn),
         Tro("🏆", "Campeón de Copa", "Gana la Copa de la liga", m.cup > 0, if (m.cup > 0) 1 else 0, 1, null, "Gana la final de la Copa"),
-        Tro("⭐", "Campeón de Champions", "Gana la Champions de la liga", m.cl > 0, if (m.cl > 0) 1 else 0, 1, null, "Gana la final de la Champions"))
+        Tro("⭐", "Campeón de Champions", "Gana la Champions de la liga", m.cl > 0, if (m.cl > 0) 1 else 0, 1, null, "Gana la final de la Champions"),
+        Tro("⚽", "Rey del penalti", "Gana la Tanda de penaltis de un mes", m.pk > 0, if (m.pk > 0) 1 else 0, 1, null, if (m.pk > 0) "Meses ganados: " + m.pk else "Sé el mejor de la liga en un mes"))
 }
 fun cupValid(s: String?): Boolean {
     val a = s?.let { Regex("^\\s*-?\\d+").find(it)?.value?.trim()?.toIntOrNull() } ?: return false

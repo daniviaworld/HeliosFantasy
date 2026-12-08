@@ -103,7 +103,7 @@ class SmokeTest {
         t("cara a cara") { S.tab = "liga"; S.vm = S.rv[0].n; S.vt = "vs"; render(); rule.waitForIdle() }
         S.vm = null; S.vt = "squad"
         t("sala de trofeos") {
-            val T = trophies(medOf(S.rv[0].uid)); check(T.size == 10 && T.all { it.cur in 0..it.max && it.lab.isNotEmpty() }) { "trofeos sin progreso" }
+            val T = trophies(medOf(S.rv[0].uid)); check(T.size == 11 && T.all { it.cur in 0..it.max && it.lab.isNotEmpty() }) { "trofeos sin progreso" }
             S.tab = "perfil"; render(); Ui.troU = S.user!!.uid; rule.waitForIdle(); Ui.troZ = 0; rule.waitForIdle()
             Ui.troU = S.rv[0].uid; Ui.troZ = 9; rule.waitForIdle(); Ui.troZ = null; Ui.troU = null; rule.waitForIdle()
         }

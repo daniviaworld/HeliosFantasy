@@ -18,6 +18,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontStyle
@@ -35,6 +36,7 @@ import java.time.ZoneId
 
 object Pk {
     var open by mutableStateOf(false)
+    var ready by mutableStateOf(false)
     const val TRIES = 3
     val MES = listOf("enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre")
     fun day(): String = LocalDate.now(ZoneId.systemDefault()).toString()
@@ -55,6 +57,7 @@ object Pk {
         for (p in people()) for (k in hOf(p.uid).keys) if (Regex("^\\d{4}-\\d{2}$").matches(k) && k < cur) ms.add(k)
         return ms.reversed().mapNotNull { k -> val r = rank(k); if (r.isEmpty()) null else King(k, r[0].second, r.filter { it.second == r[0].second }.map { it.first }) }
     }
+    fun wins(uid: String): Int = kings().count { k -> k.ms.any { it.uid == uid } }
     fun save(o: Map<String, Any?>) {
         val u = S.user ?: return; val lid = S.lg.id ?: return
         S.pkd = S.pkd + (u.uid to o)
@@ -62,7 +65,7 @@ object Pk {
     }
     fun openGame() {
         if (S.user == null || S.lg.id == null) { toast("Entra en una liga para jugar"); return }
-        Ui.close(); open = true
+        Ui.close(); ready = false; open = true
     }
     fun close() { open = false; softRender() }
     @Suppress("UNCHECKED_CAST")
@@ -97,6 +100,7 @@ private class PkBridge {
         o.toString()
     }
     @JavascriptInterface fun close() { main.post { Pk.close() } }
+    @JavascriptInterface fun ready() { main.post { Pk.ready = true } }
 }
 
 @SuppressLint("SetJavaScriptEnabled")
@@ -104,6 +108,7 @@ private class PkBridge {
 fun PkHost() {
     if (!Pk.open) return
     BackHandler { Pk.close() }
+    LaunchedEffect(Unit) { kotlinx.coroutines.delay(3000); Pk.ready = true }
     Box(Modifier.fillMaxSize().background(Color(0xFF070C1F)).clickable(remember { MutableInteractionSource() }, null) {}) {
         AndroidView(modifier = Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding(), factory = { ctx ->
             WebView(ctx).apply {
@@ -117,6 +122,17 @@ fun PkHost() {
                 loadUrl("file:///android_asset/pk/pk.html")
             }
         }, onRelease = { it.destroy() })
+        // mientras arranca el WebView: balón girando sobre el mismo fondo (sin pantallazo negro)
+        val a by androidx.compose.animation.core.animateFloatAsState(if (Pk.ready) 0f else 1f, androidx.compose.animation.core.tween(350), label = "pkLoad")
+        if (a > 0.01f) {
+            val spin = loopMs(900)
+            Box(Modifier.fillMaxSize().graphicsLayer { alpha = a }.background(Brush.verticalGradient(listOf(Color(0xFF0B1233), Color(0xFF121B47), Color(0xFF0F5A34)))), contentAlignment = Alignment.Center) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text("⚽", fontSize = 54.sp, modifier = Modifier.graphicsLayer { rotationZ = spin.value / 900f * 360f; translationY = -kotlin.math.abs(kotlin.math.sin(spin.value / 900f * Math.PI.toFloat())) * 40f })
+                    Text("TANDA DE PENALTIS", fontFamily = Display, fontWeight = FontWeight.ExtraBold, fontStyle = FontStyle.Italic, fontSize = 30.sp, color = Color(0xFFFFB347), modifier = Modifier.padding(top = 14.dp))
+                }
+            }
+        }
     }
 }
 

@@ -1337,3 +1337,7 @@ Idea pendiente: que la sincronización use ESPN automáticamente si Biwenger fal
 -   Dónde sale: tarjeta «Rey del penalti · mes» arriba del todo en Récords
     (top 3 + tu puesto + rey del mes anterior) y «⚽ Tanda de penaltis» en el
     menú. Premio: solo el título (sin dinero), así no importan las trampas.
+-   App 0.9.4: animación de entrada en el motor (focos, portero, balón al
+    punto y título; se salta tocando) y logro «⚽ Rey del penalti» en la Sala
+    de trofeos (11.º logro; m.pk = meses ganados, pkWins/Pk.wins). En la app,
+    pantalla de carga con balón hasta que el WebView avisa con AND.ready().
