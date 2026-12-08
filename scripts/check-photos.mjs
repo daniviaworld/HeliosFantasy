@@ -17,19 +17,23 @@ async function get(u) {
 }
 const ph = new Set();
 for (const u of [IMGP + 'players/999999991.png', IMGP + 'players/999999992.png', IMGP + 'coachs/999999991.png']) { const r = await get(u); if (r.st === 200) ph.add(r.h); console.log('genérica', u, r.st, r.n, r.h); }
-const list = cat.players.filter((p) => !p.x);
-const bad = []; let i = 0;
+const list = cat.players;
+const all = []; let i = 0;
 async function worker() {
   while (i < list.length) {
     const p = list[i++], u = url(p), r = await get(u);
-    const why = r.st !== 200 ? 'HTTP ' + r.st : ph.has(r.h) ? 'genérica' : r.n < 1500 ? 'muy pequeña' : null;
-    if (why) bad.push({ p, u, why });
+    all.push({ p, u, r });
   }
 }
 await Promise.all(Array.from({ length: 8 }, worker));
+// la imagen genérica se repite: cualquier imagen idéntica en 3 o más jugadores es la de «sin foto»
+const freq = {}; for (const x of all) if (x.r.st === 200) freq[x.r.h] = (freq[x.r.h] || 0) + 1;
+for (const [h, n] of Object.entries(freq)) if (n >= 3) { ph.add(h); console.log('imagen repetida', n, 'veces:', h); }
+const bad = [];
+for (const { p, u, r } of all) { const why = r.st !== 200 ? 'HTTP ' + r.st : ph.has(r.h) ? 'genérica' : r.n < 1500 ? 'muy pequeña' : null; if (why) bad.push({ p, u, why }); }
 bad.sort((x, y) => (x.p.t + x.p.n).localeCompare(y.p.t + y.p.n));
-console.log(`\nRevisados ${list.length} · SIN FOTO: ${bad.length}`);
-for (const { p, u, why } of bad) console.log(`  ${p.t} · ${p.n} (${p.p}) · a=${p.a}${p.b ? ' · biwenger ' + p.b : ' · sin id de Biwenger'} · ${why}`);
+console.log(`\nRevisados ${list.length} · SIN FOTO: ${bad.length} (de ellos «No disponible»: ${bad.filter((x) => x.p.x).length})`);
+for (const { p, u, why } of bad) console.log(`  ${p.x ? '[NO DISP] ' : ''}${p.t} · ${p.n} (${p.p}) · a=${p.a}${p.b ? ' · biwenger ' + p.b : ' · sin id de Biwenger'} · ${why}`);
 // ¿tendrían foto en Biwenger? (para los que hoy usan API-Football)
 let alt = 0;
 for (const { p } of bad) if (p.b && Math.abs(p.a) < 1e7) { const r = await get('https://cdn.biwenger.com/i/p/' + p.b + '.png'); if (r.st === 200 && r.n > 1500) { alt++; console.log(`  ✓ en Biwenger sí hay foto: ${p.n} (${p.b})`); } }
