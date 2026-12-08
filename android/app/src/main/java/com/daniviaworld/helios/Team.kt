@@ -89,7 +89,7 @@ fun ViewTeam() { UiState.ver;
         TStat("Plantilla", S.squad.size.toString() + "/26")
         if (liveCounts(S.rp, S.r0)) TStat("Jornada $CUR · en directo", myLive().toString() + " pts", Color(0xFF2ECC71))
         else if (lineupLocked()) TStat("Jornada $CUR", "En juego")
-        else TStat("Jornada " + (if (CUR != 0) CUR else 9) + " · cierra en", if (S.deadline > 0) cd(S.deadline - now()) else "–")
+        else DeadlineStat("Jornada " + (if (CUR != 0) CUR else 9) + " · cierra en")
         TStat("Valor equipo", fmt(teamValue()), alignEnd = true)
     }
     UTabs(listOf("lineup" to "Alineación", "squad" to "Plantilla", "pts" to "Puntos"), S.ttab) { S.ttab = it; render() }
@@ -101,6 +101,12 @@ fun ViewTeam() { UiState.ver;
 @Composable
 private fun TStat(l: String, v: String, color: Color = C.fg, alignEnd: Boolean = false) { UiState.ver;
     Column(horizontalAlignment = if (alignEnd) Alignment.End else Alignment.Start) { Small(kCase(l), size = 10.5.sp, weight = FontWeight.SemiBold); Big(v, kSize(23f, 23f, 14f).sp, color) }
+}
+/** Cuenta atrás que avanza cada segundo (como data-end de la web); solo se redibuja este número, no todo el campo. */
+@Composable
+private fun DeadlineStat(l: String) {
+    val t = rememberNow()
+    TStat(l, if (S.deadline > 0) cd(S.deadline - t) else "–")
 }
 @Composable
 fun EligWarn() { UiState.ver;
