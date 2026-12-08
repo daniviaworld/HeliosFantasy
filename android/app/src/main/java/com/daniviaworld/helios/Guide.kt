@@ -39,7 +39,7 @@ val GUIDE = listOf(
     GuideCh("🛒", "Mercado", "Pujas, ventas y ofertas", listOf(
         GP("Cada día hay un mercado de 24 horas con jugadores libres y los que otros mánagers ponen a la venta. Pujas en secreto: al cierre gana la puja más alta que se pueda pagar."),
         GP("Si pujas por un jugador de otro mánager, no lo fichas directamente: le llega una oferta y él decide si la acepta."),
-        GP("Si pones un jugador a la venta, la liga te hace ofertas al cerrar el mercado y tú eliges si aceptas. No puedes pedir más del 125 % de su valor ni quedarte con menos de 11 jugadores."),
+        GP("Si pones un jugador a la venta, la liga te hace ofertas al cerrar el mercado y tú eliges si aceptas. Si lo vendes a la liga al momento, solo te paga la mitad de su valor. No puedes pedir más del 125 % de su valor ni quedarte con menos de 11 jugadores."),
         GP("Puedes gastar algo más de tu saldo (endeudarte) hasta el límite que fije el administrador, pero recuerda: con saldo negativo no puntúas."))),
     GuideCh("💰", "Dinero y valor", "Primas y cómo cambian los precios", listOf(
         GP("Cada jornada cobras una prima por tus puntos y otra por cada jugador tuyo que entre en el 11 ideal. Las cantidades las fija el administrador."),

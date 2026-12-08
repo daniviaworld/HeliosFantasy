@@ -504,8 +504,10 @@ private fun cpuAccept(x: Map<String, Any?>) {
     Cloud.cloudNews("Vendes a $name a la liga por " + fmt(v) + ".", a, u.name + " vende a " + name + " a la liga por " + fmt(v) + ".", linkedMapOf("f" to u.uid, "t" to null, "p" to jsNum(v), "k" to "liga"))
     toast("Vendido a la liga por " + fmt(v)); render()
 }
+/** Venta inmediata a la liga: paga la mitad del valor (como en Fantasy); el valor completo, poniéndolo en el mercado. */
+fun quickSale(id: Int): Double = Math.round(VAL[id] * 50) / 100.0
 private fun sellNow(id: Int) {
-    val v = VAL[id]; val u = S.user ?: return
+    val v = quickSale(id); val u = S.user ?: return
     if (S.squad.size <= 11) { toast("Necesitas al menos 11 jugadores: no puedes vender más."); return }
     Ui.confirm("¿Vender a " + P[id].n + " a la liga por " + fmt(v) + "?\nNo se puede deshacer.") {
         if (!S.squad.contains(id)) return@confirm
@@ -550,8 +552,8 @@ fun sheetSell(id: Int) = Ui.open {
     val v0 = VAL[id]
     var v by remember { mutableStateOf(eur(v0 * 1.05)) }; var err by remember { mutableStateOf("") }
     SheetTitle("Vender a " + P[id].n)
-    Small("La liga lo compra al instante por su valor de mercado. También puedes ponerlo en el mercado para que pujen tus rivales.", modifier = Modifier.padding(top = 4.dp))
-    Btn("Vender a la liga por " + fmt(v0), "primary", full = true) { sellNow(id) }
+    Small("Si lo vendes ya, la liga paga la mitad de su valor de mercado. Para cobrar el valor completo, ponlo en el mercado: pujan tus rivales y, si nadie lo compra, la liga te hace una oferta al cierre.", modifier = Modifier.padding(top = 4.dp))
+    Btn("Vender a la liga ya por " + fmt(quickSale(id)), "primary", full = true) { sellNow(id) }
     MoneyIn("O ponlo en el mercado con precio mínimo, en euros (máximo " + fmt(askCapOf(id)) + ")", v) { v = it }
     ErrTxt(err)
     Btn("Poner en el mercado", full = true) {
@@ -574,7 +576,8 @@ fun sheetOwnAct(id: Int) {
         Kv("Valor de mercado", fmt(VAL[id]))
         if (cl) { Kv("Cláusula", fmt(clauseIn(S.pm, id))); Kv("Protección", left.ifEmpty { "ninguna" }) }
         if (inO > 0) Text("Tienes " + inO + " oferta" + (if (inO > 1) "s" else "") + " por este jugador. Míralas en Mercado → Ofertas.", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = C.fg, modifier = Modifier.padding(top = 10.dp))
-        Btn("Vender a la liga por " + fmt(VAL[id]), "primary", full = true) { sellNow(id) }
+        Btn("Vender a la liga ya por " + fmt(quickSale(id)), "primary", full = true) { sellNow(id) }
+        Small("Venta inmediata: la liga paga la mitad de su valor. Para cobrar el valor completo, ponlo en el mercado y espera su oferta.", modifier = Modifier.padding(top = 6.dp))
         Btn("Poner en el mercado", full = true) { sheetSell(id) }
         if (cl) {
             Btn("Subir cláusula", full = true) { sheetRaise(id) }
