@@ -106,7 +106,8 @@ class DesignShots {
             }
         } else rule.setContent { App() }
         if (System.getenv("DS_PITCH") != null) { clubRefresh()
-            for ((sk, pk) in listOf("helios" to "auto", "estadio" to "auto", "retro" to "auto", "neon" to "auto", "copa" to "auto", "club" to "auto", "minimal" to "auto", "holo" to "auto", "invierno" to "auto", "neon" to "clasico", "helios" to "sol")) {
+            val nuevos = listOf("rombos", "atardecer", "lluvia", "galaxia", "gala", "playa", "pixel", "roja", "punk", "cuantico").map { "helios" to it }
+            for ((sk, pk) in if (System.getenv("DS_PITCH") == "nuevos") nuevos else listOf("helios" to "auto", "estadio" to "auto", "retro" to "auto", "neon" to "auto", "copa" to "auto", "club" to "auto", "minimal" to "auto", "holo" to "auto", "invierno" to "auto", "neon" to "clasico", "helios" to "sol")) {
                 Th.skin = sk; Th.mode = "dark"; Th.pitch = pk; S.tab = "team"; S.vm = null; render(); shot("pitch-$sk-$pk")
             }
             Th.skin = "helios"; Th.pitch = "auto"; S.tab = "perfil"; render(); shot("pitch-perfil"); return

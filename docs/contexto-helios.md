@@ -1277,6 +1277,7 @@ pantalla con la web y no avanzar hasta que coincidan.
 - App: `Pitch.kt` (mismo dibujo), `Th.pitch`, `PITCHES` y `PK_SKIN` en `Theme.kt`; selector «Campo» en el perfil.
 - Helios = «Clásico» (el césped de siempre, sin cambios). Estadio, Retro→Pizarra, Neón, Copa, Mi equipo, Minimal→Plano, y temas nuevos Holograma e Invierno. «Sol de Helios» se elige a mano.
 - Solo es aspecto: no toca Firestore.
+- 8-12-2026 (app 0.9.5): 10 campos nuevos que solo se eligen a mano (no son de ningún tema): rombos «Corte en rombos», atardecer, lluvia «Bajo la lluvia» (lluvia animada), galaxia (estrellas que titilan), gala «Gala negro y oro» (mármol y destello), playa «Fútbol playa» (olas), pixel «Píxel retro», roja «La Roja ★★» (franja de la bandera y dos estrellas que laten), punk y cuantico «Cuántico» (átomo que cambia de color). Web: CSS `:root:root:root[data-pitch="k"] .pitch` + `.pdeco`; app: ramas nuevas en `Pitch.kt` (turf/decoUnder/lines/outerGlow, `newMotion` para las animadas, `PitchSwatch`). Las animaciones respetan «reducir movimiento» (web) y `Fx.on` (app).
 
 ## Jugadores desde Biwenger (7-12-2026, app 0.7.6)
 API-Football suspendió la cuenta (nov-2026). El catálogo pasa a salir de Biwenger (`cf.biwenger.com/api/v2/competitions/la-liga/data`, sin clave), con `scripts/sync-biwenger.mjs` y el workflow «Sincronizar jugadores» (solo a mano; casilla «prueba» marcada por defecto = no guarda nada y deja `biwenger-preview.json` como artefacto).

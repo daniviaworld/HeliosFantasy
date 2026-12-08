@@ -32,12 +32,17 @@ import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.vector.PathParser
+import androidx.compose.runtime.key
 import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
+import kotlin.math.abs
 import kotlin.math.asin
+import kotlin.math.cos
+import kotlin.math.sin
 import kotlin.math.max
 import kotlin.math.sqrt
 
@@ -48,7 +53,7 @@ import kotlin.math.sqrt
 @Composable
 fun Pitch(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) { UiState.ver;
     val pk = pitchKey()
-    val rad = when (pk) { "tiza" -> 14.dp; "plano" -> 22.dp; else -> 30.dp }
+    val rad = when (pk) { "tiza" -> 14.dp; "plano" -> 22.dp; "pixel" -> 8.dp; "punk" -> 10.dp; else -> 30.dp }
     val r = RoundedCornerShape(rad)
     val club = Th.club
     val pr = club?.sun?.getOrNull(0) ?: Color(0xFFC8102E); val se = club?.sun?.getOrNull(1) ?: Color.White
@@ -62,7 +67,7 @@ fun Pitch(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> 
         if (pk == "club") { val lg = TLOGO[S.fav] ?: 0L
             if (lg > 0L) AsyncImage(model = IMGP + "teams/" + lg + ".png", contentDescription = null, modifier = Modifier.align(Alignment.Center).size(58.dp).alpha(.55f))
         }
-        if (pk == "neon" || pk == "invierno") PitchMotion(pk, Modifier.matchParentSize())
+        if (pk in ANIM) key(pk) { PitchMotion(pk, Modifier.matchParentSize()) }
         Column(Modifier.fillMaxWidth().padding(start = 4.dp, end = 4.dp, top = 30.dp, bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(22.dp), content = content)
     }
 }
@@ -70,13 +75,16 @@ fun Pitch(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> 
 /** Capas con movimiento (neón: luz que barre y línea central que parpadea; invierno: nieve). Quietas si las animaciones están apagadas. */
 @Composable
 private fun PitchMotion(pk: String, modifier: Modifier) {
-    val st = if (Fx.on) rememberInfiniteTransition(label = "pitch").animateFloat(0f, 1f, infiniteRepeatable(tween(if (pk == "neon") 4000 else 9000, easing = LinearEasing), RepeatMode.Restart), label = "pk") else null
+    val dur = when (pk) { "neon" -> 4000; "lluvia" -> 550; "galaxia" -> 60000; "gala" -> 6000; "playa" -> 4000; "cuantico" -> 5000; else -> 9000 }
+    val tr = if (Fx.on) rememberInfiniteTransition(label = "pitch") else null
+    val st = tr?.animateFloat(0f, 1f, infiniteRepeatable(tween(dur, easing = LinearEasing), RepeatMode.Restart), label = "pk")
+    val sw = tr?.animateFloat(0f, 1f, infiniteRepeatable(tween(if (pk == "roja") 2600 else 3200, easing = androidx.compose.animation.core.FastOutSlowInEasing), RepeatMode.Reverse), label = "tw")
     Canvas(modifier) {
-        val t = st?.value ?: 0f
+        val t = st?.value ?: 0f; val tw = sw?.value ?: 1f
         val f = if (pk == "neon" && st != null) flick(t) else 1f
         val W = size.width; val H = size.height; val m = 13.dp.toPx()
         clipRect(m, m, W - m, H - m) {
-            if (pk == "neon") {
+            if (pk in NEWMO) newMotion(pk, t, tw, m) else if (pk == "neon") {
                 // banda de luz que baja por el campo
                 val y = -160.dp.toPx() + t * (H + 320.dp.toPx())
                 drawRect(Brush.verticalGradient(listOf(Color.Transparent, Color(0x4000F0FF), Color.Transparent), startY = y + 70.dp.toPx(), endY = y + 90.dp.toPx()), Offset(0f, y + 70.dp.toPx()), Size(W, 20.dp.toPx()))
@@ -93,6 +101,88 @@ private fun PitchMotion(pk: String, modifier: Modifier) {
                     for ((x, y, rr) in fl) drawCircle(Color.White.copy(alpha = .85f), rr.dp.toPx(), Offset(tx + ox + x.dp.toPx(), ty + oy + y.dp.toPx()))
                     tx += tile }; ty += tile }
             }
+        }
+    }
+}
+private val ANIM = setOf("neon", "invierno", "lluvia", "galaxia", "gala", "playa", "roja", "cuantico")
+private val NEWMO = setOf("lluvia", "galaxia", "gala", "playa", "roja", "cuantico")
+private fun pp(d: String): Path = PathParser().parsePathString(d).toPath()
+private val WAVE_T by lazy { pp("M0 0h80v12c-10 0-10 8-20 8s-10-8-20-8-10 8-20 8S10 12 0 12z") }
+private val WAVE_TL by lazy { pp("M0 12c10 0 10 8 20 8s10-8 20-8 10 8 20 8 10-8 20-8") }
+private val WAVE_B by lazy { pp("M0 26h80V14c-10 0-10-8-20-8s-10 8-20 8-10-8-20-8S10 14 0 14z") }
+private val WAVE_BL by lazy { pp("M0 14c10 0 10-8 20-8s10 8 20 8 10-8 20-8 10 8 20 8") }
+private val MARBLE by lazy { listOf(
+    Triple("M-10 60C60 40 90 110 150 90S250 20 320 50", Color(0x1AF0E6D2), 1.4f), Triple("M-10 70C70 55 95 120 160 100", Color(0x38E9C66B), .8f),
+    Triple("M-20 230C40 200 80 260 140 250S230 180 320 210", Color(0x17F0E6D2), 2f), Triple("M60 240C100 300 180 280 220 330S300 380 330 360", Color(0x2EE9C66B), .9f),
+    Triple("M-10 400C50 370 110 430 170 400S260 350 320 380", Color(0x14F0E6D2), 1.6f), Triple("M120 -10C130 40 100 70 130 120", Color(0x24E9C66B), .7f),
+    Triple("M200 300C220 340 190 380 230 470", Color(0x12F0E6D2), 1.2f)).map { Triple(pp(it.first), it.second, it.third) } }
+private val SPLAT_F by lazy { listOf(pp("M40 80c20-30 60-20 55 10s30 25 10 40-50 10-55-15-30-10-10-35z") to Color(0xFFFF2BD6), pp("M230 300c25-20 55 0 45 25s20 30-5 40-45-5-45-25-15-25 5-40z") to Color(0xFFB6FF00), pp("M210 60l18 40-10 2 14 34-30-38 11-2-15-34z") to Color(0xFFFFE600)) }
+private val SPLAT_S by lazy { listOf(Triple(pp("M60 360l10 22 24 2-18 15 6 24-22-13-21 13 6-24-18-15 24-2z"), Color.White, 3f), Triple(pp("M150 200q20-10 40 0t40 0"), Color(0xFFB6FF00), 4f), Triple(pp("M20 250l40 30M60 250l-40 30"), Color(0xFFFF2BD6), 5f)) }
+private fun starPath(cx: Float, cy: Float, r: Float, ins: Float = .45f): Path { val pth = Path(); for (i in 0 until 10) { val rr = if (i % 2 == 0) r else r * ins; val a = Math.toRadians((-90 + i * 36).toDouble()); val x = cx + (rr * Math.cos(a)).toFloat(); val y = cy + (rr * Math.sin(a)).toFloat(); if (i == 0) pth.moveTo(x, y) else pth.lineTo(x, y) }; pth.close(); return pth }
+private fun hue(c: Color, deg: Float): Color { val hsv = FloatArray(3); android.graphics.Color.colorToHSV(android.graphics.Color.rgb((c.red * 255).toInt(), (c.green * 255).toInt(), (c.blue * 255).toInt()), hsv); hsv[0] = (hsv[0] + deg) % 360f; return Color(android.graphics.Color.HSVToColor(hsv)).copy(alpha = c.alpha) }
+
+/** Capas con movimiento de los campos nuevos (pdeco de la web). t: bucle; tw: ida y vuelta. Con t=0 y tw=1 quedan quietas. */
+private fun DrawScope.newMotion(pk: String, t: Float, tw: Float, m: Float) {
+    val W = size.width; val H = size.height; val d = 1.dp.toPx()
+    when (pk) {
+        "lluvia" -> {
+            val streaks = listOf(floatArrayOf(10f, 2f, -4f, 16f), floatArrayOf(33f, 26f, -4f, 16f), floatArrayOf(52f, 8f, -4f, 16f), floatArrayOf(20f, 50f, -4f, 16f), floatArrayOf(46f, 56f, -4f, 16f), floatArrayOf(4f, 70f, -3f, 10f))
+            val c = Color(0x6ECDE4FF)
+            for ((sc, ox0, oy0, dx, dy) in listOf(floatArrayOf(1f, 0f, 0f, -16f, 80f), floatArrayOf(.75f, 22f, 30f, 10f, 60f))) {
+                val tw0 = 60f * sc * d; val th0 = 80f * sc * d
+                val ox = ((ox0 * d + t * dx * d) % tw0 + tw0) % tw0 - tw0; val oy = ((oy0 * d + t * dy * d) % th0 + th0) % th0 - th0
+                var ty = oy; while (ty < H) { var tx = ox; while (tx < W) {
+                    for (q in streaks) drawLine(c, Offset(tx + q[0] * sc * d, ty + q[1] * sc * d), Offset(tx + (q[0] + q[2]) * sc * d, ty + (q[1] + q[3]) * sc * d), 1.3f * d, StrokeCap.Round)
+                    tx += tw0 }; ty += th0 }
+            }
+        }
+        "galaxia" -> {
+            val a = .55f + .45f * tw
+            val dots = listOf(floatArrayOf(12f, 18f, 1.3f, 1f), floatArrayOf(48f, 70f, .9f, .7f), floatArrayOf(90f, 24f, 1.6f, 1f), floatArrayOf(130f, 60f, 1f, .8f), floatArrayOf(70f, 118f, 1.4f, 1f), floatArrayOf(20f, 100f, .8f, .6f), floatArrayOf(112f, 132f, 1.1f, .8f), floatArrayOf(140f, 8f, .8f, .6f))
+            fun spark(x: Float, y: Float, r: Float, al: Float) { val p = Path().apply { moveTo(x, y - r); lineTo(x + r * .35f, y - r * .35f); lineTo(x + r, y); lineTo(x + r * .35f, y + r * .35f); lineTo(x, y + r); lineTo(x - r * .35f, y + r * .35f); lineTo(x - r, y); lineTo(x - r * .35f, y - r * .35f); close() }; drawPath(p, Color.White.copy(alpha = al)) }
+            for ((sc, ox0, oy0, dx, dy) in listOf(floatArrayOf(1f, 0f, 0f, 150f, 300f), floatArrayOf(.6f, 70f, 40f, -20f, 220f))) {
+                val tl = 150f * sc * d
+                val ox = ((ox0 * d + t * dx * d) % tl + tl) % tl - tl; val oy = ((oy0 * d + t * dy * d) % tl + tl) % tl - tl
+                var ty = oy; while (ty < H) { var tx = ox; while (tx < W) {
+                    for (q in dots) drawCircle(Color.White.copy(alpha = q[3] * a * .9f), q[2] * sc * d, Offset(tx + q[0] * sc * d, ty + q[1] * sc * d))
+                    spark(tx + 100f * sc * d, ty + 96.6f * sc * d, 4.6f * sc * d, .95f * a); spark(tx + 34f * sc * d, ty + 43.5f * sc * d, 3.5f * sc * d, .85f * a)
+                    tx += tl }; ty += tl }
+            }
+        }
+        "gala" -> {
+            val pos = when { t < .35f -> 1f; t > .75f -> 0f; else -> 1f - androidx.compose.animation.core.FastOutSlowInEasing.transform((t - .35f) / .4f) }
+            val iw = W - 2 * m; val cx = m + 1.5f * iw - 2f * iw * pos; val hw = .27f * iw
+            rotate(25f, Offset(cx, H / 2)) { drawRect(Brush.horizontalGradient(0f to Color.Transparent, .5f to Color(0x29FFE8AA), 1f to Color.Transparent, startX = cx - hw, endX = cx + hw), Offset(cx - hw, -H), Size(2 * hw, H * 3)) }
+        }
+        "playa" -> {
+            val tl = 80f * d; val th = 26f * d; val sc = d
+            for (top in listOf(true, false)) {
+                val y = if (top) m else H - m - th
+                var x = ((if (top) t else -t) * tl) % tl - tl
+                while (x < W) { translate(x, y) { scale(sc, sc, Offset.Zero) {
+                    drawPath(if (top) WAVE_T else WAVE_B, Color(0xD924AAC8)); drawPath(if (top) WAVE_TL else WAVE_BL, Color(0xE6FFFFFF), style = Stroke(2.4f)) } }
+                    x += tl }
+            }
+        }
+        "roja" -> {
+            val iw = W - 2 * m; val ih = H - 2 * m; val bw = 120f * d; val bh = 45f * d
+            val left = m + (iw - bw) * .16f; val top = m + ih - bh - 30f * d
+            val k = 1.5f * d
+            for (sx in listOf(-14f, 14f)) {
+                val c = Offset(left + (40f + sx) * k, top + 15f * k); val r = 12f * k
+                for (i in 1..4) drawPath(starPath(c.x, c.y, r + (2f + 7f * tw) * d * i / 4f, .49f), Color(0xFFFFD23F).copy(alpha = (.1f + .14f * tw) / i))
+                val sp = starPath(c.x, c.y, r, .49f)
+                drawPath(sp, Color(0xFFFFD23F)); drawPath(sp, Color(0xFFB8860B), style = Stroke(.8f * k))
+            }
+        }
+        "cuantico" -> {
+            val iw = W - 2 * m
+            val x0 = m + .6f * iw * (-1f + 3.5f * t); val bw = .4f * iw
+            drawRect(Brush.horizontalGradient(listOf(Color.Transparent, Color(0x2E7DFFF0), Color.Transparent), startX = x0, endX = x0 + bw), Offset(x0, m), Size(bw, H - 2 * m))
+            val h = 360f * t; val c = Offset(W / 2, H / 2); val k = 1.25f * d
+            val orb = hue(Color(0x8C78FFF0), h); val cy = hue(Color(0xFF7DFFF0), h); val mg = hue(Color(0xFFFF4FD8), h)
+            for (a in listOf(0f, 60f, 120f)) rotate(a, c) { drawOval(orb, Offset(c.x - 52f * k, c.y - 16f * k), Size(104f * k, 32f * k), style = Stroke(1.1f * k)) }
+            drawCircle(cy, 5f * k, c); drawCircle(mg, 2.6f * k, Offset(c.x + 52f * k, c.y)); drawCircle(mg, 2.6f * k, Offset(c.x - 26f * k, c.y - 45f * k)); drawCircle(cy, 2.6f * k, Offset(c.x - 26f * k, c.y + 45f * k))
         }
     }
 }
@@ -119,12 +209,24 @@ private fun DrawScope.rays(c: Offset, col: Color, on: Float, every: Float, from:
     val R = sqrt(size.width * size.width + size.height * size.height)
     var a = from; while (a < to) { drawArc(col, a - 90f, on, true, Offset(c.x - R, c.y - R), Size(R * 2, R * 2)); a += every }
 }
+/** repeating-linear-gradient en ángulo (grados CSS): franjas de "on" cada "every". */
+private fun DrawScope.stripes(deg: Float, col: Color, on: Float, every: Float) {
+    val W = size.width; val H = size.height; val D = sqrt(W * W + H * H)
+    rotate(deg, Offset(W / 2, H / 2)) { var y = H / 2 - D; while (y < H / 2 + D) { drawRect(col, Offset(W / 2 - D, y), Size(2 * D, on)); y += every } }
+}
+/** Tramo p1..p2 (0..1) de un linear-gradient en ángulo (grados CSS). */
+private fun DrawScope.band(deg: Float, col: Color, p1: Float, p2: Float) {
+    val W = size.width; val H = size.height; val D = sqrt(W * W + H * H); val a = Math.toRadians(deg.toDouble())
+    val lg = (abs(W * sin(a)) + abs(H * cos(a))).toFloat()
+    rotate(deg, Offset(W / 2, H / 2)) { drawRect(col, Offset(W / 2 - D, H / 2 + lg / 2 - p2 * lg), Size(2 * D, (p2 - p1) * lg)) }
+}
+private fun DrawScope.svgScaled(block: DrawScope.() -> Unit) = scale(size.width / 300f, size.height / 460f, Offset.Zero) { block() }
 private fun DrawScope.inset(w: Float, col: Color, rad: Float, at: Float = 0f) {
     drawRoundRect(col, Offset(at + w / 2, at + w / 2), Size(size.width - 2 * at - w, size.height - 2 * at - w), CornerRadius(max(0f, rad - at - w / 2)), style = Stroke(w))
 }
 
 private fun DrawScope.outerGlow(pk: String, rad: Float, pr: Color) {
-    fun ring(w: Float, col: Color) = drawRoundRect(col, Offset(-w / 2, -w / 2), Size(size.width + w, size.height + w), CornerRadius(rad + w / 2), style = Stroke(w))
+    fun ring(w: Float, col: Color, at: Float = 0f) = drawRoundRect(col, Offset(-at - w / 2, -at - w / 2), Size(size.width + 2 * at + w, size.height + 2 * at + w), CornerRadius(rad + at + w / 2), style = Stroke(w))
     fun glow(col: Color, spread: Float, steps: Int = 8, dy: Float = 0f) { for (i in 1..steps) { val g = spread * i / steps; drawRoundRect(col.copy(alpha = col.alpha / steps), Offset(-g, -g + dy), Size(size.width + 2 * g, size.height + 2 * g), CornerRadius(rad + g)) } }
     when (pk) {
         "clasico" -> for (i in 1..8) drawRoundRect(Color(0xFF03542A).copy(alpha = .05f), Offset(-i * 2f, 10.dp.toPx() + i * 1.5f), Size(size.width + i * 4f, size.height), CornerRadius(rad + i * 2))
@@ -137,6 +239,18 @@ private fun DrawScope.outerGlow(pk: String, rad: Float, pr: Color) {
         "plano" -> { glow(Color(0x14111827), 12.dp.toPx(), dy = 6.dp.toPx()); ring(1.dp.toPx(), Color(0xFFE3E6EC)) }
         "holo" -> glow(Color(0x4D3C8CFF), 22.dp.toPx())
         "invierno" -> { glow(Color(0x593C78B4), 16.dp.toPx(), dy = 8.dp.toPx()); ring(3.dp.toPx(), Color(0xFFB9DDF5)) }
+        "rombos" -> for (i in 1..8) drawRoundRect(Color(0xFF03542A).copy(alpha = .055f), Offset(-i * 2f, 10.dp.toPx() + i * 1.5f), Size(size.width + i * 4f, size.height), CornerRadius(rad + i * 2))
+        "atardecer" -> { glow(Color(0x735A1E50), 18.dp.toPx(), dy = 12.dp.toPx()); glow(Color(0x66FF6E3C), 30.dp.toPx()); ring(2.dp.toPx(), Color(0x8CFF8C50)) }
+        "lluvia" -> { glow(Color(0x99000A19), 18.dp.toPx(), dy = 10.dp.toPx()); ring(3.dp.toPx(), Color(0xFF1B2838)) }
+        "galaxia" -> { glow(Color(0x332878FF), 40.dp.toPx()); glow(Color(0x737846FF), 22.dp.toPx()); ring(2.dp.toPx(), Color(0x808C5AFF)) }
+        "gala" -> { glow(Color(0x8C000000), 18.dp.toPx(), dy = 12.dp.toPx()); glow(Color(0x4DE9C66B), 20.dp.toPx()); ring(2.dp.toPx(), Color(0xFF8C6A22)) }
+        "playa" -> { glow(Color(0x591E78A0), 16.dp.toPx(), dy = 9.dp.toPx()); ring(3.dp.toPx(), Color(0xFF2BA9C9)) }
+        "pixel" -> { val g = 12.dp.toPx(); val o = 8.dp.toPx(); drawRect(Color(0x59000000), Offset(-g + o, -g + o), Size(size.width + 2 * g, size.height + 2 * g))
+            val w = 4.dp.toPx(); for ((i, c) in listOf(Color(0xFF1B4D2A), Color(0xFFF8F9FA), Color(0xFF212529)).withIndex()) drawRect(c, Offset(-w * (i + 1) + w / 2, -w * (i + 1) + w / 2), Size(size.width + 2 * w * (i + 1) - w, size.height + 2 * w * (i + 1) - w), style = Stroke(w)) }
+        "roja" -> { glow(Color(0x66000000), 18.dp.toPx(), dy = 12.dp.toPx()); glow(Color(0x73C60B1E), 30.dp.toPx()); ring(2.dp.toPx(), Color(0xFFFFC400)) }
+        "punk" -> { val s = 6.dp.toPx(); drawRoundRect(Color(0x99B6FF00), Offset(0f, 0f), Size(size.width + 2 * s, size.height + 2 * s), CornerRadius(rad + s))
+            ring(3.dp.toPx(), Color(0xFF111111)); ring(3.dp.toPx(), Color(0xFFFF2BD6), 3.dp.toPx()) }
+        "cuantico" -> { glow(Color(0x33DC00C8), 60.dp.toPx(), steps = 10); glow(Color(0x5900E6D2), 30.dp.toPx()); ring(2.dp.toPx(), Color(0x73FF4FD8)) }
     }
 }
 
@@ -223,6 +337,93 @@ private fun DrawScope.turf(pk: String, rad: Float, pr: Color, se: Color) {
             ell(W, H / 2, W * .14f, H * .3f, Color(0xE6FFFFFF), 1f)
             inset(3.dp.toPx(), Color(0xE6FFFFFF), rad)
         }
+        "rombos" -> {
+            drawRect(Color(0xFF11904B))
+            stripes(-45f, Color(0x29002812), 30.dp.toPx(), 60.dp.toPx())
+            stripes(45f, Color(0x13FFFFFF), 30.dp.toPx(), 60.dp.toPx())
+            vignette(.5f, Color(0x99001E0E))
+            ell(W * .08f, -H * .03f, W * .55f, H * .2f, Color(0x66FFFFEC), .72f)
+            ell(W * .92f, -H * .03f, W * .55f, H * .2f, Color(0x66FFFFEC), .72f)
+            inset(7.dp.toPx(), Color(0x66003418), rad)
+            inset(2.dp.toPx(), Color(0x38FFFFFF), rad)
+        }
+        "atardecer" -> {
+            bands(Color(0xFF2E7B3A), Color(0xFF37884A), 52.dp.toPx())
+            vignette(.5f, Color(0x8C280A1E))
+            stripes(118f, Color(0x24280A28), 70.dp.toPx(), 150.dp.toPx())
+            drawRect(Brush.verticalGradient(0f to Color(0x52FF6E3C), .35f to Color(0x1FFFA05A), .55f to Color.Transparent, .82f to Color(0x2E6E288C), 1f to Color(0x6B46146E)))
+            ell(W / 2, -H * .06f, W * .7f, H * .26f, Color(0xB3FFB060), .8f)
+            inset(2.dp.toPx(), Color(0x73FFC88C), rad)
+        }
+        "lluvia" -> {
+            bands(Color(0xFF0A5530), Color(0xFF0D6439), 52.dp.toPx())
+            vignette(.45f, Color(0xB3020C16))
+            drawRect(Brush.verticalGradient(0f to Color(0x3382AAE6), .35f to Color.Transparent, 1f to Color(0x4D0A192D)))
+            ell(W * .58f, H * .84f, W * .26f, H * .08f, Color(0x24AACDFF), 1f)
+            ell(W * .72f, H * .4f, W * .18f, H * .06f, Color(0x24AACDFF), 1f)
+            ell(W * .3f, H * .64f, W * .22f, H * .07f, Color(0x29AACDFF), 1f)
+            ell(W * .82f, H * .3f, W * .07f, H * .45f, Color(0x38D7E8FF), 1f)
+            ell(W * .18f, H * .3f, W * .07f, H * .45f, Color(0x38D7E8FF), 1f)
+            inset(2.dp.toPx(), Color(0x4DBED7FF), rad)
+        }
+        "galaxia" -> {
+            drawRect(Brush.linearGradient(listOf(Color(0xFF130A3A), Color(0xFF080520), Color(0xFF0B0E33)), start = Offset(W * .3f, 0f), end = Offset(W * .7f, H)))
+            vignette(.45f, Color(0xBF02000C))
+            ell(W * .22f, H * .8f, W * .28f, H * .14f, Color(0x2E50E6FF), .75f)
+            ell(W * .62f, H * .42f, W * .3f, H * .16f, Color(0x47FF50BE), .75f)
+            ell(W * .76f, H * .72f, W * .48f, H * .26f, Color(0x732882FF), .72f)
+            ell(W * .28f, H * .28f, W * .45f, H * .26f, Color(0x809646FF), .72f)
+            inset(1.5.dp.toPx(), Color(0x8CC8AAFF), rad)
+        }
+        "gala" -> {
+            bands(Color(0xFF121214), Color(0xFF17171A), 52.dp.toPx())
+            svgScaled { for ((p, c, w) in MARBLE) drawPath(p, c, style = Stroke(w, cap = StrokeCap.Round)) }
+            vignette(.45f, Color(0xB3000000))
+            ell(W / 2, -H * .04f, W * .6f, H * .22f, Color(0x38FFDC8C), .72f)
+            inset(2.dp.toPx(), Color(0xFFC9A24A), rad); inset(4.dp.toPx(), Color(0xFF0A0A0B), rad, 2.dp.toPx()); inset(1.dp.toPx(), Color(0x8CE9C66B), rad, 6.dp.toPx())
+        }
+        "playa" -> {
+            drawRect(Brush.verticalGradient(listOf(Color(0xFFF1D9A2), Color(0xFFE6C483))))
+            val rnd = java.util.Random(11); repeat(1400) { drawCircle(Color(0xFF734D1A).copy(alpha = .06f + rnd.nextFloat() * .14f), .5.dp.toPx() + rnd.nextFloat() * .7.dp.toPx(), Offset(rnd.nextFloat() * W, rnd.nextFloat() * H)) }
+            val rc = Offset(W * .3f, H * .6f); scale(1f, H / W, rc) { var r = 3.dp.toPx(); while (r < W * 1.6f) { drawCircle(Color(0x12A06E28), r, rc, style = Stroke(6.dp.toPx())); r += 18.dp.toPx() } }
+            vignette(.55f, Color(0x59965F1E))
+            ell(W * .8f, H * .3f, W * .4f, H * .16f, Color(0x73FFFFF0), .75f)
+            inset(3.dp.toPx(), Color(0xB3FFFFFF), rad)
+        }
+        "pixel" -> {
+            val q = 4.dp.toPx(); val tl = 4 * q
+            val dots = listOf(0 to 0, 2 to 1, 1 to 2, 3 to 3, 3 to 0, 0 to 3); val cs = listOf(Color(0xFF37B24D), Color(0xFF2B8A3E), Color(0xFF40C057), Color(0xFF2B8A3E), Color(0xFF37B24D), Color(0xFF37B24D))
+            drawRect(Color(0xFF2F9E44))
+            var ty = 0f; while (ty < H) { var tx = 0f; while (tx < W) { for ((i, d) in dots.withIndex()) drawRect(cs[i], Offset(tx + d.first * q, ty + d.second * q), Size(q, q)); tx += tl }; ty += tl }
+            bands(Color(0x17000000), Color.Transparent, 48.dp.toPx())
+        }
+        "roja" -> {
+            bands(Color(0xFF0F7F42), Color(0xFF14904B), 52.dp.toPx())
+            vignette(.5f, Color(0x8C280006))
+            band(118f, Color(0x47C60B1E), .3f, .4f); band(118f, Color(0x42FFC400), .4f, .6f); band(118f, Color(0x47C60B1E), .6f, .7f)
+            ell(W / 2, H / 2, W * .4f, H * .18f, Color(0x40FFD23F), .75f)
+            inset(3.dp.toPx(), Color(0xFFC60B1E), rad); inset(4.dp.toPx(), Color(0xFFFFC400), rad, 3.dp.toPx()); inset(3.dp.toPx(), Color(0xFFC60B1E), rad, 7.dp.toPx())
+        }
+        "punk" -> {
+            bands(Color(0xFF17151C), Color(0xFF1D1A23), 52.dp.toPx())
+            vignette(.45f, Color(0xB3000000))
+            var x = 0f; while (x < W) { drawRect(Color(0x06FFFFFF), Offset(x, 0f), Size(2.dp.toPx(), H)); x += 7.dp.toPx() }
+            svgScaled {
+                for ((p, c) in SPLAT_F) drawPath(p, c.copy(alpha = .55f))
+                for ((cx, cy, r, c) in listOf(listOf(110f, 70f, 5f, 0), listOf(30f, 140f, 3f, 0), listOf(200f, 290f, 4f, 1), listOf(285f, 380f, 6f, 1))) drawCircle((if (c == 0) Color(0xFFFF2BD6) else Color(0xFFB6FF00)).copy(alpha = .55f), r as Float, Offset(cx as Float, cy as Float))
+                for ((p, c, w) in SPLAT_S) drawPath(p, c.copy(alpha = .55f), style = Stroke(w, cap = StrokeCap.Round))
+            }
+            inset(3.dp.toPx(), Color(0xFF111111), rad); inset(2.dp.toPx(), Color(0xFFB6FF00), rad, 3.dp.toPx())
+        }
+        "cuantico" -> {
+            drawRect(Brush.verticalGradient(listOf(Color(0xFF03141A), Color(0xFF061E26), Color(0xFF03141A))))
+            vignette(.45f, Color(0xCC00040A))
+            ell(W * .7f, H * .65f, W * .4f, H * .22f, Color(0x38DC00C8), .75f)
+            ell(W * .3f, H * .35f, W * .4f, H * .22f, Color(0x4000DCC8), .75f)
+            val D = sqrt(W * W + H * H); val st = 14.dp.toPx()
+            for ((c, col) in listOf(Offset(W * .7f, H * .65f) to Color(0x14FF4FD8), Offset(W * .3f, H * .35f) to Color(0x177DFFF0))) { var r = .5.dp.toPx(); while (r < D) { drawCircle(col, r, c, style = Stroke(1.dp.toPx())); r += st } }
+            inset(1.5.dp.toPx(), Color(0x997DFFF0), rad)
+        }
     }
 }
 
@@ -284,6 +485,15 @@ private fun DrawScope.decoUnder(pk: String, logo: ImageBitmap?) {
         "holo" -> { val c = Color(0xFF7CD8FF); val a = 6.dp.toPx(); val l = 18.dp.toPx(); val t = 2.dp.toPx()
             for ((x, y, sx, sy) in listOf(listOf(m + a, m + a, 1f, 1f), listOf(W - m - a, m + a, -1f, 1f), listOf(m + a, H - m - a, 1f, -1f), listOf(W - m - a, H - m - a, -1f, -1f))) {
                 drawRect(c, Offset(if (sx > 0) x else x - l, if (sy > 0) y else y - t), Size(l, t)); drawRect(c, Offset(if (sx > 0) x else x - t, if (sy > 0) y else y - l), Size(t, l)) } }
+        "atardecer" -> clipRect(m, m, W - m, H - m) {
+            val c = Offset(W / 2, m - 4.dp.toPx()); val r = 70.dp.toPx(); val f = 1f / 70f
+            drawCircle(Brush.radialGradient(0f to Color(0xFFFFF1C4), 20 * f to Color(0xFFFFF1C4), 21 * f to Color(0xD9FFC86E), 26 * f to Color(0xD9FFC86E), 27 * f to Color(0x59FF9650), 46 * f to Color(0x59FF9650), 1f to Color.Transparent, center = c, radius = r), r, c)
+            val iw = W - 2 * m; val pw = 2.dp.toPx()
+            for (fx in listOf(.12f, .88f)) drawRect(Color(0x803C1432), Offset(m + (iw - pw) * fx, m), Size(pw, 34.dp.toPx()))
+        }
+        "gala" -> drawCircle(Color(0x29E9C66B), 42.dp.toPx(), Offset(W / 2, H / 2))
+        "pixel" -> { val s = 6.dp.toPx(); val o = 8.dp.toPx(); drawRect(Color(0xFFFFD43B), Offset(m + o, m + o), Size(s, s)); drawRect(Color(0xFFFFD43B), Offset(W - m - o - s, H - m - o - s), Size(s, s)) }
+        "punk" -> { val step = 22.dp.toPx(); for (y in listOf(m + 8.dp.toPx(), H - m - 8.dp.toPx())) { var x = m + 11.dp.toPx(); while (x < W - m) { drawCircle(Color(0xFF6C757D), 3.3.dp.toPx(), Offset(x, y)); drawCircle(Color(0xFFE9ECEF), 2.5.dp.toPx(), Offset(x, y)); x += step } } }
     }
 }
 
@@ -292,12 +502,16 @@ private fun DrawScope.lines(pk: String) {
     val W = size.width; val H = size.height
     val ln = when (pk) {
         "sol" -> Color(0xC7FFF6E1); "estadio" -> Color(0xBFFFFFFF); "tiza" -> Color(0xBFF0F4EC); "neon" -> Color(0xFF4DF6FF); "copa" -> Color(0xFFF1D27A)
-        "club" -> Color(0xBFFFFFFF); "plano" -> Color(0x59111827); "holo" -> Color(0xD978D2FF); "invierno" -> Color(0xD9D62839); else -> Color.White.copy(alpha = .58f)
+        "club" -> Color(0xBFFFFFFF); "plano" -> Color(0x59111827); "holo" -> Color(0xD978D2FF); "invierno" -> Color(0xD9D62839)
+        "rombos" -> Color(0xB8FFFFFF); "atardecer" -> Color(0xD1FFECD6); "lluvia" -> Color(0xC7EBF4FF); "galaxia" -> Color(0xE0E8DEFF); "gala" -> Color(0xFFE9C66B)
+        "playa" -> Color(0xD91460BE); "pixel" -> Color(0xFFF8F9FA); "roja" -> Color(0xD9FFF8E1); "punk" -> Color(0xFFFF2BD6); "cuantico" -> Color(0xD97DFFF0); else -> Color.White.copy(alpha = .58f)
     }
-    val glow: Color? = when (pk) { "neon" -> Color(0xFF00F0FF); "copa" -> Color(0xFFF1D27A); "holo" -> Color(0xFF78C8FF); else -> null }
+    val glow: Color? = when (pk) { "neon" -> Color(0xFF00F0FF); "copa" -> Color(0xFFF1D27A); "holo" -> Color(0xFF78C8FF); "atardecer" -> Color(0xFFFFAA64); "galaxia" -> Color(0xFF9660FF); "gala" -> Color(0xFFE9C66B); "punk" -> Color(0xFFFF2BD6); "cuantico" -> Color(0xFF00E6D2); else -> null }
+    val cln = when (pk) { "punk" -> Color(0xFFB6FF00); "cuantico" -> Color(0xFFFF4FD8); else -> ln }
+    val cglow: Color? = when (pk) { "punk" -> Color(0xFFB6FF00); "cuantico" -> Color(0xFFFF4FD8); "roja" -> Color(0xFFFFD23F); else -> glow }
     val m = 13.dp.toPx(); val L = m; val T = m; val R = W - m; val B = H - m; val iw = R - L; val lw = 2.dp.toPx()
     val a68 = 68.dp.toPx(); val a28 = 28.dp.toPx(); val rr = 34.dp.toPx(); val th0 = Math.toDegrees(asin(20.0 / 34.0)).toFloat()
-    val box = Path().apply { addRoundRect(androidx.compose.ui.geometry.RoundRect(L + 1.25.dp.toPx(), T + 1.25.dp.toPx(), R - 1.25.dp.toPx(), B - 1.25.dp.toPx(), CornerRadius(10.dp.toPx()))) }
+    val box = Path().apply { addRoundRect(androidx.compose.ui.geometry.RoundRect(L + 1.25.dp.toPx(), T + 1.25.dp.toPx(), R - 1.25.dp.toPx(), B - 1.25.dp.toPx(), CornerRadius(if (pk == "pixel") 0f else 10.dp.toPx()))) }
     val mk = Path()
     fun seg(x0: Float, y0: Float, x1: Float, y1: Float) { mk.moveTo(x0, y0); mk.lineTo(x1, y1) }
     for (top in listOf(true, false)) {
@@ -311,12 +525,12 @@ private fun DrawScope.lines(pk: String) {
     val neon = pk == "neon"
     if (glow != null) for ((a, w) in listOf(.18f to 7.dp.toPx(), .4f to 3.dp.toPx())) {
         drawPath(box, glow.copy(alpha = a), style = Stroke(2.5.dp.toPx() + w)); drawPath(mk, glow.copy(alpha = a), style = Stroke(lw + w))
-        if (!neon) drawPath(ctr, glow.copy(alpha = a), style = Stroke(lw + w))
     }
+    if (cglow != null && !neon) for ((a, w) in listOf(.18f to 7.dp.toPx(), .4f to 3.dp.toPx())) drawPath(ctr, cglow.copy(alpha = a), style = Stroke(lw + w))
     if (pk == "sol") for ((a, w) in listOf(.25f to 8.dp.toPx(), .5f to 3.dp.toPx())) drawPath(ctr, Color(0xFFFFB446).copy(alpha = a), style = Stroke(lw + w))
     drawPath(box, ln, style = Stroke(2.5.dp.toPx()))
     drawPath(mk, ln, style = Stroke(lw))
-    if (!neon) { drawPath(ctr, ln, style = Stroke(lw)); drawCircle(ln, 3.5.dp.toPx(), Offset(W / 2, H / 2)) }
+    if (!neon) { drawPath(ctr, cln, style = Stroke(lw)); drawCircle(cln, 3.5.dp.toPx(), Offset(W / 2, H / 2)) }
     for (top in listOf(true, false)) {
         drawCircle(ln, 2.9.dp.toPx(), Offset(W / 2, if (top) T + 48.dp.toPx() else B - 48.dp.toPx()))
         // portería y red
@@ -347,6 +561,17 @@ fun PitchSwatch(k: String, modifier: Modifier) {
             "plano" -> { drawRect(Color(0xFFE6ECE7)); pl = Color(0x66111827) }
             "holo" -> { drawRect(Color(0xFF0A2048)); pl = Color(0xE678D2FF) }
             "invierno" -> { drawRect(Color(0xFF2E7D54)); drawCircle(Brush.radialGradient(listOf(Color.White, Color.Transparent), Offset(W / 2, 0f), W * .4f), W * .4f, Offset(W / 2, 0f)); pl = Color(0xE6D62839) }
+            "rombos" -> { drawRect(Color(0xFF11904B)); stripes(-45f, Color(0x33002812), 7.dp.toPx(), 14.dp.toPx()); stripes(45f, Color(0x1FFFFFFF), 7.dp.toPx(), 14.dp.toPx()) }
+            "atardecer" -> { drawRect(Color(0xFF2E7B3A)); drawRect(Brush.verticalGradient(0f to Color(0x80FF6E3C), .6f to Color.Transparent, 1f to Color(0x805A1E82)))
+                drawCircle(Brush.radialGradient(0f to Color(0xFFFFE3A0), .2f to Color(0xFFFFE3A0), .22f to Color(0xB3FF9650), .45f to Color(0xB3FF9650), 1f to Color.Transparent, center = Offset(W / 2, 0f), radius = 40.dp.toPx()), 40.dp.toPx(), Offset(W / 2, 0f)); pl = Color(0xD9FFECD6) }
+            "lluvia" -> { drawRect(Color(0xFF0A5530)); var x = -H; while (x < W) { drawLine(Color(0x73CDE4FF), Offset(x + H * .27f, 0f), Offset(x, H), 1.dp.toPx()); x += 7.dp.toPx() } }
+            "galaxia" -> { drawRect(Color(0xFF0A0623)); drawCircle(Brush.radialGradient(listOf(Color(0xCC9646FF), Color.Transparent), Offset(W * .3f, H * .3f), W * .5f), W * .5f, Offset(W * .3f, H * .3f)); drawCircle(Brush.radialGradient(listOf(Color(0xB32882FF), Color.Transparent), Offset(W * .75f, H * .75f), W * .5f), W * .5f, Offset(W * .75f, H * .75f)); pl = Color(0xE6E8DEFF) }
+            "gala" -> { drawRect(Color(0xFF141416)); rotate(25f, Offset(W / 2, H / 2)) { drawRect(Brush.horizontalGradient(listOf(Color.Transparent, Color(0x40FFE8AA), Color.Transparent), W * .3f, W * .7f), Offset(W * .3f, -H), Size(W * .4f, H * 3)) }; pl = Color(0xFFE9C66B) }
+            "playa" -> { drawRect(Color(0xFFEBCB8C)); drawRect(Color(0xE624AAC8), Offset.Zero, Size(W, 5.dp.toPx())); drawRect(Color.White, Offset(0f, 5.dp.toPx()), Size(W, 2.dp.toPx())); pl = Color(0xD91460BE) }
+            "pixel" -> { val q = 4.dp.toPx(); var y = 0f; var j = 0; while (y < H) { var x = 0f; var i = 0; while (x < W) { drawRect(if ((i + j) % 2 == 0) Color(0xFF2F9E44) else Color(0xFF37B24D), Offset(x, y), Size(q, q)); x += q; i++ }; y += q; j++ }; pl = Color(0xFFF8F9FA) }
+            "roja" -> { drawRect(Color(0xFF0F7F42)); band(118f, Color(0x99C60B1E), .25f, .4f); band(118f, Color(0x99FFC400), .4f, .6f); band(118f, Color(0x99C60B1E), .6f, .75f); drawPath(starPath(W / 2, H * .35f, 4.dp.toPx(), .49f), Color(0xFFFFD23F)); pl = Color(0xE6FFF8E1) }
+            "punk" -> { drawRect(Color(0xFF17151C)); drawCircle(Color(0xFFFF2BD6), 8.dp.toPx(), Offset(W * .3f, H * .4f)); drawCircle(Color(0xFFB6FF00), 7.dp.toPx(), Offset(W * .75f, H * .7f)); pl = Color(0xFFFF2BD6) }
+            "cuantico" -> { drawRect(Color(0xFF03141A)); drawCircle(Brush.radialGradient(listOf(Color(0x80FF4FD8), Color.Transparent), Offset(W * .7f, H * .6f), W * .5f), W * .5f, Offset(W * .7f, H * .6f)); var r = .5.dp.toPx(); while (r < W) { drawCircle(Color(0x597DFFF0), r, Offset(W * .3f, H * .4f), style = Stroke(1.dp.toPx())); r += 6.dp.toPx() }; pl = Color(0xE67DFFF0) }
         }
         val m = 5.dp.toPx(); val w = 1.5.dp.toPx()
         drawRoundRect(pl, Offset(m, m), Size(W - 2 * m, H - 2 * m), CornerRadius(4.dp.toPx()), style = Stroke(w))

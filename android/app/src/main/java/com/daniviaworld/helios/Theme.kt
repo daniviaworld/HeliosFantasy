@@ -60,7 +60,9 @@ val SKINS: LinkedHashMap<String, Skin> = linkedMapOf(
 )
 /** Campos (data-pitch de la web): "auto" = el del tema; Helios lleva el clásico de siempre. */
 val PITCHES: LinkedHashMap<String, String> = linkedMapOf("auto" to "Según el tema", "clasico" to "Clásico", "sol" to "Sol de Helios", "estadio" to "Noche de estadio", "tiza" to "Pizarra", "neon" to "Neón",
-    "copa" to "Copa dorada", "club" to "Mi equipo", "plano" to "Plano", "holo" to "Holograma", "invierno" to "Invierno")
+    "copa" to "Copa dorada", "club" to "Mi equipo", "plano" to "Plano", "holo" to "Holograma", "invierno" to "Invierno",
+    "rombos" to "Corte en rombos", "atardecer" to "Atardecer", "lluvia" to "Bajo la lluvia", "galaxia" to "Galaxia", "gala" to "Gala negro y oro", "playa" to "Fútbol playa", "pixel" to "Píxel retro",
+    "roja" to "La Roja ★★", "punk" to "Punk", "cuantico" to "Cuántico")
 val PK_SKIN = mapOf("helios" to "clasico", "estadio" to "estadio", "retro" to "tiza", "neon" to "neon", "copa" to "copa", "club" to "club", "minimal" to "plano", "holo" to "holo", "invierno" to "invierno")
 fun pitchKey(): String {
     val ek = if (Th.skin == "club" && Th.club == null) "helios" else Th.skin
