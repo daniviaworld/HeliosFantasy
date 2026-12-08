@@ -532,7 +532,7 @@ fun sheetBid(id: Int) {
         if (debtPct() > 0) Small("Puedes endeudarte hasta el " + num(debtPct()) + " % del valor de tu equipo (" + fmt(debtLimit()) + ").", modifier = Modifier.padding(top = 4.dp))
         MoneyIn("Tu puja, en euros", v) { v = it }
         Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            for ((t, d) in listOf("+500.000" to 0.5, "+1.000.000" to 1.0, "+2.000.000" to 2.0)) Btn(t, modifier = Modifier.weight(1f)) { val x = parseE(v).let { if (it.isNaN()) 0.0 else it }; v = eur(x + d) }
+            for ((t, d) in listOf("+500.000" to 0.5, "+1.000.000" to 1.0, "+2.000.000" to 2.0)) QuickAdd(t, Modifier.weight(1f)) { val x = parseE(v).let { if (it.isNaN()) 0.0 else it }; v = eur(x + d) }
         }
         ErrTxt(err)
         Btn("Confirmar puja", "primary", full = true) {
@@ -1039,5 +1039,16 @@ private fun PlayerSheet(id: Int, ctx: Pair<String, Int>?, ro: Boolean) {
         val manI = mapOf0(S.rules["inj"])[a] != null; val manS = mapOf0(S.rules["sus"])[a] != null
         if (manS) Btn("Quitar la sanción marcada", full = true) { clearRule("sus", id, " ya no figura como sancionado") } else Btn("Marcar como sancionado (para toda la liga)", full = true) { sheetSus(id) }
         if (manI) Btn("Quitar la lesión marcada", full = true) { clearRule("inj", id, " ya no figura como lesionado") } else Btn("Marcar como lesionado (para toda la liga)", full = true) { sheetInj(id) }
+    }
+}
+
+/** Botón de subir la puja (+500.000…): en una línea, con la letra deportiva de las pestañas, y se reduce si no cabe (.qb de la web). */
+@Composable
+private fun RowScope.QuickAdd(t: String, modifier: Modifier, onClick: () -> Unit) { UiState.ver;
+    val r = RoundedCornerShape(if (Th.skin == "helios") 14.dp else KT.btn.dp)
+    Box(segOff(modifier.heightIn(min = 46.dp).clip(r), r).clickable { onClick() }.padding(horizontal = 6.dp), contentAlignment = Alignment.Center) {
+        FitText(t, kSize(19f, 19f, 15f), 1) { f, ok ->
+            Text(t, color = segFg(), fontFamily = Display, fontWeight = FontWeight.ExtraBold, fontStyle = FontStyle.Italic, fontSize = f.sp, maxLines = 1, softWrap = false, overflow = TextOverflow.Clip, onTextLayout = ok)
+        }
     }
 }
