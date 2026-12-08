@@ -253,8 +253,10 @@ for (const t of Object.values(bwTeams).slice(0, 2)) {
   const img = async (u) => { for (let i = 0; i < 3; i++) { try { const r = await fetch(u, { headers: UA }); const b = Buffer.from(await r.arrayBuffer()); return { st: r.status, h: createHash('md5').update(b).digest('hex'), n: b.length }; } catch (e) { await new Promise((z) => setTimeout(z, 800)); } } return null; };
   const apiUrl = (q) => 'https://media.api-sports.io/football/' + (q.p === 'ENT' ? 'coachs/' + (-q.a) : 'players/' + q.a) + '.png';
   const cand = players.filter((q) => !q.x && q.b && Math.abs(q.a) < 1e7);
+  // se miran todas las fotos de API-Football (también «No disponible»): la silueta de entrenador solo se ve repetida así
+  const look = players.filter((q) => Math.abs(q.a) < 1e7);
   const res = new Map(); let k = 0;
-  await Promise.all(Array.from({ length: 8 }, async () => { while (k < cand.length) { const q = cand[k++]; res.set(q.a, await img(apiUrl(q))); } }));
+  await Promise.all(Array.from({ length: 8 }, async () => { while (k < look.length) { const q = look[k++]; res.set(q.a, await img(apiUrl(q))); } }));
   // la silueta genérica es la imagen que más se repite (la misma para todos los que no tienen foto)
   const freq = {}; for (const r of res.values()) if (r && r.st === 200) freq[r.h] = (freq[r.h] || 0) + 1;
   const generic = new Set(Object.entries(freq).filter(([, n]) => n >= 3).map(([h]) => h));
