@@ -57,7 +57,7 @@ fun sheetMgr(n: String) {
 @Composable
 fun FndTag() { UiState.ver;
     Row(Modifier.clip(RoundedCornerShape(999.dp)).background(GoldBrush).padding(start = 6.dp, end = 8.dp, top = 3.dp, bottom = 3.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        Crown(12.dp, Color(0xFF2A1B00)); Text("Fundador", color = Color(0xFF2A1B00), fontSize = 10.5.sp, fontWeight = FontWeight.ExtraBold)
+        Crown(12.dp, Color(0xFF2A1B00)); Text("Fundador", color = Color(0xFF2A1B00), fontSize = 10.5.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, softWrap = false)
     }
 }
 @Composable
@@ -393,15 +393,15 @@ fun ViewLiga() { UiState.ver;
                 val mk = if (m.me) S.lg.admin else (adminUid != null && m.uid == adminUid)
                 val fc = favCol(m.fav)?.map { cssColor(it) }
                 val rsh = RoundedCornerShape(16.dp)
-                val shine = if (fnd) loopMs(4800) else null
-                Box(Modifier.fillMaxWidth().let { if (fnd) it.fndFrame(fc, shine!!) else if (fc != null) it.layout { me, c -> val e = 8.dp.roundToPx(); val pl = me.measure(c.copy(minWidth = c.maxWidth + 2 * e, maxWidth = c.maxWidth + 2 * e)); layout(c.maxWidth, pl.height) { pl.place(-e, 0) } }.padding(vertical = 2.dp).clip(rsh).background(Brush.horizontalGradient(0f to fc[0].copy(alpha = 0.30f), 0.62f to fc.getOrElse(1) { fc[0] }.copy(alpha = 0.15f), 1f to Color.Transparent)).padding(horizontal = 8.dp) else it }
-                    .let { if (m.me && !fnd) it.background(Brush.horizontalGradient(listOf(Cyan.copy(alpha = 0.17f), Color.Transparent))) else it }) {
+                val shine = if (fnd) loopMs(4800) else if (m.me) loopMs(5600) else null
+                Box(Modifier.fillMaxWidth().let { if (fnd) it.fndFrame(fc, shine!!, ring = m.me) else if (m.me) it.fndFrame(fc, shine!!, me = true) else if (fc != null) it.layout { me, c -> val e = 8.dp.roundToPx(); val pl = me.measure(c.copy(minWidth = c.maxWidth + 2 * e, maxWidth = c.maxWidth + 2 * e)); layout(c.maxWidth, pl.height) { pl.place(-e, 0) } }.padding(vertical = 2.dp).clip(rsh).background(Brush.horizontalGradient(0f to fc[0].copy(alpha = 0.30f), 0.62f to fc.getOrElse(1) { fc[0] }.copy(alpha = 0.15f), 1f to Color.Transparent)).padding(horizontal = 8.dp) else it }
+                    ) {
                     if (fc != null) Box(Modifier.matchParentSize()) { Box(Modifier.align(Alignment.CenterEnd).wrapContentSize(unbounded = true).offset(x = 14.dp).rotate(-8f).graphicsAlpha(0.13f)) { Crest(m.fav, 92.dp) } }
-                    if (m.me && !fnd) Box(Modifier.align(Alignment.CenterStart).width(3.dp).height(60.dp).background(Cyan))
                     Prow({ sheetMgr(m.n) }, {
-                        Box(Modifier.size(32.dp).clip(CircleShape).background(C.surface2), contentAlignment = Alignment.Center) { Text((i + 1).toString(), fontFamily = Display, fontWeight = FontWeight.ExtraBold, fontStyle = FontStyle.Italic, fontSize = 17.sp, color = C.muted) }
+                        val meC = m.me && !fnd
+                        Box(Modifier.size(32.dp).let { if (meC) it.shadow(6.dp, CircleShape, ambientColor = Cyan, spotColor = Cyan) else it }.clip(CircleShape).background(if (meC) Brush.linearGradient(listOf(Color(0xFFA5F3FC), Color(0xFF22D3EE), Color(0xFF0891B2))) else androidx.compose.ui.graphics.SolidColor(C.surface2)), contentAlignment = Alignment.Center) { Text((i + 1).toString(), fontFamily = Display, fontWeight = FontWeight.ExtraBold, fontStyle = FontStyle.Italic, fontSize = 17.sp, color = if (meC) Color(0xFF04202A) else C.muted) }
                         Spacer(Modifier.width(12.dp))
-                        if (fnd) FndAv(m.n, m.ph) else Mav(m.n, m.ph)
+                        if (fnd) FndAv(m.n, m.ph) else if (meC) MeAv(m.n, m.ph) else Mav(m.n, m.ph)
                     }, {
                         FlowRow(verticalArrangement = Arrangement.Center, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             PName(m.n, Modifier)
@@ -409,7 +409,7 @@ fun ViewLiga() { UiState.ver;
                             if (fnd) FndTag()
                             if (mk && !fnd) Text("Creador", color = C.muted, fontSize = 10.sp, fontWeight = FontWeight.Bold, modifier = Modifier.border(1.dp, C.line, RoundedCornerShape(999.dp)).padding(horizontal = 7.dp, vertical = 2.dp))
                         }
-                    }, { Text(sub, color = C.muted, fontSize = 12.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) }, { Text(main, fontFamily = Display, fontWeight = FontWeight.ExtraBold, fontStyle = FontStyle.Italic, fontSize = 23.sp, color = C.fg, maxLines = 1); Trend(pm, m, i + 1) }, last = idx == rows.size - 1 || fc != null)
+                    }, { Text(sub, color = C.muted, fontSize = 12.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) }, { Text(main, fontFamily = Display, fontWeight = FontWeight.ExtraBold, fontStyle = FontStyle.Italic, fontSize = if (main.length > 11) 20.sp else 23.sp, color = C.fg, maxLines = 1, softWrap = false); Trend(pm, m, i + 1) }, last = idx == rows.size - 1 || fc != null)
                 }
             }
         }
@@ -423,22 +423,35 @@ fun ViewLiga() { UiState.ver;
 
 /** Fila del fundador (.prow.fnd de la web): marco de oro, brillo suave y un destello que la recorre cada pocos segundos. */
 private val FndMetal = listOf(0f to Color(0xFFFFF6C2), .22f to Color(0xFFE9B91F), .44f to Color(0xFF8F5F08), .62f to Color(0xFFFFE98A), .82f to Color(0xFFC98D12), 1f to Color(0xFFFFF1A8))
-fun Modifier.fndFrame(fc: List<Color>?, shine: androidx.compose.runtime.State<Long>): Modifier {
+/** «Tú» (.prow.me de la web): el mismo marco en metal cian. */
+private val MeMetal = listOf(0f to Color(0xFFE6FCFF), .22f to Color(0xFF22D3EE), .44f to Color(0xFF0B5E7A), .62f to Color(0xFFA5F3FC), .82f to Color(0xFF0891B2), 1f to Color(0xFFCFFAFE))
+/** me = marco cian de tu fila; ring = aro cian alrededor del marco de oro (tu fila si eres el fundador). */
+fun Modifier.fndFrame(fc: List<Color>?, shine: androidx.compose.runtime.State<Long>, me: Boolean = false, ring: Boolean = false): Modifier {
     val outer = RoundedCornerShape(17.dp); val inner = RoundedCornerShape(14.dp)
+    val glow = if (me) Color(0xFF22D3EE) else Color(0xFFFFBE32); val per = if (me) 5600f else 4800f
     return this.layout { me, c -> val e = 10.dp.roundToPx(); val pl = me.measure(c.copy(minWidth = c.maxWidth + 2 * e, maxWidth = c.maxWidth + 2 * e)); layout(c.maxWidth, pl.height) { pl.place(-e, 0) } }
         .padding(vertical = 4.dp)
-        .shadow(12.dp, outer, ambientColor = Color(0xFFFFBE32), spotColor = Color(0xFFFFBE32))
-        .clip(outer).drawBehind { drawRect(Brush.linearGradient(*FndMetal.toTypedArray(), start = Offset.Zero, end = Offset(size.width, size.width))) }
+        .let { if (ring) it.shadow(10.dp, RoundedCornerShape(22.dp), ambientColor = Color(0xFF22D3EE), spotColor = Color(0xFF22D3EE)).border(2.dp, Color(0xF222D3EE), RoundedCornerShape(22.dp)).padding(5.dp) else it }
+        .shadow(12.dp, outer, ambientColor = glow, spotColor = glow)
+        .clip(outer).drawBehind { drawRect(Brush.linearGradient(*(if (me) MeMetal else FndMetal).toTypedArray(), start = Offset.Zero, end = Offset(size.width, size.width))) }
         .padding(3.dp).clip(inner).background(C.surface)
         .background(if (fc != null) Brush.horizontalGradient(0f to fc[0].copy(alpha = 0.30f), 0.62f to fc.getOrElse(1) { fc[0] }.copy(alpha = 0.15f), 1f to Color.Transparent)
-            else Brush.horizontalGradient(0f to Color(0x29FFD23F), .8f to Color.Transparent))
+            else if (me) Brush.horizontalGradient(0f to Color(0x3322D3EE), .8f to Color.Transparent) else Brush.horizontalGradient(0f to Color(0x29FFD23F), .8f to Color.Transparent))
         .drawWithContent {
             drawContent()
-            val p = shine.value / 4800f; if (p >= .4f) return@drawWithContent
+            val p = shine.value / per; if (p >= .4f) return@drawWithContent
             val e = easeInOutF(p / .4f); val w = size.width; val cx = -0.3f * w + e * 1.6f * w; val bw = .21f * w
-            drawRect(Brush.linearGradient(0f to Color.Transparent, .5f to Color(0x57FFECAA), 1f to Color.Transparent, start = Offset(cx - bw, 0f), end = Offset(cx + bw, size.height * .27f)))
+            drawRect(Brush.linearGradient(0f to Color.Transparent, .5f to (if (me) Color(0x42C8FAFF) else Color(0x57FFECAA)), 1f to Color.Transparent, start = Offset(cx - bw, 0f), end = Offset(cx + bw, size.height * .27f)))
         }
         .padding(horizontal = 8.dp)
+}
+@Composable
+fun MeAv(n: String, ph: String) { UiState.ver;
+    Box(Modifier.drawBehind {
+        val r = size.minDimension / 2
+        drawCircle(Brush.radialGradient(listOf(Color(0x9922D3EE), Color.Transparent), radius = r + 14.dp.toPx()), r + 14.dp.toPx())
+        drawCircle(Color(0xFF22D3EE), r + 2.5f.dp.toPx())
+    }) { Mav(n, ph) }
 }
 @Composable
 fun FndAv(n: String, ph: String) { UiState.ver;

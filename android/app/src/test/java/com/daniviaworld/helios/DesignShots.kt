@@ -200,6 +200,10 @@ class DesignShots {
             val old = FOUNDER_UIDS; FOUNDER_UIDS = old + S.user!!.uid
             S.tab = "liga"; S.vm = null; S.sort = "tot"; render(); shot("fundador"); FOUNDER_UIDS = old; render()
         }
+        run { // el fundador visto por otro mánager, en modo valor (la etiqueta no se parte)
+            val old = FOUNDER_UIDS; val u = S.rv.getOrNull(3)?.uid
+            if (u != null) { FOUNDER_UIDS = old + u; S.tab = "liga"; S.vm = null; S.sort = "val"; render(); shot("fundador-otro"); FOUNDER_UIDS = old; S.sort = "tot"; render() }
+        }
         run { // récords de la liga (sustituye a la carrera)
             S.tab = "liga"; S.vm = null; S.race = true; Rx.show = false; render(); shot("records"); S.race = false; render()
         }

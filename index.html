@@ -838,6 +838,13 @@ main{padding-bottom:calc(108px + env(safe-area-inset-bottom,0px))}
 @media (prefers-reduced-motion:reduce){.pcard,.splash img,.pd1::before,.mprog.hot{animation:none}}
 .pd1{padding-top:24px}
 .list.rest>.prow .pos-n{background:var(--surface2);color:var(--muted);box-shadow:none}
+/* «Tú» en la clasificación: marco metálico cian (el fundador conserva el dorado y añade un aro cian) */
+.prow.me:not(.fnd){--metalC:linear-gradient(135deg,#E6FCFF 0%,#22D3EE 22%,#0B5E7A 44%,#A5F3FC 62%,#0891B2 82%,#CFFAFE 100%);border:3px solid transparent;border-radius:17px;margin:4px -10px;width:calc(100% + 20px);box-sizing:border-box;padding:8px;background:var(--fill,linear-gradient(90deg,rgba(34,211,238,.2),transparent 80%)) padding-box,linear-gradient(var(--surface),var(--surface)) padding-box,var(--metalC) border-box;box-shadow:0 0 20px rgba(34,211,238,.32),0 4px 14px rgba(0,0,0,.28)}
+.prow.me:not(.fnd) .av{box-shadow:0 0 0 2.5px #22D3EE,0 0 14px rgba(34,211,238,.6)}
+.list>.prow.me:not(.fnd) .pos-n,.prow.me:not(.fnd) .pos-n{background:linear-gradient(135deg,#A5F3FC,#22D3EE 45%,#0891B2);color:#04202A;box-shadow:0 0 10px rgba(34,211,238,.5)}
+.prow.me:not(.fnd)::after{content:"";position:absolute;inset:0;border-radius:14px;pointer-events:none;z-index:2;background:linear-gradient(105deg,transparent 42%,rgba(200,250,255,.26) 50%,transparent 58%) no-repeat;background-size:260% 100%;animation:fndShine 5.6s ease-in-out infinite}
+.prow.fnd.me{outline:2px solid rgba(34,211,238,.95);outline-offset:3px;box-shadow:0 0 20px rgba(255,190,50,.28),0 0 16px rgba(34,211,238,.35),0 4px 14px rgba(0,0,0,.28)}
+@media (prefers-reduced-motion:reduce){.prow.me::after{animation:none;display:none}}
 .fwrap{position:absolute;inset:0;overflow:hidden;border-radius:inherit;pointer-events:none}
 .pdcr{position:absolute;right:-8px;bottom:-4px;display:flex;filter:drop-shadow(0 2px 4px rgba(0,0,0,.55));z-index:2}
 .pd1 .pdcr{right:-10px;bottom:-2px}
