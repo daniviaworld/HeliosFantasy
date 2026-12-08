@@ -245,6 +245,30 @@ for (const t of Object.values(bwTeams).slice(0, 2)) {
 { const u = 'https://media.api-sports.io/football/players/' + (live[0] && live[0].a) + '.png';
   try { const ir = await fetch(u); console.log(`Foto actual (API-Football, sin clave): ${u} → HTTP ${ir.status}`); } catch (e) { console.log('Foto actual falló:', e.message); } }
 
+// 6b) Fotos: si API-Football no tiene foto de un jugador (devuelve una silueta genérica, siempre la misma imagen) y en
+// Biwenger sí la hay, se marca pb:1 para que la web y la app usen la de Biwenger. Si algo falla, se deja como estaba.
+{
+  const { createHash } = await import('node:crypto');
+  const UA = { 'User-Agent': H['User-Agent'] };
+  const img = async (u) => { for (let i = 0; i < 3; i++) { try { const r = await fetch(u, { headers: UA }); const b = Buffer.from(await r.arrayBuffer()); return { st: r.status, h: createHash('md5').update(b).digest('hex'), n: b.length }; } catch (e) { await new Promise((z) => setTimeout(z, 800)); } } return null; };
+  const apiUrl = (q) => 'https://media.api-sports.io/football/' + (q.p === 'ENT' ? 'coachs/' + (-q.a) : 'players/' + q.a) + '.png';
+  const cand = players.filter((q) => !q.x && q.b && Math.abs(q.a) < 1e7);
+  const res = new Map(); let k = 0;
+  await Promise.all(Array.from({ length: 8 }, async () => { while (k < cand.length) { const q = cand[k++]; res.set(q.a, await img(apiUrl(q))); } }));
+  // la silueta genérica es la imagen que más se repite (la misma para todos los que no tienen foto)
+  const freq = {}; for (const r of res.values()) if (r && r.st === 200) freq[r.h] = (freq[r.h] || 0) + 1;
+  const generic = new Set(Object.entries(freq).filter(([, n]) => n >= 3).map(([h]) => h));
+  let on = 0, off = 0, sinFoto = [];
+  for (const q of cand) {
+    const r = res.get(q.a); if (!r) continue; // no se pudo comprobar: se deja como estaba
+    const noApi = r.st !== 200 || generic.has(r.h) || r.n < 1500;
+    if (!noApi) { if (q.pb) { delete q.pb; off++; } continue; }
+    const bw = await img('https://cdn.biwenger.com/i/p/' + q.b + '.png');
+    if (bw && bw.st === 200 && bw.n > 1500) { if (!q.pb) on++; q.pb = 1; } else { if (q.pb) { delete q.pb; off++; } sinFoto.push(`${q.n} (${q.t})`); }
+  }
+  console.log(`\n== FOTOS: ${players.filter((q) => q.pb).length} jugadores usan la foto de Biwenger (nuevos ${on}, quitados ${off}); sin foto en ningún sitio: ${sinFoto.length}${sinFoto.length ? ' → ' + sinFoto.join(', ') : ''}`);
+}
+
 // 7) Seguridad y guardado
 const doc = { ...prev, players };
 delete doc.updatedAt;

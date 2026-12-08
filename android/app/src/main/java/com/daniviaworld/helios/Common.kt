@@ -54,7 +54,8 @@ import coil.compose.AsyncImage
 
 const val IMGP = "https://media.api-sports.io/football/"
 // foto: los jugadores que entraron desde Biwenger (id >= 10.000.000, o <= -10.000.000 si son entrenadores) usan la foto de Biwenger
-fun pimgUrl(p: Pl): String = if (p.b != 0L && kotlin.math.abs(p.a) >= 10_000_000L) "https://cdn.biwenger.com/i/p/" + p.b + ".png" else IMGP + (if (p.p == "ENT") "coachs/" + (-p.a) else "players/" + p.a) + ".png"
+/** pb: API-Football no tiene foto de ese jugador (sale la silueta) y se usa la de Biwenger. */
+fun pimgUrl(p: Pl): String = if (p.b != 0L && (kotlin.math.abs(p.a) >= 10_000_000L || p.pb)) "https://cdn.biwenger.com/i/p/" + p.b + ".png" else IMGP + (if (p.p == "ENT") "coachs/" + (-p.a) else "players/" + p.a) + ".png"
 
 fun hslColor(h: Float, s: Float, l: Float): Color {
     val c = (1f - Math.abs(2f * l - 1f)) * s

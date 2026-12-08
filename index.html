@@ -2019,7 +2019,8 @@ var JC=[];
 var REAL=false,IDX={},TLOGO={},CATERR='',catBusy=false;
 var IMGP='https://media.api-sports.io/football/';
 // foto: los jugadores que entraron desde Biwenger (id >= 10.000.000, o <= -10.000.000 si son entrenadores) usan la foto de Biwenger
-function pimgUrl(q){return (q.b&&Math.abs(q.a)>=1e7)?'https://cdn.biwenger.com/i/p/'+q.b+'.png':IMGP+(q.p==='ENT'?'coachs/'+(-q.a):'players/'+q.a)+'.png'}
+// pb: API-Football no tiene foto de ese jugador (sale la silueta) y se usa la de Biwenger
+function pimgUrl(q){return (q.b&&(Math.abs(q.a)>=1e7||q.pb))?'https://cdn.biwenger.com/i/p/'+q.b+'.png':IMGP+(q.p==='ENT'?'coachs/'+(-q.a):'players/'+q.a)+'.png'}
 var AVAIL=null,IDEAL={},FIX=null,PTS=null,LIVE=null,LAST=0,CUR=0,ptsT=null,lastPts=0;
 function isLate(m){return m.st==='ppd'||(m.st==='pre'&&+new Date(m.d)<Date.now()-6*3600e3)}
 function coreFx(){
@@ -2245,7 +2246,7 @@ function realJornadas(p){
 function applyCatalog(cat){
   var tn={},tl={};
   cat.teams.forEach(function(t){tn[t.c]=t.n;tl[t.c]=t.i});
-  P=cat.players.map(function(r,i){return {id:i,a:r.a,n:r.n,t:r.t,p:r.p,v:r.v,pts:0,f:[0,0,0,0,0],num:r.num,real:true,x:r.x?1:0,b:r.b||0}});
+  P=cat.players.map(function(r,i){return {id:i,a:r.a,n:r.n,t:r.t,p:r.p,v:r.v,pts:0,f:[0,0,0,0,0],num:r.num,real:true,x:r.x?1:0,b:r.b||0,pb:r.pb?1:0}});
   VAL=P.map(function(p){return p.v});
   HIST=P.map(function(p){var a=[];for(var k=0;k<15;k++)a.push(p.v);return a});
   IDX={};P.forEach(function(p){IDX[p.a]=p.id});

@@ -6,7 +6,7 @@ admin.initializeApp({ credential: admin.credential.cert(JSON.parse(process.env.F
 const db = admin.firestore();
 const cat = (await db.doc('catalog/main').get()).data();
 const IMGP = 'https://media.api-sports.io/football/';
-const url = (q) => (q.b && Math.abs(q.a) >= 1e7) ? 'https://cdn.biwenger.com/i/p/' + q.b + '.png' : IMGP + (q.p === 'ENT' ? 'coachs/' + (-q.a) : 'players/' + q.a) + '.png';
+const url = (q) => (q.b && (Math.abs(q.a) >= 1e7 || q.pb)) ? 'https://cdn.biwenger.com/i/p/' + q.b + '.png' : IMGP + (q.p === 'ENT' ? 'coachs/' + (-q.a) : 'players/' + q.a) + '.png';
 const H = { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/124 Safari/537.36' };
 async function get(u) {
   for (let i = 0; i < 3; i++) {
