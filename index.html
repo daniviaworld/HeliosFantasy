@@ -2385,11 +2385,17 @@ function signShow(){
 function signCheck(){
   try{
     if(!REAL||!S.mLoaded||loadingLeague||S.dr||!S.squad||!S.squad.length){return}
-    var key=S.lg.id;
-    if(!S.sqSeen||S.sqSeenLg!==key){S.sqSeen=S.squad.slice();S.sqSeenLg=key;return}
-    var fresh=S.squad.filter(function(i){return S.sqSeen.indexOf(i)<0&&P[i]&&P[i].p!=='ENT'});
-    S.sqSeen=S.squad.slice();
-    if(fresh.length){fresh.forEach(function(i){SIGNQ.push(i)});signShow()}
+    // con la pestaña oculta no se mira: así la animación no se pierde en segundo plano
+    if(document.hidden)return;
+    // la última plantilla vista se guarda en el móvil (por id a): si el mercado cerró con la app cerrada, al abrirla sale igual
+    var key=S.lg.id,sk='helios.sq.'+(S.user?S.user.uid:'')+'.'+key,cur=S.squad.map(toA).filter(function(a){return a!=null}).map(String);
+    if(!S.sqSeen||S.sqSeenLg!==key){var st=null;try{st=localStorage.getItem(sk)}catch(e){}S.sqSeenLg=key;
+      if(st==null){S.sqSeen=cur;try{localStorage.setItem(sk,cur.join(','))}catch(e){}return}
+      S.sqSeen=st?st.split(','):[]}
+    var fresh=S.squad.filter(function(i){var a=toA(i);return a!=null&&S.sqSeen.indexOf(String(a))<0&&P[i]&&P[i].p!=='ENT'});
+    S.sqSeen=cur;try{localStorage.setItem(sk,cur.join(','))}catch(e){}
+    // muchos de golpe = plantilla nueva (liga reiniciada, draft): sin animación
+    if(fresh.length&&fresh.length<=6){fresh.forEach(function(i){SIGNQ.push(i)});signShow()}
   }catch(e){}
 }
 function liveCheck(){
@@ -2425,7 +2431,7 @@ function beat(){
 }
 function beatStart(){
   beat();
-  if(!BEATT){BEATT=setInterval(beat,300000);document.addEventListener('visibilitychange',function(){if(!document.hidden)beat()})}
+  if(!BEATT){BEATT=setInterval(beat,300000);document.addEventListener('visibilitychange',function(){if(!document.hidden){beat();signCheck()}})}
 }
 function softRender(){var a=document.activeElement;if(a&&(a.tagName==='INPUT'||a.tagName==='SELECT')&&$('#view').contains(a))return;render();signCheck();liveCheck()}
 function mergeRules(r){var d={anon:false,perDay:18,bonus:0.01,src:'helios',budget:40,cap:false,clause:false,debt:20,ideal:0,clubMax:0,offerDays:2,lockDays:14,clauseMult:1.5,clauseGiven:0,clauseTaken:0,clauseLock:true,clauseDouble:false,copa:null,cl:null,inj:{},sus:{},start:'random'},o={};Object.keys(d).forEach(function(k){o[k]=(r&&r[k]!==undefined)?JSON.parse(JSON.stringify(r[k])):d[k]});if(!(o.perDay>=18))o.perDay=18;return o}

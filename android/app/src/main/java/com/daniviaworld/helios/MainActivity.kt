@@ -23,6 +23,6 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); takeTag(intent); Push.openTag() }
     private fun takeTag(i: Intent?) { i?.getStringExtra("tag")?.let { Push.pendingTag = it } }
     override fun onDestroy() { if (Push.askPerm != null) Push.askPerm = null; super.onDestroy() }
-    override fun onResume() { super.onResume(); Cloud.onResume(); if (Push.on && !Push.allowed()) { Push.on = false; render() } }
-    override fun onPause() { super.onPause(); Cloud.saveNow() }
+    override fun onResume() { super.onResume(); Ui.fg = true; Cloud.onResume(); try { Ui.signCheck() } catch (e: Exception) {}; if (Push.on && !Push.allowed()) { Push.on = false; render() } }
+    override fun onPause() { super.onPause(); Ui.fg = false; Cloud.saveNow() }
 }

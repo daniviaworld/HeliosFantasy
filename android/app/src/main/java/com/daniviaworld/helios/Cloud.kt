@@ -284,7 +284,7 @@ object Cloud {
         if (S.lg.id == id && !loadingLeague && unsubs["members"] != null) { S.tab = "liga"; render(); return }
         saveNow(); detachMembers()
         val rules = mergeRules(mapOf0(LD[id]?.get("rules")))
-        Ui.sqSeen = null; S.mLoaded = false; Ui.lvSeen = null; S.admOpen = false; S.lg = l; S.tab = "liga"; S.rv = emptyList(); S.mkt = null; S.mktRound = null; S.bidsRaw = null; S.rev = 0; mktInit = false; SEED_EX = emptyList()
+        Ui.sqSeen = null; Ui.sqSeenA = null; S.mLoaded = false; Ui.lvSeen = null; S.admOpen = false; S.lg = l; S.tab = "liga"; S.rv = emptyList(); S.mkt = null; S.mktRound = null; S.bidsRaw = null; S.rev = 0; mktInit = false; SEED_EX = emptyList()
         leagueInit(rules)
         loadingLeague = true; lastSaved = ""; render()
         val ref = lg(id); val col = ref.collection("members")

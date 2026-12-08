@@ -65,6 +65,9 @@ object Ui {
     var signId by mutableStateOf<Int?>(null)
     var liveFx = mutableStateListOf<Pair<Long, String>>()
     var sqSeen: List<Int>? = null
+    var sqSeenA: List<Long>? = null
+    /** La app está delante (MainActivity onResume/onPause). */
+    var fg = true
     var sqSeenLg: String? = null
     var lvSeen: Map<Int, Int>? = null
     private val signQ = ArrayList<Int>()
@@ -88,11 +91,21 @@ object Ui {
     fun signCheck() {
         try {
             if (!REAL || !S.mLoaded || Cloud.loadingLeague || S.dr || S.squad.isEmpty()) return
-            val key = S.lg.id
-            if (sqSeen == null || sqSeenLg != key) { sqSeen = S.squad.toList(); sqSeenLg = key; return }
-            val fresh = S.squad.filter { !sqSeen!!.contains(it) && P[it].p != "ENT" }
-            sqSeen = S.squad.toList()
-            if (fresh.isNotEmpty()) { signQ.addAll(fresh); signShow() }
+            // con la app en segundo plano no se mira: así la animación no se pierde (se mira al volver, en onResume)
+            if (!fg) return
+            // la última plantilla vista se guarda en el móvil (por id a): si el mercado cerró con la app cerrada, al abrirla sale igual
+            val key = S.lg.id; val sk = "helios.sq." + (S.user?.uid ?: "") + "." + key
+            val cur = S.squad.map { P[it].a }
+            if (sqSeenA == null || sqSeenLg != key) {
+                sqSeenLg = key; val st = Prefs.get(sk)
+                if (st == null) { sqSeenA = cur; Prefs.set(sk, cur.joinToString(",")); return }
+                sqSeenA = if (st.isEmpty()) emptyList() else st.split(",").mapNotNull { it.toLongOrNull() }
+            }
+            val seen = sqSeenA!!.toHashSet()
+            val fresh = S.squad.filter { !seen.contains(P[it].a) && P[it].p != "ENT" }
+            sqSeenA = cur; Prefs.set(sk, cur.joinToString(","))
+            // muchos de golpe = plantilla nueva (liga reiniciada, draft): sin animación
+            if (fresh.isNotEmpty() && fresh.size <= 6) { signQ.addAll(fresh); signShow() }
         } catch (e: Exception) {}
     }
     // puntos en directo que cambian
