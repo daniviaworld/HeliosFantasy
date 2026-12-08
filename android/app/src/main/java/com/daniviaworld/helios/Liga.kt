@@ -394,7 +394,7 @@ fun ViewLiga() { UiState.ver;
                 val fc = favCol(m.fav)?.map { cssColor(it) }
                 val rsh = RoundedCornerShape(16.dp)
                 val shine = if (fnd) loopMs(4800) else if (m.me) loopMs(5600) else null
-                Box(Modifier.fillMaxWidth().let { if (fnd) it.fndFrame(fc, shine!!, ring = m.me) else if (m.me) it.fndFrame(fc, shine!!, me = true) else if (fc != null) it.layout { me, c -> val e = 8.dp.roundToPx(); val pl = me.measure(c.copy(minWidth = c.maxWidth + 2 * e, maxWidth = c.maxWidth + 2 * e)); layout(c.maxWidth, pl.height) { pl.place(-e, 0) } }.padding(vertical = 2.dp).clip(rsh).background(Brush.horizontalGradient(0f to fc[0].copy(alpha = 0.30f), 0.62f to fc.getOrElse(1) { fc[0] }.copy(alpha = 0.15f), 1f to Color.Transparent)).padding(horizontal = 8.dp) else it }
+                Box(Modifier.fillMaxWidth().let { if (fnd) it.fndFrame(fc, shine!!) else if (m.me) it.fndFrame(fc, shine!!, me = true) else if (fc != null) it.layout { me, c -> val e = 8.dp.roundToPx(); val pl = me.measure(c.copy(minWidth = c.maxWidth + 2 * e, maxWidth = c.maxWidth + 2 * e)); layout(c.maxWidth, pl.height) { pl.place(-e, 0) } }.padding(vertical = 2.dp).clip(rsh).background(Brush.horizontalGradient(0f to fc[0].copy(alpha = 0.30f), 0.62f to fc.getOrElse(1) { fc[0] }.copy(alpha = 0.15f), 1f to Color.Transparent)).padding(horizontal = 8.dp) else it }
                     ) {
                     if (fc != null) Box(Modifier.matchParentSize()) { Box(Modifier.align(Alignment.CenterEnd).wrapContentSize(unbounded = true).offset(x = 14.dp).rotate(-8f).graphicsAlpha(0.13f)) { Crest(m.fav, 92.dp) } }
                     Prow({ sheetMgr(m.n) }, {
@@ -425,13 +425,12 @@ fun ViewLiga() { UiState.ver;
 private val FndMetal = listOf(0f to Color(0xFFFFF6C2), .22f to Color(0xFFE9B91F), .44f to Color(0xFF8F5F08), .62f to Color(0xFFFFE98A), .82f to Color(0xFFC98D12), 1f to Color(0xFFFFF1A8))
 /** «Tú» (.prow.me de la web): el mismo marco en metal cian. */
 private val MeMetal = listOf(0f to Color(0xFFE6FCFF), .22f to Color(0xFF22D3EE), .44f to Color(0xFF0B5E7A), .62f to Color(0xFFA5F3FC), .82f to Color(0xFF0891B2), 1f to Color(0xFFCFFAFE))
-/** me = marco cian de tu fila; ring = aro cian alrededor del marco de oro (tu fila si eres el fundador). */
-fun Modifier.fndFrame(fc: List<Color>?, shine: androidx.compose.runtime.State<Long>, me: Boolean = false, ring: Boolean = false): Modifier {
+/** me = marco cian de tu fila (si eres el fundador se queda el de oro). */
+fun Modifier.fndFrame(fc: List<Color>?, shine: androidx.compose.runtime.State<Long>, me: Boolean = false): Modifier {
     val outer = RoundedCornerShape(17.dp); val inner = RoundedCornerShape(14.dp)
     val glow = if (me) Color(0xFF22D3EE) else Color(0xFFFFBE32); val per = if (me) 5600f else 4800f
     return this.layout { me, c -> val e = 10.dp.roundToPx(); val pl = me.measure(c.copy(minWidth = c.maxWidth + 2 * e, maxWidth = c.maxWidth + 2 * e)); layout(c.maxWidth, pl.height) { pl.place(-e, 0) } }
         .padding(vertical = 4.dp)
-        .let { if (ring) it.shadow(10.dp, RoundedCornerShape(22.dp), ambientColor = Color(0xFF22D3EE), spotColor = Color(0xFF22D3EE)).border(2.dp, Color(0xF222D3EE), RoundedCornerShape(22.dp)).padding(5.dp) else it }
         .shadow(12.dp, outer, ambientColor = glow, spotColor = glow)
         .clip(outer).drawBehind { drawRect(Brush.linearGradient(*(if (me) MeMetal else FndMetal).toTypedArray(), start = Offset.Zero, end = Offset(size.width, size.width))) }
         .padding(3.dp).clip(inner).background(C.surface)
