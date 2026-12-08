@@ -218,8 +218,8 @@ object Cloud {
     }
 
     fun detachMembers() {
-        S.clog = emptyList(); S.ann = Ann(); S.deals = emptyList(); S.bpub = emptyList(); S.rsnap = emptyMap(); S.rsLoaded = false
-        for (k in listOf("members", "market", "news", "deals", "bidpub", "rounds", "draft", "clog", "ann")) unsubs.remove(k)?.remove()
+        S.clog = emptyList(); S.ann = Ann(); S.deals = emptyList(); S.bpub = emptyList(); S.rsnap = emptyMap(); S.rsLoaded = false; S.pkd = emptyMap()
+        for (k in listOf("members", "market", "news", "deals", "bidpub", "rounds", "draft", "clog", "ann", "pk")) unsubs.remove(k)?.remove()
         LL.detach()
     }
     fun detachAll() { for (r in unsubs.values) r.remove(); unsubs.clear() }
@@ -361,6 +361,8 @@ object Cloud {
             S.deals = qs.documents.map { d -> val x = LinkedHashMap(d.data ?: emptyMap()); x["id"] = d.id; x }; softRender()
         }
         S.bpub = emptyList(); S.rsnap = emptyMap(); S.rsLoaded = false
+        S.pkd = emptyMap()
+        unsubs["pk"] = ref.collection("pk").addSnapshotListener { qs, _ -> if (qs == null || S.lg.id != id) return@addSnapshotListener; S.pkd = qs.documents.associate { it.id to (it.data ?: emptyMap()) }; softRender() }
         unsubs["bidpub"] = ref.collection("bidpub").addSnapshotListener { qs, _ -> if (qs == null || S.lg.id != id) return@addSnapshotListener; S.bpub = qs.documents.mapNotNull { it.data }; softRender() }
         unsubs["rounds"] = ref.collection("rounds").addSnapshotListener { qs, e ->
             if (S.lg.id != id) return@addSnapshotListener

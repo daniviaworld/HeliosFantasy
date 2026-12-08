@@ -112,6 +112,17 @@ service cloud.firestore {
         allow delete: if isAdmin(lid);
       }
 
+      // Tanda de penaltis (minijuego): cada mánager escribe solo su ficha {d, n, h, ts}; la lee toda la liga
+      match /pk/{uid} {
+        allow read: if isMember(lid);
+        allow create, update: if signedIn() && request.auth.uid == uid && isMember(lid)
+          && request.resource.data.keys().hasOnly(['d', 'n', 'h', 'ts'])
+          && request.resource.data.d is string && request.resource.data.d.size() == 10
+          && request.resource.data.n is int && request.resource.data.n >= 0 && request.resource.data.n <= 3
+          && request.resource.data.h is map && request.resource.data.h.size() <= 60;
+        allow delete: if signedIn() && (request.auth.uid == uid || isAdmin(lid));
+      }
+
       // Registro de clausulazos (lo escribe solo el servidor)
       // anuncios de la Copa: los ve la liga, solo los edita el administrador
       match /announce/{id} {

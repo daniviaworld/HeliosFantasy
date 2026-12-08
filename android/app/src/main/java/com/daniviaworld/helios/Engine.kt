@@ -148,6 +148,7 @@ object S {
     var mLoaded = false
     var deals: List<Map<String, Any?>> = emptyList()
     var bpub: List<Map<String, Any?>> = emptyList()
+    var pkd: Map<String, Map<String, Any?>> = emptyMap()
     var draft: Map<String, Any?>? = null
     var clog: List<Map<String, Any?>> = emptyList()
     var ann = Ann()

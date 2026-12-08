@@ -177,6 +177,7 @@ fun App() {
             // el marcador flotante va siempre encima del menú (que ya incluye la barra de gestos/botones de Android)
             CplFloat(Modifier.align(Alignment.BottomCenter).then(if (showNav) Modifier.padding(bottom = navDp + 8.dp) else Modifier.navigationBarsPadding().padding(bottom = 16.dp)).onSizeChanged { BotH.cpl.intValue = it.height })
             TroHost()
+            PkHost()
             DuelHost()
             ToastHost(Modifier.align(Alignment.BottomCenter).padding(bottom = (if (showNav) navDp else 0.dp) + 22.dp).navigationBarsPadding(), clock)
             LiveFx(Modifier.align(Alignment.TopEnd).padding(top = 90.dp, end = 12.dp), clock)
@@ -439,6 +440,7 @@ fun sheetMenu() = Ui.open {
         fun go(t: String) { S.vm = null; S.tab = t; Ui.close(); render() }
         if (S.user != null) MenuRow("Mi perfil", "Tu foto, equipo favorito, modo claro u oscuro y cuenta") { go("perfil") }
         if (S.user != null) MenuRow("🆔 Carnet de mánager", "Tu categoría, tu carrera y cómo subir") { sheetCarnet() }
+        if (S.user != null && S.lg.id != null) MenuRow("⚽ Tanda de penaltis", "Minijuego: sé el rey del penalti del mes en tu liga") { Pk.openGame() }
         if (REAL && withCmp("copa") { copaCfg() } != null) MenuRow("🏆 Copa", "Cuadro y tu próximo cruce") { go("copa") }
         if (REAL && withCmp("cl") { copaCfg() } != null) MenuRow("⭐ Champions", "Cuadro y tu próximo cruce") { go("cl") }
         if (REAL && S.lg.id != null) MenuRow("⚔️ Liga de ligas", "Tu liga contra otras ligas") { go("ll") }

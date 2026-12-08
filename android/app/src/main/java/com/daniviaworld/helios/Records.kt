@@ -81,6 +81,7 @@ private fun Modifier.rxCard() = this.clip(RxShape).background(C.surface).border(
 @Composable
 fun RecBox() { UiState.ver
     val X = rxData()
+    PkCard()
     if (X == null) { Small("Los récords aparecen cuando se hayan cerrado al menos dos jornadas.", size = 14.sp, modifier = Modifier.padding(horizontal = 2.dp, vertical = 14.dp)); return }
     Column(Modifier.padding(top = 6.dp)) {
         RxH("Tu temporada")

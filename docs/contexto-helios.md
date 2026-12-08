@@ -1320,3 +1320,20 @@ Idea pendiente: que la sincronización use ESPN automáticamente si Biwenger fal
   · 52 posiciones cambiadas a las de Biwenger (sync-players con «posiciones»; copia en catalog/backup-202612072252).
   · Redesplegar Functions 0.8.2 (market-lib nuevo) antes del 11-12.
 - Puntos DAZN reales que faltan para afinar los cortes: Pedri, Koundé, Mbappé y Courtois (J15).
+
+### Tanda de penaltis (minijuego) — HECHO el 8-12-2026 (web y app 0.9.3)
+
+-   Juego de chutar penaltis deslizando el dedo: el balón va donde se suelta
+    el dedo (mirilla), la potencia sale del tramo más rápido del gesto y la
+    curva del gesto solo dobla la trayectoria. Gol 1 punto, escuadra 2; con 3
+    fallos se acaba; el portero mejora con cada gol.
+-   Motor: `var PKG=(function(){...})()` dentro de index.html. La app usa EL
+    MISMO código en un WebView: `android/app/src/main/assets/pk/pk.html`
+    (puente `AND` en Pk.kt). Si se toca el motor, copiarlo igual en los dos.
+-   Datos: `leagues/{id}/pk/{uid}` = {d:'AAAA-MM-DD' (fecha local), n:
+    intentos ese día (máx. 3), h:{'AAAA-MM': mejor puntuación}, ts}. Cada uno
+    escribe solo el suyo (regla en firestore.rules: hay que publicarla).
+    El intento se apunta al empezar la tanda (salir no lo devuelve).
+-   Dónde sale: tarjeta «Rey del penalti · mes» arriba del todo en Récords
+    (top 3 + tu puesto + rey del mes anterior) y «⚽ Tanda de penaltis» en el
+    menú. Premio: solo el título (sin dinero), así no importan las trampas.
