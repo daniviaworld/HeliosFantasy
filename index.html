@@ -2426,7 +2426,7 @@ function beatStart(){
   if(!BEATT){BEATT=setInterval(beat,300000);document.addEventListener('visibilitychange',function(){if(!document.hidden)beat()})}
 }
 function softRender(){var a=document.activeElement;if(a&&(a.tagName==='INPUT'||a.tagName==='SELECT')&&$('#view').contains(a))return;render();signCheck();liveCheck()}
-function mergeRules(r){var d={anon:false,perDay:18,bonus:0.01,src:'helios',budget:40,cap:false,clause:false,debt:20,ideal:0,clubMax:0,offerDays:2,lockDays:14,clauseMult:1.5,clauseGiven:0,clauseTaken:0,clauseLock:true,clauseDouble:false,copa:null,cl:null,inj:{},sus:{},start:'random'},o={};Object.keys(d).forEach(function(k){o[k]=(r&&r[k]!==undefined)?r[k]:d[k]});if(!(o.perDay>=18))o.perDay=18;return o}
+function mergeRules(r){var d={anon:false,perDay:18,bonus:0.01,src:'helios',budget:40,cap:false,clause:false,debt:20,ideal:0,clubMax:0,offerDays:2,lockDays:14,clauseMult:1.5,clauseGiven:0,clauseTaken:0,clauseLock:true,clauseDouble:false,copa:null,cl:null,inj:{},sus:{},start:'random'},o={};Object.keys(d).forEach(function(k){o[k]=(r&&r[k]!==undefined)?JSON.parse(JSON.stringify(r[k])):d[k]});if(!(o.perDay>=18))o.perDay=18;return o}
 function payload(){return {uid:S.user.uid,name:S.user.name,fav:S.fav||'',cash:+S.cash.toFixed(2),v:REAL?2:1,rev:S.rev||0,coach:REAL?(S.coach!=null?toA(S.coach):null):null,cap:REAL?(S.cap!=null?toA(S.cap):null):null,selling:(function(){var o={};if(REAL)S.listings.forEach(function(l){if(l.seller==='Tú'&&P[l.id])o[P[l.id].a]=l.ask});return o})(),squad:S.squad.map(toA),lineup:{POR:S.lineup.POR.map(toA),DEF:S.lineup.DEF.map(toA),MED:S.lineup.MED.map(toA),DEL:S.lineup.DEL.map(toA)},role:(function(){var o={};Object.keys(S.role).forEach(function(k){var a=toA(+k);if(a!=null)o[a]=S.role[k]});return o})(),formation:S.formation,bo:(REAL?benchAll().map(toA):[]),saved:S.saved,tot:S.myTot,j:(function(){var ks=Object.keys(S.rp||{}).map(Number).sort(function(a,b){return a-b});return REAL?(ks.length?S.rp[ks[ks.length-1]]:0):lineupPts()})(),rp:S.rp||{},adv:S.adv||{},r0:S.r0==null?null:S.r0,pm:S.pm||{},shAt:S.shAt||0,bp:S.bp||{},ip:S.ip||{},ph:S.ph||'',cup:(REAL&&S.user?myCup():null)||null,cl:(REAL&&S.user?myCl():null)||null,pf:(S.pf||[]).slice(),pfT:S.pfT||0,dr:!!S.dr,ln:S.ln||{},lo:S.lo||{},val:+teamValue().toFixed(2),pl:S.squad.length,pd:S.pd||{},pdT:S.pdT||0}}
 function saveNow(){
   clearTimeout(saveT);saveT=null;
@@ -2506,7 +2506,7 @@ function startLeagues(){
     LD={};
     S.leagues=qs.docs.map(function(d){var x=d.data();LD[d.id]=x;return {id:d.id,name:x.name,admin:x.adminUid===S.user.uid,code:x.code,n:(x.memberUids||[]).length,sum:null}});
     var cur=S.leagues.filter(function(l){return l.id===S.lg.id})[0];
-    if(cur){S.lg=cur;S.rules=mergeRules(LD[cur.id].rules);try{var mc=myCup()+'|'+myCl();if(mc!==S.cupSeen){S.cupSeen=mc;queueSave()}}catch(e){}}
+    if(cur){S.lg=cur;S.rules=mergeRules(LD[cur.id].rules);RB=JSON.parse(JSON.stringify(S.rules));try{var mc=myCup()+'|'+myCl();if(mc!==S.cupSeen){S.cupSeen=mc;queueSave()}}catch(e){}}
     else if(S.lg.id){detachMembers();S.lg=NOLG();S.rv=[];S.tab='leagues'}
     if(pendingEnter&&S.leagues.some(function(l){return l.id===pendingEnter})){var id=pendingEnter;pendingEnter=null;cloudEnter(id)}
     else if(!S.lg.id&&!busy&&!pendingEnter&&!loadingLeague&&S.leagues.length){
@@ -2518,7 +2518,7 @@ function startLeagues(){
 }
 function leagueInit(l,rules){
   seedTeam(rules.budget,rules.src,0,l);
-  S.rules=rules;
+  S.rules=rules;RB=JSON.parse(JSON.stringify(rules));
   S.news=[{k:'jornada',t:'Ahora',x:'Bienvenido a «'+l.name+'». Código de la liga: '+l.code+'.'}];
 }
 function takenBy(qs){var ex=[];qs.forEach(function(m){if(m.id===S.user.uid)return;var x=m.data();(x.squad||[]).forEach(function(a){ex.push(a)});Object.keys(x.selling||{}).forEach(function(a){ex.push(+a)})});return ex}
@@ -2733,9 +2733,16 @@ function cloudLeaveLeague(id){
   .then(function(){busy=false;toast('Has abandonado la liga');softRender()})
   .catch(function(e){busy=false;toast('No se pudo abandonar: '+fbErr(e));softRender()});
 }
+// solo se envían las reglas que este móvil ha cambiado desde la última vez que las recibió del servidor (RB): así una copia
+// vieja (app abierta desde antes, sin conexión) no puede volver a poner valores antiguos en las demás (p. ej. la prima por punto)
+var RB=null;
 function rulesChanged(){
   if(!CLOUD||!S.user||!S.lg.id||!S.lg.admin)return;
-  db.collection('leagues').doc(S.lg.id).update({rules:JSON.parse(JSON.stringify(S.rules))}).catch(function(e){toast(fbErr(e))});
+  var cur=JSON.parse(JSON.stringify(S.rules)),base=RB||mergeRules((LD[S.lg.id]&&LD[S.lg.id].rules)||{}),up={},n=0;
+  Object.keys(cur).forEach(function(k){if(JSON.stringify(cur[k])!==JSON.stringify(base[k])){up['rules.'+k]=cur[k]===undefined?null:cur[k];n++}});
+  RB=cur;
+  if(!n)return;
+  db.collection('leagues').doc(S.lg.id).update(up).catch(function(e){toast(fbErr(e))});
 }
 function viewAuth(){
   var reg=authMode==='register';

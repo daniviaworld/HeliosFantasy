@@ -204,7 +204,7 @@ object Cloud {
             S.leagues = qs.documents.map { d -> val x = d.data ?: emptyMap(); LD[d.id] = x; LeagueRef(d.id, (x["name"] as? String) ?: "", x["adminUid"] == u.uid, (x["code"] as? String) ?: "", listOf0(x["memberUids"]).size) }
             val cur = S.leagues.firstOrNull { it.id == S.lg.id }
             if (cur != null) {
-                S.lg = cur; S.rules = mergeRules(mapOf0(LD[cur.id]!!["rules"]))
+                S.lg = cur; S.rules = mergeRules(mapOf0(LD[cur.id]!!["rules"])); rulesBase = norm(S.rules)
                 try { val mc = myCup().toString() + "|" + myCl(); if (mc != S.cupSeen) { S.cupSeen = mc; queueSave() } } catch (x: Exception) {}
             } else if (S.lg.id != null) { detachMembers(); S.lg = NOLG(); S.rv = emptyList(); S.tab = "leagues" }
             val pe = pendingEnter
@@ -274,7 +274,7 @@ object Cloud {
         p["pm"] = pm
         return p
     }
-    fun leagueInit(rules: MutableMap<String, Any?>) { seedTeam(numD(rules["budget"]), false); S.rules = rules }
+    fun leagueInit(rules: MutableMap<String, Any?>) { seedTeam(numD(rules["budget"]), false); S.rules = rules; rulesBase = norm(rules) }
 
     // ---------- entrar en una liga ----------
     fun cloudEnter(id: String) {
@@ -515,9 +515,19 @@ object Cloud {
             } catch (e: Exception) { busy = false; toast("No se pudo abandonar: " + fbErr(e)); softRender() }
         }
     }
+    // solo se envían las reglas que este móvil ha cambiado desde la última vez que las recibió del servidor (igual que la web):
+    // una copia vieja (app abierta desde antes, sin conexión) no puede volver a poner valores antiguos (p. ej. la prima por punto)
+    private var rulesBase: Any? = null
     fun rulesChanged() {
-        if (S.user == null || S.lg.id == null || !S.lg.admin) return
-        lg().update("rules", norm(S.rules)).addOnFailureListener { e -> toast(fbErr(e)) }
+        val id = S.lg.id
+        if (S.user == null || id == null || !S.lg.admin) return
+        @Suppress("UNCHECKED_CAST") val cur = (norm(S.rules) as? Map<String, Any?>) ?: return
+        @Suppress("UNCHECKED_CAST") val base = (rulesBase as? Map<String, Any?>) ?: (norm(mergeRules(mapOf0(LD[id]?.get("rules")))) as Map<String, Any?>)
+        val up = HashMap<String, Any?>()
+        for ((k, v) in cur) if (v != base[k] || !base.containsKey(k)) up["rules.$k"] = v
+        rulesBase = cur
+        if (up.isEmpty()) return
+        lg().update(up).addOnFailureListener { e -> toast(fbErr(e)) }
     }
 
     // ---------- noticias, pujas, latido ----------
