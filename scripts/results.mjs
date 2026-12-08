@@ -447,7 +447,7 @@ try {
     const bon = planBonus({ matches: compact, members: merged, bonus: +rules.bonus || 0 });
     const fmtM = (x) => String(Math.round(x * 1e6)).replace(/\B(?=(\d{3})+(?!\d))/g, '.') + ' €';
     const withB = {}; for (const [uid, m] of Object.entries(merged)) withB[uid] = bon[uid] ? { ...m, cash: bon[uid].cash } : m;
-    const idl = payIdeal({ members: withB, ideal, per: +rules.ideal || 0 });
+    const idl = payIdeal({ members: withB, ideal, per: +rules.ideal || 0, snaps });
     for (const uid of new Set([...Object.keys(aOut), ...Object.keys(out), ...Object.keys(bon), ...Object.keys(idl)])) {
       const o = out[uid], b = bon[uid], iq = idl[uid], ao = aOut[uid], upd = {};
       if (ao) { upd.tot = ao.tot; for (const r of ao.added) upd['adv.' + r] = ao.adv[r]; }

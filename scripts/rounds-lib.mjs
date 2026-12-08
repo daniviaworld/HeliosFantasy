@@ -269,9 +269,19 @@ export function planIdeal({ matches, now = Date.now(), season, base, have = {} }
   for (const r of doneRounds(matches, now)) { if (have[r]) continue; const x = idealXI(season, base, r); if (x) out[r] = x; }
   return out;
 }
+// Plantilla de un mánager en la foto de la jornada (once + banquillo al empezar). Con la plantilla bloqueada, un jugador
+// fichado a mitad de jornada sigue siendo del mánager de origen hasta que acaba. Sin foto con banquillo: null.
+export function snapSquad(e) {
+  if (!e || !e.lu || !Array.isArray(e.bn)) return null;
+  const s = new Set();
+  for (const p of ['POR', 'DEF', 'MED', 'DEL']) for (const x of e.lu[p] || []) if (x != null) s.add(String(x));
+  for (const x of e.bn) if (x != null) s.add(String(x));
+  return s;
+}
 // Paga por cada jugador de la plantilla que está en el once ideal. members:{uid:{squad,r0,cash,ip}}, ideal:{r:{ids}}, per: M por jugador
+// snaps: {r:{uid:foto}}: se usa la plantilla de la foto de esa jornada (si no hay, la actual).
 // Cada jornada se trata una sola vez (ip[r] = nº de jugadores cobrados; 0 si el admin no tenía prima activada).
-export function payIdeal({ members, ideal, per }) {
+export function payIdeal({ members, ideal, per, snaps = {} }) {
   const out = {};
   for (const [uid, m] of Object.entries(members)) {
     if (m.r0 == null) continue;
@@ -279,7 +289,8 @@ export function payIdeal({ members, ideal, per }) {
     const sq = new Set((m.squad || []).map(String));
     for (const r of Object.keys(ideal).map(Number).sort((a, b) => a - b)) {
       if (r < m.r0 || ip[r] != null) continue;
-      const c = ideal[r].ids.filter((a) => sq.has(String(a))).length;
+      const own = snapSquad((snaps[r] || {})[uid]) || sq;
+      const c = ideal[r].ids.filter((a) => own.has(String(a))).length;
       ip[r] = per > 0 ? c : 0;
       if (per > 0 && c) { credit += c * per; n += c; rounds.push({ r, c }); }
       else if (per <= 0 || !c) rounds.push({ r, c: 0, none: true });

@@ -70,5 +70,13 @@ ok(planRound({ now: +new Date(day(23)) + 60000, matches: ms, members, done: new 
   ok(o.z && o.z.credit === 0 && o.z.ip[9] === 0, 'sin jugadores: 0');
   const o0 = payIdeal({ members: mem, ideal, per: 0 });
   ok(o0.u.credit === 0 && o0.u.ip[9] === 0, 'prima desactivada: no cobra y no queda pendiente');
+  // fichaje a mitad de jornada: el premio es del dueño en la foto, no del que lo tiene ahora
+  const L0 = { POR: [], DEF: [], MED: [], DEL: [] };
+  const mem2 = { u: { r0: 9, cash: 0, squad: [999] }, z: { r0: 9, cash: 0, squad: [a, 999] } };
+  const sn = { 9: { u: { lu: { ...L0, POR: [a] }, bn: [999] }, z: { lu: L0, bn: [999] } } };
+  const o2 = payIdeal({ members: mem2, ideal, per: 0.5, snaps: sn });
+  ok(o2.u.credit === 0.5 && o2.z.credit === 0, 'fichado tras la foto: cobra el de origen');
+  const o3 = payIdeal({ members: mem2, ideal, per: 0.5, snaps: { 9: { z: { lu: L0 } } } });
+  ok(o3.z.credit === 0.5, 'foto antigua sin banquillo: plantilla actual');
 }
 console.log(fail ? 'FALLOS ' + fail : 'TODO OK'); process.exit(fail ? 1 : 0);

@@ -19,5 +19,16 @@ for (const p of hits) {
     const inList = (st.listings || []).some((x) => String(x.a ?? x) === String(p.a));
     console.log(`  Liga ${L.data().name}: valor ${v ?? '(base) ' + p.v} M · vr ${st.vr} · ronda mercado ${st.round} · en el mercado: ${inList} · lo tiene: ${own.join(', ') || 'nadie'}`);
     console.log(`    historial últimos cierres: ${vh ? vh.join(' → ') : '-'}`);
+    const mem = {}; for (const m of (await L.ref.collection('members').get()).docs) mem[m.id] = m.data();
+    for (const rd of (await L.ref.collection('rounds').get()).docs.filter((d) => /^\d+$/.test(d.id)).sort((x, y) => +y.id - +x.id).slice(0, 3)) {
+      const el = rd.data().elig || {}, r = rd.id;
+      for (const [uid, e] of Object.entries(el)) {
+        const inLu = ['POR', 'DEF', 'MED', 'DEL'].some((q) => ((e.lu || {})[q] || []).map(String).includes(String(p.a))), inBn = (e.bn || []).map(String).includes(String(p.a));
+        if (!inLu && !inBn) continue;
+        const d = mem[uid] || {};
+        console.log(`    foto J${r}: lo tenía ${d.name || uid} (${inLu ? 'once' : 'banquillo'}) · ok:${e.ok} alineados:${e.n} saldoNeg:${!!e.neg} · puntos J${r}: ${(d.rp || {})[r]} · 11 ideal cobrados J${r}: ${(d.ip || {})[r]}`);
+      }
+      for (const [uid, d] of Object.entries(mem)) if ((d.ip || {})[r] != null && (d.squad || []).map(String).includes(String(p.a))) console.log(`    ahora lo tiene ${d.name || uid}: 11 ideal cobrados J${r}: ${d.ip[r]}`);
+    }
   }
 }
