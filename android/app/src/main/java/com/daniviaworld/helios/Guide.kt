@@ -46,7 +46,7 @@ val GUIDE = listOf(
         GP("Después de cada jornada, el valor de los jugadores que han jugado cambia según sus puntos:"),
         GT(listOf("19 puntos o más" to "+10 %", "De 12 a 18" to "+6 %", "De 8 a 11" to "+3 %", "De 3 a 7" to "igual", "De −2 a 2" to "−3 %", "−3 o menos" to "−6 %")))),
     GuideCh("🔐", "Cláusulas", "Clausulazos, blindaje y protección", listOf(
-        GP("Cada jugador tiene una cláusula. Si alguien la paga, se lo lleva sin preguntarte: es un clausulazo. La cláusula empieza en 1,5 veces su valor y puedes subirla pagando la diferencia."),
+        GP("Cada jugador tiene una cláusula. Si alguien la paga, se lo lleva sin preguntarte: es un clausulazo. Al fichar a un jugador, su cláusula queda en lo que pagaste; si su valor de mercado la supera, sube sola. Los que aún no ha fichado nadie empiezan con su valor por el multiplicador de la liga. Puedes subirla pagando la diferencia."),
         GP("Puedes hacer 2 blindajes por semana (de lunes a domingo) en cada liga: cada uno protege a un jugador durante 48 horas."),
         GP("Todo jugador recién fichado queda protegido 14 días, y también el equipo que te entregan al entrar en una liga. Tampoco se pueden hacer clausulazos desde 24 horas antes del primer partido de la jornada hasta que empieza."),
         GP("Tu liga puede desactivar los clausulazos o limitar cuántos se hacen por semana: míralo en Ajustes de la liga."))),

@@ -117,7 +117,7 @@ ok(r4.news.filter((n) => n.to === null).every((n) => !/Paco/.test(n.x)), 'modo a
   ok(!rr.memberUpdates.u1.squad.includes(3) && rr.memberUpdates.u1.squad.includes(20), 'con límite 2 por club no ficha al 3.º del RMA pero sí a otro club');
   ok(rr.news.some((n) => /límite de 2/.test(n.x)), 'aviso del límite');
   const r3 = planClose({ minSquad: 0, now: 5000, state: stx, members: mm, bids: { u1: { 3: 3 } }, base: bs, perDay: 3, lockMs: 86400000, clauseMult: 2, rng });
-  ok(r3.memberUpdates.u1.pm[3].c === 6 && r3.memberUpdates.u1.pm[3].l === 5000 + 86400000, 'cláusula ×2 y protección de 1 día');
+  ok(r3.memberUpdates.u1.pm[3].c === 3 && r3.memberUpdates.u1.pm[3].l === 5000 + 86400000, 'cláusula = lo pagado (aunque el multiplicador sea 2) y protección de 1 día');
   ok(r3.news.some((n) => n.to === null && n.tr && n.tr.t === 'u1' && n.tr.f === null && n.tr.p === 3), 'registro de traspaso del mercado');
 }
 {

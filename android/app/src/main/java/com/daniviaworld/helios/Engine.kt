@@ -403,7 +403,7 @@ fun askCapOf(id: Int): Double = fix2(VAL[id] * ASK_MAX)
 fun pmE(pm: Map<String, Any?>?, id: Int): Map<String, Any?>? = if (pm == null || id >= P.size) null else pm[P[id].a.toString()] as? Map<String, Any?>
 fun clauseIn(pm: Map<String, Any?>?, id: Int): Double {
     val e = pmE(pm, id); val c = e?.get("c")
-    return if (c != null) numD(c) else r2(VAL[id] * (rn("clauseMult").takeIf { it != 0.0 } ?: CLAUSE_MULT))
+    return if (c != null) r2(maxOf(numD(c), VAL.getOrElse(id) { 0.0 })) else r2(VAL[id] * (rn("clauseMult").takeIf { it != 0.0 } ?: CLAUSE_MULT))
 }
 fun offerTtl(): Long = ((rn("offerDays").takeIf { it != 0.0 } ?: 2.0) * 86400000).toLong()
 fun clubBlock(id: Int): String {

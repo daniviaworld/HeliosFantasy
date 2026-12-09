@@ -1,0 +1,36 @@
+name: Ajustar cláusula de un jugador
+
+on:
+  workflow_dispatch:
+    inputs:
+      jugador:
+        description: 'Parte del nombre del jugador'
+        required: true
+      liga:
+        description: 'Parte del nombre de la liga'
+        required: true
+      clausula:
+        description: 'Cláusula nueva en millones (p. ej. 102.92)'
+        required: true
+      prueba:
+        description: 'Solo prueba (no escribe)'
+        type: boolean
+        default: true
+
+jobs:
+  ajustar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm ci --prefix scripts
+      - run: node scripts/fix-clause.mjs
+        env:
+          JUGADOR: ${{ inputs.jugador }}
+          LIGA: ${{ inputs.liga }}
+          CLAUSULA: ${{ inputs.clausula }}
+          DRY_RUN: ${{ inputs.prueba && '1' || '' }}
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}

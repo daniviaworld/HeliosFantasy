@@ -169,10 +169,17 @@ results-lib.mjs.
 
 ### Clausulazos, ofertas y protección
 
--   Cada jugador tiene una cláusula, inicialmente su valor × 1,5. El
-    dueño puede subirla pagando la diferencia (opcionalmente la cláusula
-    sube el doble de lo pagado) y blindar a un jugador 48 horas, una vez
-    por semana.
+-   Cláusula (desde el 9-12-2026, Functions 0.8.4 / app 0.9.7): al fichar
+    por mercado u oferta queda en LO PAGADO (o el valor, si es más), sin
+    multiplicador; tras un clausulazo, en lo pagado por él. Si el valor de
+    mercado supera la cláusula guardada, la cláusula vigente es el valor
+    (sube sola: `clauseOf`/`clauseIn` = max(pm.c, valor)). Los jugadores
+    que nadie ha fichado (sin pm.c) siguen con valor × multiplicador de la
+    liga (rules.clauseMult). El dueño puede subirla pagando la diferencia
+    (con clauseDouble sube el doble de lo pagado) y blindar a un jugador
+    48 horas, una vez por semana. Ajuste manual de una cláusula: workflow
+    «Ajustar cláusula de un jugador» (scripts/fix-clause.mjs, prueba por
+    defecto).
 
 -   Todo jugador fichado, por mercado, oferta o clausulazo, queda
     protegido 14 días. Los clausulazos se pueden desactivar por liga.

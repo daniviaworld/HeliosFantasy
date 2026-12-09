@@ -4,7 +4,7 @@ export const LOCK_MS = 14 * 24 * H;     // protección tras fichar (mercado, ofe
 export const SHIELD_MS = 48 * H;        // blindaje voluntario
 export const SHIELD_EVERY = 7 * 24 * H; // un blindaje por semana y mánager
 export const OFFER_TTL = 48 * H;        // una oferta caduca si el dueño no responde
-export const CLAUSE_MULT = 1.5;         // cláusula inicial = valor de mercado × 1,5
+export const CLAUSE_MULT = 1.5;         // cláusula de un jugador que nadie ha fichado = valor de mercado × multiplicador
 export const MAX_SQUAD = 26;
 export const MIN_SQUAD = 11;            // el vendedor no puede quedarse con menos
 const r2 = (x) => Math.round(x * 100) / 100;
@@ -17,9 +17,11 @@ export const clubMaxOf = (rules) => { const c = rules && +rules.clubMax; return 
 // Cuántos jugadores de ese club hay en la plantilla (los entrenadores no cuentan)
 export const clubCount = (squad, base, t) => (squad || []).filter((x) => Number(x) >= 0 && base[x] && base[x].t === t).length;
 
+// Cláusula vigente: la guardada (lo pagado al fichar + lo que el dueño haya subido), pero nunca por debajo del valor
+// de mercado (si el valor la pasa, sube sola). Sin cláusula guardada (nadie lo ha fichado): valor × multiplicador.
 export const clauseOf = (pm, a, val, mult = CLAUSE_MULT) => {
   const e = pm && pm[a];
-  return e && e.c != null ? Number(e.c) : r2(val * mult);
+  return e && e.c != null ? r2(Math.max(Number(e.c), Number(val) || 0)) : r2(val * mult);
 };
 export const protectedUntil = (pm, a) => {
   const e = (pm && pm[a]) || {};
@@ -196,7 +198,7 @@ export function planDeals({ now, members, deals, base, values = {}, rules = {}, 
     } else {
       price = r2(Number(d.amount) || 0);
       if (price <= 0) { fail(d, 'importe no válido'); continue; }
-      newClause = r2(Math.max(price, val(a)) * cMult);
+      newClause = r2(Math.max(price, val(a)));   // la cláusula queda en lo pagado (o el valor, si es más)
     }
     if (B.cash + 1e-9 < price) { fail(d, 'saldo insuficiente'); continue; }
     transfer(M, a, d.seller, d.buyer, price, now, newClause, lockMs);

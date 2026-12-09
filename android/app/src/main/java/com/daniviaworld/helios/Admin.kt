@@ -102,7 +102,7 @@ fun ViewSet() {
         SetRow("Protección tras fichar", "Días que un jugador recién fichado no se puede clausular.") {
             MiniPick(listOf("0" to "Sin protección", "3" to "3 días", "7" to "7 días", "14" to "14 días", "21" to "21 días", "30" to "30 días"), numKey(R["lockDays"]), adm) { numRule("lockDays", it) }
         }
-        SetRow("Multiplicador de cláusula", "La cláusula inicial de un jugador fichado es su valor (o lo pagado, si es más) por este número.") {
+        SetRow("Multiplicador de cláusula", "Cláusula de los jugadores que aún no ha fichado nadie: su valor por este número. Al fichar, la cláusula queda en lo pagado y sube sola si el valor la supera.") {
             MiniPick(listOf("1.2" to "×1,2", "1.5" to "×1,5", "2" to "×2", "3" to "×3"), numKey(R["clauseMult"]), adm) { numRule("clauseMult", it) }
         }
         SetRow("Presupuesto inicial", "Dinero de cada mánager nuevo. Escribe los millones que quieras.", last = true) {

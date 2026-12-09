@@ -66,7 +66,7 @@ r = planDeals({ now, members: mk(), deals: [o1], base, rules: { clause: false } 
 ok(Object.keys(r.memberUpdates).length === 0 && !r.dealUpdates[o1.id], 'oferta pendiente: nada');
 r = planDeals({ now, members: mk(), deals: [{ ...o1, status: 'accepted' }], base, rules: { clause: false } });
 ok(r.dealUpdates[o1.id].status === 'done' && r.memberUpdates.b.cash === 43, 'oferta aceptada se ejecuta aunque no haya clausulazos');
-ok(r.memberUpdates.b.pm[2].c === 10.5 && protectedUntil(r.memberUpdates.b.pm, 2) === now + LOCK_MS, 'protegido 14 días y cláusula nueva = 10,5');
+ok(r.memberUpdates.b.pm[2].c === 7 && protectedUntil(r.memberUpdates.b.pm, 2) === now + LOCK_MS, 'protegido 14 días y cláusula nueva = lo pagado (7)');
 // oferta caducada
 const o2 = D({ type: 'offer', buyer: 'b', seller: 's', a: 2, amount: 7, ts: now - OFFER_TTL - 5 });
 r = planDeals({ now, members: mk(), deals: [o2], base });
@@ -87,7 +87,9 @@ const bids = { b: { 1: 99 } };
 const mm = { s: { name: 'S', cash: 1, squad: sq(5, 3), lineup: {}, role: {}, selling: {}, pm: {}, cap: null }, b: { name: 'B', cash: 100, squad: [], lineup: {}, role: {}, selling: {}, pm: {} } };
 const pc = planClose({ minSquad: 0, now, state: { end: 0, round: 1, values: {}, listings: [1] }, members: mm, bids, base, perDay: 3 });
 ok(protectedUntil(pc.memberUpdates.b.pm, 1) === now + LOCK_MS, 'fichaje de mercado: protegido 14 días');
-ok(pc.memberUpdates.b.pm[1].c === 99 * CLAUSE_MULT || pc.memberUpdates.b.pm[1].c === Math.round(99 * CLAUSE_MULT * 100) / 100, 'cláusula tras comprar = precio pagado × 1,5');
+ok(pc.memberUpdates.b.pm[1].c === 99, 'cláusula tras comprar = precio pagado (sin multiplicador)');
+ok(clauseOf({ 1: { c: 5 } }, 1, 8) === 8 && clauseOf({ 1: { c: 5 } }, 1, 3) === 5, 'la cláusula sube sola si el valor la supera; si no, se queda');
+ok(clauseOf({}, 1, 4, 2) === 8, 'jugador que nadie ha fichado: valor × multiplicador');
 // jugador puesto a la venta por un mánager: la puja NO lo ficha, queda como oferta pendiente del dueño
 const m2 = { s: { name: 'S', cash: 1, squad: sq(1, 3), lineup: {}, role: {}, selling: { 1: 5 }, pm: { 1: { c: 3 } }, cap: 1 }, b: { name: 'B', cash: 100, squad: [], lineup: {}, role: {}, selling: {}, pm: {} } };
 const p2 = planClose({ minSquad: 0, now, state: { end: 0, round: 1, values: {}, listings: [] }, members: m2, bids, base, perDay: 3 });
@@ -99,7 +101,7 @@ ok(!p2.memberUpdates.b && p2.memberUpdates.s.squad.includes(1) && p2.memberUpdat
   let q = planDeals({ now, members: M2, deals: [dd], base, rules: { lockDays: 3, clauseMult: 2 } });
   ok(q.dealUpdates[dd.id].status === 'done', 'oferta con reglas propias hecha');
   ok(protectedUntil(q.memberUpdates.b.pm, 1) === now + 3 * 24 * 3600 * 1000, 'protección de 3 días');
-  ok(q.memberUpdates.b.pm[1].c === 10, 'cláusula nueva = 5 × 2');
+  ok(q.memberUpdates.b.pm[1].c === 5, 'cláusula nueva = lo pagado (5), aunque el multiplicador sea 2');
   ok(q.news.some((n) => n.to === null && n.tr && n.tr.f === 's' && n.tr.t === 'b' && n.tr.p === 5), 'la noticia pública guarda quién, a quién y cuánto');
   const old = D({ type: 'offer', buyer: 'b', seller: 's', a: 2, amount: 5, ts: now - 3 * 24 * 3600 * 1000 });
   ok(planDeals({ now, members: mk(), deals: [old], base, rules: { offerDays: 2 } }).dealUpdates[old.id].status === 'expired', 'caduca a los 2 días');

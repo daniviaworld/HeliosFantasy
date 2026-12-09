@@ -118,7 +118,7 @@ export function planClose({ now, state, members, bids, base, perDay = 8, anon = 
     buyer.cash = r2(buyer.cash - win.amt);
     buyer.squad = [...(buyer.squad || []), a];
     if (a < 0 && buyer.coach == null) { buyer.coach = a; buyer.saved = false; }
-    buyer.pm = { ...(buyer.pm || {}), [a]: { l: now + lockMs, c: r2(Math.max(win.amt, v) * clauseMult) } };
+    buyer.pm = { ...(buyer.pm || {}), [a]: { l: now + lockMs, c: r2(Math.max(win.amt, v)) } };
     changed.add(win.uid);
     if (!cpu) {
       const s = M[L.seller];
