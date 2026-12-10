@@ -1370,3 +1370,8 @@ Idea pendiente: que la sincronización use ESPN automáticamente si Biwenger fal
     punto y título; se salta tocando) y logro «⚽ Rey del penalti» en la Sala
     de trofeos (11.º logro; m.pk = meses ganados, pkWins/Pk.wins). En la app,
     pantalla de carga con balón hasta que el WebView avisa con AND.ready().
+
+### Desglose de jornada (app 0.9.8, 10-12)
+- Bug: el "Total jornada" de la ficha (jornadas antiguas, J<16) no sumaba "Puntos Helios" ni "Goles en contra del equipo" (st[9], st[10]). Ahora el total es siempre el guardado (p.jp[j], el de la clasificación).
+- Si el desglose no llega a ese total por el cambio de posiciones del 7-12 (87 casos), sale la línea "Ajuste por la posición que tenía esa jornada". No se tocó ningún dato.
+- Revisión de solo lectura: workflow "Revisar puntos y desgloses" (scripts/diag-points.mjs).
