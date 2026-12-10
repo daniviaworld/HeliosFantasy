@@ -902,6 +902,16 @@ Madrid es REA).
 
 ### Esta semana
 
+-   **10-12-2026: clausulazo deshecho por un móvil.** Danixino clausuló a
+    Giuliano Simeone (2,93 M) y el móvil de DaniviaWorld guardó su ficha
+    vieja encima (set sin merge, mismo rev): quedó en dos plantillas.
+    Reparado con el workflow «Reparar jugador repetido en dos plantillas»
+    (scripts/fix-dup.mjs, sin jugador = solo lista). Arreglo de fondo en
+    firestore.rules: tu ficha solo se actualiza con rev >= el del servidor.
+    Reglas publicadas con el workflow «Publicar reglas de Firestore»
+    (scripts/publish-rules.mjs, prueba por defecto: enseña diferencias y
+    compila sin activar). Ya no hace falta publicarlas a mano en la consola.
+
 -   **Tras cerrar la J16 (decidido el 10-12-2026):** revisar puntos en
     directo y cierre (tramos de valor, Gaceta, 11 ideal por foto) y luego
     hacer los opcionales: texto de «Ofertas anónimas», push desde el panel
