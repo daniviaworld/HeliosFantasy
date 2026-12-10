@@ -1375,3 +1375,9 @@ Idea pendiente: que la sincronización use ESPN automáticamente si Biwenger fal
 - Bug: el "Total jornada" de la ficha (jornadas antiguas, J<16) no sumaba "Puntos Helios" ni "Goles en contra del equipo" (st[9], st[10]). Ahora el total es siempre el guardado (p.jp[j], el de la clasificación).
 - Si el desglose no llega a ese total por el cambio de posiciones del 7-12 (87 casos), sale la línea "Ajuste por la posición que tenía esa jornada". No se tocó ningún dato.
 - Revisión de solo lectura: workflow "Revisar puntos y desgloses" (scripts/diag-points.mjs).
+
+### Mi fichaje (app 0.9.9, 10-12)
+- Botón verde "Mi fichaje" en la ficha de los jugadores PROPIOS (web mfBtn/mfOpen/mfBody; app MiFichaje.kt). Solo lectura: noticias de la liga where a==id y where tr.g==id (intercambios).
+- Último fichaje tuyo = última noticia pública con tr.t==tú (o tr.f==tú en swap con g); se anula si después tr.f==tú (venta). Antes del 24-10 no había tr: se usa la privada "Fichas a … por X €/X M".
+- Muestra pagado / vale hoy / revalorización, fecha, cómo, días, puntos desde el fichaje (jornadas que empiezan después), coste por punto, cláusula, protección e historial (15 últimos). Sin fichaje → "De tu plantilla inicial".
+- App: en la cabecera de la ficha, valores de más de 11 caracteres a 13 sp y "Puntos"/"Media" sin partir.

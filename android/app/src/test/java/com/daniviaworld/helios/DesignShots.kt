@@ -105,6 +105,12 @@ class DesignShots {
                 androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.requiredWidth(androidx.compose.ui.unit.Dp(360f))) { App() }
             }
         } else rule.setContent { App() }
+        // DS_MF: ficha propia con el botón "Mi fichaje" (y valor largo para ver que "Puntos"/"Media" no se parten)
+        if (System.getenv("DS_MF") != null) {
+            val fid = S.squad.filter { P[it].p != "ENT" }.maxByOrNull { VAL[it] }!!; VAL[fid] = 15.91
+            sheetPlayer(fid); render(); shot("mf-ficha"); Ui.close(); render()
+            val other = P.indices.first { !S.squad.contains(it) && P[it].p != "ENT" }; sheetPlayer(other); render(); shot("mf-ajeno"); Ui.close(); return
+        }
         if (System.getenv("DS_PITCH") != null) { clubRefresh()
             val nuevos = listOf("rombos", "atardecer", "lluvia", "galaxia", "gala", "playa", "pixel", "roja", "punk", "cuantico").map { "helios" to it }
             for ((sk, pk) in if (System.getenv("DS_PITCH") == "nuevos") nuevos else listOf("helios" to "auto", "estadio" to "auto", "retro" to "auto", "neon" to "auto", "copa" to "auto", "club" to "auto", "minimal" to "auto", "holo" to "auto", "invierno" to "auto", "neon" to "clasico", "helios" to "sol")) {

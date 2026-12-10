@@ -21,6 +21,18 @@
 :root:root:root .seg button[aria-pressed="true"][aria-pressed][aria-pressed][aria-pressed]{color:var(--fg)!important}
 :root:root:root .seg button[aria-pressed="true"]::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;border-radius:3px;background:var(--sun)}
 :root:root:root[data-skin="neon"] .seg button{font-size:13px}
+.btn.mfbtn{display:flex;align-items:center;justify-content:center;gap:10px;margin:14px 0 4px;background:linear-gradient(135deg,#1FCB8A,#0E8F7A);border:0;color:#fff;font-weight:800;letter-spacing:.02em}
+.mfhd{display:flex;gap:14px;align-items:center}.mfhd h2{margin:0}.mfhd small{display:block;font:700 12px/1 var(--font-body);letter-spacing:.14em;opacity:.65;margin-bottom:4px}
+.mfbig{margin:16px 0 6px;padding:16px;border-radius:18px;background:linear-gradient(135deg,rgba(31,203,138,.22),rgba(14,143,122,.10));border:1px solid rgba(31,203,138,.45);display:grid;grid-template-columns:1fr 1fr;gap:12px 10px}
+.mfbig small{display:block;font:700 11px/1 var(--font-body);letter-spacing:.14em;text-transform:uppercase;opacity:.7}
+.mfbig b{display:block;margin-top:6px;font:800 23px/1.05 var(--font-display);font-style:italic;overflow-wrap:anywhere}.mfbig b span{font-size:16px}
+.mfbig .mfw{grid-column:1/3}.mfbig b.up{color:#2BE38F}.mfbig b.down{color:#FF5A5F}
+.mfr{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:13px 2px;border-bottom:1px solid rgba(255,255,255,.08);font-size:15px}.mfr span{opacity:.75;flex:none}.mfr b{text-align:right}
+.mfh3{margin:22px 0 10px}.mftl{margin:6px 0 0;padding:0;list-style:none}
+.mftl li{position:relative;padding:0 0 14px 22px;font-size:14px;line-height:1.35}
+.mftl li:before{content:"";position:absolute;left:4px;top:5px;width:9px;height:9px;border-radius:50%;background:#1FCB8A;box-shadow:0 0 0 3px rgba(31,203,138,.25)}
+.mftl li:after{content:"";position:absolute;left:8px;top:17px;bottom:2px;width:1px;background:rgba(255,255,255,.18)}.mftl li:last-child:after{display:none}
+.mftl small{display:block;opacity:.6;font-size:12px;margin-top:2px}
 </style>
 <title>Helios Fantasy DWT</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -5678,11 +5690,71 @@ function sheetPlayer(id,ctx){
   }).join('');
   var pfc=favCol(p.t)||['#4A5AA8','#1B2A6B'];
   openSheet('<div class="pcard" style="--f1:'+pfc[0]+';--f2:'+pfc[1]+'">'+favBtn(id,'pcf')+'<span class="fwrap" aria-hidden="true"><span class="fwm big">'+crest(p.t,170)+'</span></span><div class="pc-l" data-a="pcFlip"><div class="pcin">'+avatar(id,'mk')+'<div class="pcbk">'+(J.length?'<small>MEJOR</small><b>'+best.pts+'</b><i>J'+best.j+'</i><small style="margin-top:8px">ÚLTIMAS</small><em>'+J.slice(-3).map(function(m){return m.pts}).join(' · ')+'</em>':'<small>SIN<br>JORNADAS</small>')+'</div></div><i class="pcfi" aria-hidden="true">↻</i></div><div class="pc-r">'+chip(p.p)+'<h2>'+esc(p.n)+'</h2><div class="psub">'+crest(p.t,18)+' '+esc(TEAMN[p.t]||p.t)+'</div>'+(availTxt(id)?'<div class="avline">'+availBadge(id)+' '+esc(availTxt(id))+'</div>':'')+'<div class="pc-st"><div><b>'+fmt(VAL[id])+'</b><small>Valor</small></div><div><b>'+(J.length?tot:'–')+'</b><small>Puntos</small></div><div><b>'+(J.length?num(avg,1):'–')+'</b><small>Media</small></div></div></div></div>'+
-  '<div class="stats"><div class="kv"><span>Hoy</span><b class="'+(c>=0?'up':'down')+'">'+pct(c)+'</b></div><div class="kv"><span>Mejor jornada</span><b>'+(J.length?best.pts+' (J'+best.j+')':'–')+'</b></div><div class="kv"><span>Jornadas</span><b>'+J.length+'</b></div></div>'+
+  '<div class="stats"><div class="kv"><span>Hoy</span><b class="'+(c>=0?'up':'down')+'">'+pct(c)+'</b></div><div class="kv"><span>Mejor jornada</span><b>'+(J.length?best.pts+' (J'+best.j+')':'–')+'</b></div><div class="kv"><span>Jornadas</span><b>'+J.length+'</b></div></div>'+(mine&&REAL&&CLOUD&&S.user&&!(ctx&&ctx.ro)?mfBtn(id):'')+
   (p.real&&Math.max.apply(null,HIST[id])===Math.min.apply(null,HIST[id])?'':'<section><h3>Valor de mercado, 15 días</h3>'+spark(HIST[id])+'</section>')+
   (fan?fanSection(id,fanSel):J.length?('<section><h3>Puntos por jornada</h3><div class="bars j8">'+J.map(function(m){return '<div><span>'+m.pts+'</span><i style="height:'+Math.max(3,Math.round(m.pts/mx*54))+'px"></i><span class="muted" style="font-weight:400">J'+m.j+'</span></div>'}).join('')+'</div></section>'+
   '<section><h3>Jornada a jornada</h3>'+(p.real&&p.p!=='ENT'?'<p class="muted small" style="margin:-4px 0 8px">Pulsa una jornada para ver el desglose de sus puntos.</p>':'')+'<div class="panel">'+rows+'<div class="jr tot"><span class="jn"></span><span class="jm">Total temporada</span><span class="jp">'+tot+'</span></div></div></section>'):'<section><h3>Jornada a jornada</h3><div class="panel"><p class="muted small" style="margin:0;padding:14px">Todavía no hay jornadas jugadas.</p></div></section>')+act);
   if(fan){fanFill(p,id,fanSel);setTimeout(function(){var st=$('#fanStrip');if(st)st.scrollLeft=st.scrollWidth},0)}
+}
+/* ---- Mi fichaje: cuándo, cómo y por cuánto fichaste a un jugador tuyo (solo lectura de noticias, puntos y valores) ---- */
+function mfBtn(id){return '<button class="btn full mfbtn" data-a="mfOpen" data-id="'+id+'"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4h6a1 1 0 0 1 1 1v1H8V5a1 1 0 0 1 1-1z"/><path d="M8 5H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><path d="M8 13l3 3 5-6"/></svg>Mi fichaje</button>'}
+var MF_MES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+function mfDate(ts,short){var d=new Date(ts);return d.getDate()+(short?' '+MF_MES[d.getMonth()].slice(0,3)+' ':' de '+MF_MES[d.getMonth()]+' de ')+d.getFullYear()}
+function mfWho(uid){if(!uid)return 'la liga';if(S.user&&uid===S.user.uid)return 'ti';var m=S.rv.filter(function(x){return x.uid===uid})[0];return m?m.n:'un mánager'}
+function mfPrice(x){var m=/(?:por|\()\s*([\d.]+(?:,\d+)?)\s*(€|M)/.exec(x||'');if(!m)return null;var v=m[2]==='M'?+m[1].replace(/\./g,'').replace(',','.'):+m[1].replace(/\./g,'').replace(',','.')/1e6;return isFinite(v)&&v>0?r2(v):null}
+function mfRoundStart(r){var t=null;((FIX&&FIX.matches)||[]).forEach(function(m){if(m.r===r&&!m.adv){var x=+new Date(m.d);if(t==null||x<t)t=x}});return t}
+/* lee las noticias de la liga sobre ese jugador y saca el último fichaje tuyo (o null si viene de tu plantilla inicial) */
+function mfCalc(id,list){
+  var me=S.user.uid,a=P[id].a,sg=null;
+  list.slice().sort(function(x,y){return (x.ts||0)-(y.ts||0)}).forEach(function(x){
+    if(x.undone)return;
+    var t=x.tr;
+    if(t&&!x.to){
+      if(t.k==='swap'&&+t.g===a){if(t.f===me)sg={ts:x.ts,k:'swap',f:t.t,p:null};else if(t.t===me)sg=null;return}
+      if(+x.a!==a)return;
+      if(t.t===me)sg={ts:x.ts,k:t.k,f:t.f,p:t.k==='swap'?null:(+t.p||null)};
+      else if(t.f===me)sg=null;
+      return;
+    }
+    if(x.to===me&&+x.a===a&&/^(Fichas a|Recibes cedido)/.test(x.x||'')&&!(sg&&Math.abs((sg.ts||0)-(x.ts||0))<60000))sg={ts:x.ts,k:/^Recibes cedido/.test(x.x)?'cesion':'old',f:null,p:mfPrice(x.x)};
+  });
+  return sg;
+}
+function mfHow(sg){
+  if(!sg)return '';
+  var f=sg.f?mfWho(sg.f):null;
+  return sg.k==='mercado'?'Mercado'+(f?' (de '+esc(f)+')':' (de la liga)'):sg.k==='oferta'?'Oferta a '+esc(f||'un mánager'):sg.k==='clausula'?'Clausulazo a '+esc(f||'un mánager'):sg.k==='swap'?'Intercambio con '+esc(f||'un mánager'):sg.k==='cesion'?'Cesión':'Fichaje';
+}
+function mfBody(id,list){
+  var p=P[id],sg=mfCalc(id,list),v=VAL[id]||0,me=S.user.uid,h='';
+  var row=function(k,val,c){return '<div class="mfr"><span>'+k+'</span><b'+(c?' class="'+c+'"':'')+'>'+val+'</b></div>'};
+  if(sg&&sg.p){
+    var d=v-sg.p;if(Math.abs(d)<0.005)d=0;var pc=d/sg.p*100,cl=d>0?"up":d<0?"down":"";
+    h+='<div class="mfbig"><div><small>Pagaste</small><b>'+fmt(sg.p)+'</b></div><div><small>Vale hoy</small><b>'+fmt(v)+'</b></div><div class="mfw"><small>Revalorización</small><b class="'+cl+'">'+(d>0?'+':d<0?'−':'')+fmt(Math.abs(d))+' <span>('+(d>0?'+':d<0?'−':'')+Math.abs(pc).toFixed(1).replace('.',',')+' %)</span></b></div></div>';
+  }else h+='<div class="mfbig"><div class="mfw"><small>Vale hoy</small><b>'+fmt(v)+'</b></div>'+(sg?'':'<div class="mfw"><small>Origen</small><b style="font-size:19px">De tu plantilla inicial</b></div>')+'</div>';
+  if(sg){
+    var days=Math.max(0,Math.floor((Date.now()-sg.ts)/86400000)),pts=0,nj=0;
+    for(var r=1;r<=(CUR||0);r++){var st=mfRoundStart(r),x=fanPts(p,r);if(st!=null&&st>sg.ts&&x!=null){pts+=x;nj++}}
+    h+=row('Fichado el',mfDate(sg.ts))+row('Cómo',mfHow(sg))+row('Días en tu equipo',days===1?'1 día':days+' días');
+    if(p.real&&p.p!=='ENT')h+=row('Puntos desde que es tuyo',pts+' pts en '+nj+' jornada'+(nj===1?'':'s'))+(sg.p&&pts>0?row('Coste por punto',fmt(r2(sg.p/pts))):'');
+  }
+  if(S.rules&&S.rules.clause){var left=leftTxt(protIn(S.pm,id));h+=row('Cláusula',fmt(clauseIn(S.pm,id)))+row('Protección',left||'ninguna')}
+  var ev=list.filter(function(x){return !x.undone&&(!x.to||x.to===me)&&x.x}).sort(function(x,y){return (y.ts||0)-(x.ts||0)}),mine=ev.filter(function(x){return x.to});
+  /* la noticia pública y la tuya del mismo movimiento: se queda la tuya */
+  ev=ev.filter(function(x){return x.to||!mine.some(function(y){return Math.abs((y.ts||0)-(x.ts||0))<120000})}).slice(0,15);
+  h+='<h3 class="mfh3">Historial en la liga</h3>'+(ev.length?'<ul class="mftl">'+ev.map(function(x){return '<li>'+esc(x.x)+'<small>'+mfDate(x.ts,1)+'</small></li>'}).join('')+'</ul>':'<p class="muted small">Todavía no hay movimientos de este jugador en la liga.</p>');
+  return h;
+}
+function mfOpen(id){
+  var p=P[id];if(!p||!db||!S.lg||!S.user)return;
+  var lid=S.lg.id;
+  openSheet('<div class="mfhd">'+avatar(id,'xl')+'<div><small>MI FICHAJE</small><h2>'+esc(p.n)+'</h2><div class="psub">'+crest(p.t,18)+' '+(TEAMN[p.t]||p.t)+' '+chip(p.p)+'</div></div></div><div id="mfb"><p class="muted small" style="padding:14px 0">Cargando…</p></div>');
+  var col=db.collection('leagues').doc(lid).collection('news');
+  Promise.all([col.where('a','==',p.a).get(),col.where('tr.g','==',p.a).get().catch(function(){return null})]).then(function(rs){
+    var box=$('#mfb');if(!box||S.lg.id!==lid)return;
+    var o={},list=[];rs.forEach(function(q){if(q)q.forEach(function(d){if(!o[d.id]){o[d.id]=1;list.push(d.data()||{})}})});
+    box.innerHTML=mfBody(id,list);
+  }).catch(function(e){var box=$('#mfb');if(box)box.innerHTML='<p class="muted small">No se pudo cargar: '+esc(String(e&&e.message||e))+'</p>'});
 }
 function sheetOwnAct(id){
   if(loanIn(id)){toast('Está cedido: no puedes venderlo ni tocar su cláusula hasta que termine la cesión');return}
@@ -6097,6 +6169,7 @@ var A={
     S.bids[id]=+v.toFixed(2);saveBids();closeSheet();toast('Puja de '+fmt(v)+' enviada por '+short(P[id].n));render();
   },
   withdraw:function(d){delete S.bids[+d.id];saveBids();toast('Puja retirada');render()},
+  mfOpen:function(d){mfOpen(+d.id)},
   rsel:function(d){
     var j=+d.j,id=+d.id,p=P[id];if(!p)return;
     var old=$('#fanStrip'),sl=old?old.scrollLeft:0,fan=$('#fan');if(!fan)return;

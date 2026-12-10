@@ -975,8 +975,9 @@ private fun PlayerSheet(id: Int, ctx: Pair<String, Int>?, ro: Boolean) {
                         val (v, k) = vk
                         // como la rejilla de la web: la columna del valor crece para que la cifra quepa entera
                         Column((if (ix == 0) Modifier.widthIn(min = 60.dp) else Modifier.weight(1f)).clip(RoundedCornerShape(12.dp)).background(Color(0x66050926)).padding(vertical = 7.dp, horizontal = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text(v, color = Color.White, fontFamily = Display, fontWeight = FontWeight.ExtraBold, fontStyle = FontStyle.Italic, fontSize = 15.sp, maxLines = 1)
-                            Text(k, color = Color.White.copy(alpha = 0.7f), fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
+                            // valores largos (15.910.000 €) un punto más pequeños, y "Puntos"/"Media" nunca partidos en dos líneas
+                            Text(v, color = Color.White, fontFamily = Display, fontWeight = FontWeight.ExtraBold, fontStyle = FontStyle.Italic, fontSize = if (v.length > 11) 13.sp else 15.sp, maxLines = 1, softWrap = false)
+                            Text(k, color = Color.White.copy(alpha = 0.7f), fontSize = 10.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false)
                         }
                     }
                 }
@@ -989,6 +990,7 @@ private fun PlayerSheet(id: Int, ctx: Pair<String, Int>?, ro: Boolean) {
         Column(Modifier.weight(1f)) { Kv("Hoy", pct(c), if (c >= 0) C.good else C.bad); Kv("Jornadas", J.size.toString()) }
         Column(Modifier.weight(1f)) { Kv("Mejor jornada", if (best != null) best.pts.toString() + " (J" + best.j + ")" else "–") }
     }
+    if (mine && REAL && S.user != null && S.lg.id != null && !ro) MfBtn(id)
     val hs = HIST.getOrNull(id)
     if (hs != null && hs.isNotEmpty() && hs.max() != hs.min()) { H3("Valor de mercado, 15 días"); Spark(hs) }
     val fan = REAL && p.p != "ENT" && CUR != 0
