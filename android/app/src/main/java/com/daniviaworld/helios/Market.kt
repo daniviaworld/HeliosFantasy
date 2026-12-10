@@ -858,20 +858,20 @@ private fun FanSection(p: Pl) { UiState.ver;
     }
     if (!res.first) { Small("Cargando…", modifier = Modifier.padding(vertical = 8.dp)); return }
     val st = res.second
-    var tot: Int? = null
+    var tot: Int? = null; var adj = 0
     val pos = p.p; val g = when (pos) { "POR", "DEF" -> 6; "MED" -> 5; "DEL" -> 4; else -> 0 }
     if (isFanSt(st)) tot = fanTotOf(st!!, pos)
-    else if (st != null) { val min = st.getOrElse(0) { 0 }; tot = (if (min > 60) 2 else 0) + st.getOrElse(1) { 0 } * g + st.getOrElse(2) { 0 } * 3 + (if (st.getOrElse(8) { 0 } != 0 && min > 60 && (pos == "POR" || pos == "DEF")) 4 else 0) + st.getOrElse(3) { 0 } * 3 - st.getOrElse(4) { 0 } * 2 - st.getOrElse(5) { 0 } - st.getOrElse(6) { 0 } * 3 - st.getOrElse(7) { 0 } * 2 }
+    else if (st != null) { val min = st.getOrElse(0) { 0 }; tot = (if (min > 60) 2 else 0) + st.getOrElse(1) { 0 } * g + st.getOrElse(2) { 0 } * 3 + (if (st.getOrElse(8) { 0 } != 0 && min > 60 && (pos == "POR" || pos == "DEF")) 4 else 0) + st.getOrElse(3) { 0 } * 3 - st.getOrElse(4) { 0 } * 2 - st.getOrElse(5) { 0 } - st.getOrElse(6) { 0 } * 3 - st.getOrElse(7) { 0 } * 2 + (if (st.size > 9) st.getOrElse(9) { 0 } + st.getOrElse(10) { 0 } else 0); val real = fanPts(p, j); if (real != null) { adj = real - tot!!; tot = real } }
     else if (fanPts(p, j) != null) tot = fanPts(p, j)
     if (st == null) Small(if (fanPts(p, j) != null) "Desglose no disponible para esta jornada." else "No ha jugado esta jornada.", modifier = Modifier.padding(bottom = 8.dp))
-    Breakdown(p, st)
+    Breakdown(p, st, adj)
     Row(Modifier.padding(top = 12.dp).fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Brush.horizontalGradient(listOf(Color(0xFFFF4D4F), Color(0xFFFF7A45)))).padding(horizontal = 16.dp, vertical = 15.dp), verticalAlignment = Alignment.CenterVertically) {
         Text("Total jornada $j", color = Color.White, fontFamily = Display, fontWeight = FontWeight.ExtraBold, fontSize = 20.sp, modifier = Modifier.weight(1f))
         Text(tot?.toString() ?: "–", color = Color.White, fontFamily = Display, fontWeight = FontWeight.ExtraBold, fontSize = 26.sp)
     }
 }
 @Composable
-private fun Breakdown(p: Pl, st: IntArray?) { UiState.ver;
+private fun Breakdown(p: Pl, st: IntArray?, adj: Int = 0) { UiState.ver;
     val pos = p.p; val g = when (pos) { "POR", "DEF" -> 6; "MED" -> 5; "DEL" -> 4; else -> 0 }
     fun s(i: Int) = st?.getOrElse(i) { 0 } ?: 0
     val min = s(0); val cs = st != null && s(8) != 0 && min > 60 && (pos == "POR" || pos == "DEF")
@@ -887,6 +887,7 @@ private fun Breakdown(p: Pl, st: IntArray?) { UiState.ver;
     rows.add(Triple("Tarjetas rojas", st?.let { s(6) }, st?.let { s(6) * -3 }))
     rows.add(Triple("Goles en propia puerta", st?.let { s(7) }, st?.let { s(7) * -2 }))
     if (st != null && st.size > 9) { rows.add(Triple("Goles en contra del equipo", s(11), s(9))); rows.add(Triple("Puntos Helios", s(10), s(10))) }
+    if (st != null && adj != 0) rows.add(Triple("Ajuste por la posición que tenía esa jornada", null, adj))
     }
     val fan = isFanSt(st)
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(C.surface2)) {
@@ -897,7 +898,7 @@ private fun Breakdown(p: Pl, st: IntArray?) { UiState.ver;
         }
         for ((n, q, pt) in rows) {
             Hr()
-            Row(Modifier.fillMaxWidth().alpha(if ((q != null && q != 0) || (fan && pt != 0)) 1f else 0.55f).padding(horizontal = 12.dp, vertical = 13.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().alpha(if ((q != null && q != 0) || ((fan || q == null) && pt != null && pt != 0)) 1f else 0.55f).padding(horizontal = 12.dp, vertical = 13.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(q?.toString() ?: if (fan) "" else "–", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = C.fg, textAlign = TextAlign.Center, modifier = Modifier.width(70.dp))
                 Text(n, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = C.fg, textAlign = TextAlign.Center, modifier = Modifier.weight(1f))
                 Text(if (pt == null) "–" else (if (pt > 0) "+" else "") + pt, fontWeight = FontWeight.ExtraBold, fontSize = 17.sp, color = fanCol(pt) ?: C.muted, textAlign = TextAlign.Center, modifier = Modifier.width(56.dp))

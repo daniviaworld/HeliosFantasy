@@ -5565,7 +5565,7 @@ function fanRowsOf(st,pos){
   ];
 }
 function fanTotOf(st,pos){return fanRowsOf(st,pos).reduce(function(a,r){return a+r[2]},0)}
-function breakdownHtml(p,st){
+function breakdownHtml(p,st,adj){
   if(isFanSt(st)){
     var fh='<div class="fant"><div class="fanr hd"><span>Cantidad</span><span>Estadística</span><span>Puntos</span></div>';
     fanRowsOf(st,p.p).forEach(function(r){var c=r[2]>0?'pos':r[2]<0?'neg':'zero';fh+='<div class="fanr'+(r[1]||r[2]?'':' dim')+'"><span>'+(r[1]==null?'':r[1])+'</span><span>'+r[0]+'</span><b class="'+c+'">'+(r[2]>0?'+':'')+r[2]+'</b></div>'});
@@ -5584,11 +5584,12 @@ function breakdownHtml(p,st){
     ['Goles en propia puerta',st?st[7]:null,st?st[7]*-2:null]
   ];
   if(st&&st.length>9){rows.push(['Goles en contra del equipo',st[11]||0,st[9]||0]);rows.push(['Puntos Helios',st[10]||0,st[10]||0])}
+  if(st&&adj)rows.push(['Ajuste por la posición que tenía esa jornada',null,adj]);
   var tot=0,h='<div class="fant"><div class="fanr hd"><span>Cantidad</span><span>Estadística</span><span>Puntos</span></div>';
   rows.forEach(function(r){
     if(r[2]!=null)tot+=r[2];
     var c=r[2]==null?'na':r[2]>0?'pos':r[2]<0?'neg':'zero';
-    h+='<div class="fanr'+(r[1]?'':' dim')+'"><span>'+(r[1]==null?'–':r[1])+'</span><span>'+r[0]+'</span><b class="'+c+'">'+(r[2]==null?'–':(r[2]>0?'+':'')+r[2])+'</b></div>';
+    h+='<div class="fanr'+(r[1]||(r[1]===null&&r[2])?'':' dim')+'"><span>'+(r[1]==null?'–':r[1])+'</span><span>'+r[0]+'</span><b class="'+c+'">'+(r[2]==null?'–':(r[2]>0?'+':'')+r[2])+'</b></div>';
   });
   return h+'</div>';
 }
@@ -5598,11 +5599,11 @@ function fanFill(p,id,j){
     var base=all?all[p.a]:null,live=(j===CUR)?liveStatOf(p,j):null;
     var st=base&&live?addArr(base,live):(base||live||null);
     var box=$('#rdet');if(!box||fanNow!==j)return;
-    var tot=null;
+    var tot=null,adj=0;
     if(isFanSt(st))tot=fanTotOf(st,p.p);
-    else if(st){var pos=p.p,g=({POR:6,DEF:6,MED:5,DEL:4})[pos]||0,min=st[0]||0;tot=(min>60?2:0)+st[1]*g+st[2]*3+((st[8]&&min>60&&(pos==='POR'||pos==='DEF'))?4:0)+st[3]*3-st[4]*2-st[5]-st[6]*3-st[7]*2}
+    else if(st){var pos=p.p,g=({POR:6,DEF:6,MED:5,DEL:4})[pos]||0,min=st[0]||0,real=fanPts(p,j);tot=(min>60?2:0)+st[1]*g+st[2]*3+((st[8]&&min>60&&(pos==='POR'||pos==='DEF'))?4:0)+st[3]*3-st[4]*2-st[5]-st[6]*3-st[7]*2+(st.length>9?(st[9]||0)+(st[10]||0):0);if(real!=null){adj=real-tot;tot=real}}
     else if(fanPts(p,j)!=null)tot=fanPts(p,j);
-    box.innerHTML=(st?'':'<p class="muted small" style="margin:0 0 8px">'+(fanPts(p,j)!=null?'Desglose no disponible para esta jornada.':'No ha jugado esta jornada.')+'</p>')+breakdownHtml(p,st)+fanTotalHtml(j,tot);
+    box.innerHTML=(st?'':'<p class="muted small" style="margin:0 0 8px">'+(fanPts(p,j)!=null?'Desglose no disponible para esta jornada.':'No ha jugado esta jornada.')+'</p>')+breakdownHtml(p,st,adj)+fanTotalHtml(j,tot);
   }).catch(function(e){var box=$('#rdet');if(box)box.innerHTML='<p class="muted small">Error: '+esc(String(e&&e.message||e))+'</p>'});
 }
 var fanNow=0;
