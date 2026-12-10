@@ -58,7 +58,12 @@ service cloud.firestore {
       match /members/{uid} {
         allow read: if isMember(lid);
         // cada uno escribe lo suyo; el admin también puede corregir a cualquier mánager (deshacer fichajes, saldo, plantilla, reinicio)
-        allow create, update: if signedIn() && isMember(lid) && (request.auth.uid == uid || isAdmin(lid));
+        allow create: if signedIn() && isMember(lid) && (request.auth.uid == uid || isAdmin(lid));
+        // tu propia ficha: nunca con un rev más antiguo que el del servidor (un móvil con datos viejos no puede
+        // pisar un clausulazo, una oferta o un cierre de mercado que el servidor acaba de guardar)
+        allow update: if signedIn() && isMember(lid) && (
+          (request.auth.uid == uid && request.resource.data.get('rev', 0) >= resource.data.get('rev', 0))
+          || (request.auth.uid != uid && isAdmin(lid)));
         // cada uno borra su plantilla al salir; el admin las borra al eliminar la liga
         allow delete: if signedIn() && (request.auth.uid == uid || isAdmin(lid));
       }
