@@ -902,6 +902,12 @@ Madrid es REA).
 
 ### Esta semana
 
+-   **Tras cerrar la J16 (decidido el 10-12-2026):** revisar puntos en
+    directo y cierre (tramos de valor, Gaceta, 11 ideal por foto) y luego
+    hacer los opcionales: texto de «Ofertas anónimas», push desde el panel
+    de admin, sincronización de jugadores con ESPN si Biwenger falla y
+    economía en el servidor (este último, grande y con calma).
+
 ### También para el lunes 7 de diciembre (fuera de jornada)
 
 -   **Texto del interruptor «Ofertas anónimas»** (web y app): aclarar que
@@ -1325,6 +1331,7 @@ Idea pendiente: que la sincronización use ESPN automáticamente si Biwenger fal
 - Hay que redesplegar las Functions (paquete helios-functions-0.8.0) ANTES del 11-12 (primer partido de la J16).
 - Economía HECHA el 7-12-2026 (app 0.8.2, Functions 0.8.2):
   · Prima por punto 0,1 → 0,05 M en Helios 2.0 y HISPANIA DWT (scripts/set-prima.mjs, con noticia en cada liga).
+    10-12-2026: el usuario la volvió a poner a mano en 0,1 M en las dos ligas y quiere dejarla así (60 puntos = 6 M). NO volver a cambiarla.
   · Tramos de valor desde la J16 (market-lib pointFactor(pts, r)): 19+ +10 %, 12-18 +6 %, 8-11 +3 %, 3-7 0, −2..2 −3 %,
     −3 o menos −6 %. Hasta la J15, los antiguos.
   · Precio de Fantasy (Biwenger fantasyPrice) SOLO para jugadores nuevos; los existentes conservan su valor (el usuario
