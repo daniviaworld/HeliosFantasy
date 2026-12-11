@@ -1,0 +1,69 @@
+name: Resultados en bucle (jornada)
+
+# Puente mientras la función resultsTick de Firebase no procesa resultados: ejecuta el MISMO results.mjs
+# cada 4 minutos si hay partidos cerca (cada 30 si no), hasta casi 6 horas, y se vuelve a lanzar solo
+# mientras queden partidos de la jornada. Se salta la pasada si el workflow normal de resultados está en marcha.
+on:
+  workflow_dispatch:
+    inputs:
+      minutos:
+        description: 'Minutos que dura cada tanda (máx. 345)'
+        default: '345'
+      prueba:
+        description: 'Solo probar (no guarda nada y no se relanza)'
+        type: boolean
+        default: true
+
+concurrency:
+  group: results-loop
+  cancel-in-progress: false
+
+permissions:
+  actions: write
+  contents: read
+
+jobs:
+  bucle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Instalar dependencias
+        run: npm ci --prefix scripts
+      - name: Bucle de resultados
+        id: bucle
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          FOOTBALL_DATA_KEY: ${{ secrets.FOOTBALL_DATA_KEY }}
+          API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
+          DRY_RUN: ${{ inputs.prueba && '1' || '' }}
+          GH_TOKEN: ${{ github.token }}
+          MINUTOS: ${{ inputs.minutos }}
+        run: |
+          API="$GITHUB_API_URL/repos/$GITHUB_REPOSITORY"
+          end=$(( $(date +%s) + ${MINUTOS:-345} * 60 ))
+          estado=cerca
+          while [ "$(date +%s)" -lt "$end" ]; do
+            estado=$(node scripts/loop-check.mjs 2>/dev/null | tail -1)
+            echo "::group::$(TZ=Europe/Madrid date '+%a %d/%m %H:%M') · calendario: $estado"
+            [ "$estado" = "fin" ] && { echo "Sin partidos pendientes: fin del bucle."; echo "::endgroup::"; break; }
+            busy=$(curl -s -H "Authorization: Bearer $GH_TOKEN" "$API/actions/workflows/results.yml/runs?status=in_progress&per_page=1" | jq -r '.total_count // 0')
+            if [ "$busy" != "0" ]; then echo "El workflow normal de resultados está en marcha: esta pasada se salta."
+            else timeout 420 node scripts/results.mjs 2>&1 | grep -v "DEP0040\|trace-deprecation" | tail -40 || echo "AVISO: esta pasada falló (se reintenta en la siguiente)"; fi
+            echo "::endgroup::"
+            s=1800; [ "$estado" = "cerca" ] && s=240
+            rem=$(( end - $(date +%s) )); [ "$rem" -lt "$s" ] && s=$rem
+            [ "$s" -gt 0 ] && sleep "$s"
+          done
+          echo "estado=$estado" >> "$GITHUB_OUTPUT"
+      - name: Relanzar mientras queden partidos
+        if: ${{ !inputs.prueba && steps.bucle.outputs.estado != 'fin' && !cancelled() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          curl -s -o /dev/null -w "relanzado: HTTP %{http_code}\n" -X POST -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
+            "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/workflows/results-loop.yml/dispatches" \
+            -d '{"ref":"main","inputs":{"minutos":"${{ inputs.minutos }}","prueba":"false"}}'
