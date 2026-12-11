@@ -50,8 +50,10 @@ jobs:
             estado=$(node scripts/loop-check.mjs 2>/dev/null | tail -1)
             echo "::group::$(TZ=Europe/Madrid date '+%a %d/%m %H:%M') · calendario: $estado"
             [ "$estado" = "fin" ] && { echo "Sin partidos pendientes: fin del bucle."; echo "::endgroup::"; break; }
-            busy=$(curl -s -H "Authorization: Bearer $GH_TOKEN" "$API/actions/workflows/results.yml/runs?status=in_progress&per_page=1" | jq -r '.total_count // 0')
-            if [ "$busy" != "0" ]; then echo "El workflow normal de resultados está en marcha: esta pasada se salta."
+            resp=$(curl -s -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "$API/actions/workflows/results.yml/runs?status=in_progress&per_page=1" || true)
+            busy=$(echo "$resp" | jq -r '.total_count // empty' 2>/dev/null || true)
+            echo "workflow normal en marcha: ${busy:-desconocido} $( [ -z "$busy" ] && echo "$resp" | head -c 200)"
+            if [[ "$busy" =~ ^[1-9] ]]; then echo "El workflow normal de resultados está en marcha: esta pasada se salta."
             else timeout 420 node scripts/results.mjs 2>&1 | grep -v "DEP0040\|trace-deprecation" | tail -40 || echo "AVISO: esta pasada falló (se reintenta en la siguiente)"; fi
             echo "::endgroup::"
             s=1800; [ "$estado" = "cerca" ] && s=240
