@@ -27,6 +27,7 @@ for (const L of (await db.collection('leagues').get()).docs) {
   const lg = L.data(); const ms = (await L.ref.collection('members').get()).docs;
   const rs = (await L.ref.collection('rounds').get()).docs.map((d) => d.data().round).sort((a, b) => a - b);
   console.log(`\n== ${lg.name} · ${ms.length} mánagers · fotos de jornada: ${rs.slice(-4).join(',')} · reglas: prima ${lg.rules && lg.rules.prima} cap ${lg.rules && lg.rules.cap}`);
+  for (const n of (await L.ref.collection('news').where('ts', '>', Date.now() - 5 * 3600e3).get()).docs.map((d) => d.data()).filter((x) => !x.to).sort((a, b) => a.ts - b.ts)) console.log(`  noticia ${T(n.ts)}: ${n.x}`);
   const own = {};
   for (const d of ms) {
     const m = d.data(), n = lineupCount(m), sq = new Set((m.squad || []).map(String)), prob = [];
