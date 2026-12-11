@@ -20,6 +20,7 @@ const cnt = {}; for (const e of Object.values(ps.pl || {})) for (const r of Obje
 console.log(`\npoints/season: actualizado ${ps.at ? T(ps.at) : ps.ts ? T(ps.ts) : '?'} · jugadores con puntos por jornada: ${JSON.stringify(cnt)} · claves ${Object.keys(ps).filter((k) => k !== 'pl').join(',')}`);
 const lv = (await db.doc('points/live').get()).data() || {};
 console.log(`points/live: ${JSON.stringify(Object.fromEntries(Object.entries(lv).filter(([k]) => !['pl', 'm', 'st'].includes(k))))} · jugadores ${Object.keys(lv.pl || {}).length} · partidos ${Object.keys(lv.m || {}).length}`);
+for (const [id, m] of Object.entries(lv.m || {})) { const top = Object.entries(m.pl || {}).sort((x, y) => y[1] - x[1]); console.log(`  en directo ${id} J${m.r}: ${m.h} ${m.hs}-${m.as} ${m.a} · ${top.length} jugadores · reglas Fantasy (st[12]=3): ${Object.values(m.st || {}).filter((x) => x[12] === 3).length}/${Object.keys(m.st || {}).length}`); for (const [api, p] of top.slice(0, 6).concat(top.slice(-3))) console.log(`     ${String(p).padStart(3)}  ${byA[api] ? byA[api].n + ' (' + byA[api].t + ' ' + byA[api].p + ')' : api} · st ${JSON.stringify((m.st || {})[api])}`); }
 const un = (await db.doc('points/unmatched').get()).data() || {};
 console.log(`points/unmatched: ${JSON.stringify(un).slice(0, 600)}`);
 const sr = (await db.doc('points/s' + R).get()); console.log(`points/s${R} existe: ${sr.exists}`);
