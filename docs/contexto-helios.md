@@ -1381,3 +1381,9 @@ Idea pendiente: que la sincronización use ESPN automáticamente si Biwenger fal
 - Último fichaje tuyo = última noticia pública con tr.t==tú (o tr.f==tú en swap con g); se anula si después tr.f==tú (venta). Antes del 24-10 no había tr: se usa la privada "Fichas a … por X €/X M".
 - Muestra pagado / vale hoy / revalorización, fecha, cómo, días, puntos desde el fichaje (jornadas que empiezan después), coste por punto, cláusula, protección e historial (15 últimos). Sin fichaje → "De tu plantilla inicial".
 - App: en la cabecera de la ficha, valores de más de 11 caracteres a 13 sp y "Puntos"/"Media" sin partir.
+
+### J16: la función resultsTick no procesa resultados (11-12)
+- Comprobado con los registros: los 10 partidos de la J15 los procesaron ejecuciones de GitHub (casi todas manuales); resultsTick ninguno. Causa probable: la función no tiene FOOTBALL_DATA_KEY (el calendario es src 'fd' y en ese caso se salta). El cron de GitHub "cada 5 min" solo corre unas pocas veces al día.
+- Puente: workflow "Resultados en bucle (jornada)" (results-loop.yml + scripts/loop-check.mjs): mismo results.mjs cada 4 min con partidos cerca y cada 30 min si no; tandas de 345 min que se relanzan solas hasta que no quedan partidos en 3 días. Lanzado el 11-12 a las 17:00 para la J16.
+- Arreglo definitivo pendiente: poner FOOTBALL_DATA_KEY en functions/.env y redesplegar (desplegar.bat). Después se puede dejar de lanzar el bucle.
+- Revisión de solo lectura: workflow "Estado de la jornada" (scripts/diag-j16.mjs).
