@@ -7,6 +7,7 @@ const R = +(process.env.NOMBRE || 16);
 const T = (t) => new Date(t).toLocaleString('es-ES', { timeZone: 'Europe/Madrid', weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
 const cat = (await db.doc('catalog/main').get()).data(); const byA = {}; for (const p of cat.players) byA[p.a] = p;
 const fx = (await db.doc('catalog/fixtures').get()).data() || {};
+for (const p of ['catalog/fixtures', 'points/season', 'points/live', 'points/s15', 'points/ideal', 'points/avail']) { const d = await db.doc(p).get(); console.log(`última escritura ${p}: ${d.exists ? T(d.updateTime.toMillis()) : 'no existe'}`); }
 console.log(`Calendario: fuente ${fx.src || '?'} · actualizado ${fx.at ? T(fx.at) : '?'} · temporada ${fx.season || '?'}`);
 for (const r of [R - 1, R, R + 1]) {
   const ms = (fx.matches || []).filter((m) => m.r === r).sort((a, b) => +new Date(a.d) - +new Date(b.d));
