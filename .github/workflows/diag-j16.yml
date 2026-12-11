@@ -1,0 +1,23 @@
+name: Estado de la jornada (solo lectura)
+
+on:
+  workflow_dispatch:
+    inputs:
+      nombre:
+        description: 'Jornada'
+        default: '16'
+
+jobs:
+  ver:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm ci --prefix scripts
+      - run: node scripts/diag-j16.mjs
+        env:
+          NOMBRE: ${{ inputs.nombre }}
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
