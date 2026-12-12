@@ -33,6 +33,14 @@
 .mftl li:before{content:"";position:absolute;left:4px;top:5px;width:9px;height:9px;border-radius:50%;background:#1FCB8A;box-shadow:0 0 0 3px rgba(31,203,138,.25)}
 .mftl li:after{content:"";position:absolute;left:8px;top:17px;bottom:2px;width:1px;background:rgba(255,255,255,.18)}.mftl li:last-child:after{display:none}
 .mftl small{display:block;opacity:.6;font-size:12px;margin-top:2px}
+.ptsx{display:flex;gap:10px;margin-top:12px;align-items:stretch}.ptsx .coachbox{flex:none}
+.benchx{flex:1;min-width:0;border:1px solid var(--line);border-radius:20px;padding:8px 10px 6px;background:var(--surface);display:flex;flex-direction:column;gap:4px}
+.benchx>small{font-weight:700;color:var(--muted);text-align:center}.benchx .slot{color:var(--fg);flex:none}
+.bxrow{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}.bxrow::-webkit-scrollbar{display:none}
+.bxin,.bxout{position:absolute;left:50%;top:-8px;transform:translateX(-50%);z-index:4;font:800 10px/1 var(--font-body);font-style:normal;letter-spacing:.08em;padding:4px 8px;border-radius:99px;box-shadow:0 2px 6px rgba(0,0,0,.35);white-space:nowrap}
+.bxin{background:#12C768;color:#04210f}.bxout{background:#FF3D57;color:#fff}
+.tile.subout>:not(.bxout){opacity:.5}
+.bxrow{padding-top:9px}
 </style>
 <title>Helios Fantasy DWT</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -3518,6 +3526,22 @@ function lpWrap(h,id,v){
   var age=now-o.t;if(age>=1600)return h;
   return h.replace('<span class="tile">','<span class="tile lp'+(o.d>0?'up':'dn')+'" style="animation-delay:-'+age+'ms">');
 }
+/* Entrenador y banquillo bajo el campo de puntos (tuyo y de los rivales), como en LaLiga Fantasy:
+   todo el banquillo con sus puntos; los que entran por un titular que no jugó llevan la marca ENTRA y el titular, la de SALE. */
+function ptsSubs(PL,sel){var o={inn:{},out:{},list:subsOf(PL,sel)};o.list.forEach(function(q){o.inn[q.in]=q.out;o.out[q.out]=q.in});return o}
+function ptsOutMark(h,a,sb){return (a!=null&&sb.out[a]!=null)?h.replace(/<span class="tile([^"]*)">/,'<span class="tile$1 subout"><i class="bxout">SALE</i>'):h}
+function ptsPlayed(id,r){var p=P[id];return !!(p&&((p.jp&&p.jp[r]!=null)||(r===CUR&&p.lv)))}
+function ptsExtras(PL,sel,sb){
+  var tile=function(id,v,tag){return '<span class="slot"><span class="tile">'+avatar(id,'lg')+'<span class="cr">'+crest(P[id].t,18)+'</span><span class="ptc '+(v==null||v===0?'py':v>0?'pg':'pr')+'">'+(v==null?'–':v)+'</span>'+(tag||'')+'</span><span class="sn">'+esc(short(P[id].n))+'</span></span>'};
+  var coId=PL.co!=null?fromA(PL.co):null,ch='';
+  if(coId!=null&&P[coId])ch='<div class="coachbox cpts"><small>Entrenador</small>'+tile(coId,roundPts(coId,sel))+'</div>';
+  var bn=(PL.bn||[]).map(function(a){return {a:a,id:fromA(a)}}).filter(function(x){return x.id!=null&&P[x.id]});
+  var bh='';
+  if(bn.length)bh='<div class="benchx"><small>Banquillo</small><div class="bxrow">'+bn.map(function(x){var v=ptsPlayed(x.id,sel)?roundPts(x.id,sel):null;return tile(x.id,v,sb.inn[x.a]!=null?'<i class="bxin">ENTRA</i>':'')}).join('')+'</div></div>';
+  var lines=sb.list.map(function(q){var o=fromA(q.out),n=fromA(q.in);if(o==null||n==null||!P[o]||!P[n])return '';var v=roundPts(n,sel);return '<p class="small" style="margin:6px 0 0"><b>'+esc(short(P[n].n))+'</b> entra por '+esc(short(P[o].n))+' (no jugó) · '+(v>0?'+':'')+v+' pts</p>'}).join('');
+  if(!ch&&!bh)return '';
+  return '<div class="ptsx">'+ch+bh+'</div>'+(lines?'<div class="panel pad" style="margin-top:10px"><b>Cambios automáticos</b>'+lines+'</div>':'');
+}
 function teamPtsReal(){
   var done=roundsDone().slice();
   if(liveOn()&&done.indexOf(CUR)<0)done.push(CUR);
@@ -3527,15 +3551,12 @@ function teamPtsReal(){
     var v=r<r0?'–':((S.rp&&S.rp[r]!=null)?S.rp[r]:(r===CUR&&!liveEligible(S.user.uid)?0:lineupRound(r)));
     return '<button class="jb'+(r===sel?' on':'')+(r>=r0?'':' off')+((r===CUR&&liveOn()&&!(S.rp&&S.rp[r]!=null))?' live':'')+'" data-a="ptsR" data-r="'+r+'" aria-pressed="'+(r===sel)+'"><b>J'+r+'</b><span>'+v+'</span></button>';
   }).join('');
-  var PL=ptsLineup(sel,S.user.uid,myCur()),capA=(S.rules.cap&&PL.cp!=null)?PL.cp:null;
-  var pitch=['DEL','MED','DEF','POR'].map(function(pos){return '<div class="prow2">'+((PL.lu&&PL.lu[pos])||[]).map(function(a,i){var id=a==null?null:fromA(a);if(id!=null&&!P[id])id=null;var v=id!=null?roundPts(id,sel)*((capA!=null&&a===capA)?2:1):0,h=slot(pos,i,id,v,!!(id!=null&&capA!=null&&a===capA));return (id!=null&&sel===CUR&&liveOn())?lpWrap(h,id,v):h}).join('')+'</div>'}).join('');
+  var PL=ptsLineup(sel,S.user.uid,myCur()),capA=(S.rules.cap&&PL.cp!=null)?PL.cp:null,sbx=ptsSubs(PL,sel);
+  var pitch=['DEL','MED','DEF','POR'].map(function(pos){return '<div class="prow2">'+((PL.lu&&PL.lu[pos])||[]).map(function(a,i){var id=a==null?null:fromA(a);if(id!=null&&!P[id])id=null;var v=id!=null?roundPts(id,sel)*((capA!=null&&a===capA)?2:1):0,h=slot(pos,i,id,v,!!(id!=null&&capA!=null&&a===capA));return ptsOutMark((id!=null&&sel===CUR&&liveOn())?lpWrap(h,id,v):h,a,sbx)}).join('')+'</div>'}).join('');
   var tot=lineupRound(sel),counts=sel>=r0;
-  var sb=subsOf(PL,sel),subsBox=sb.length?'<div class="panel pad" style="margin-top:12px"><b>Banquillo</b>'+sb.map(function(q){var o=fromA(q.out),n=fromA(q.in);return '<p class="small" style="margin:6px 0 0"><b>'+esc(short(P[n].n))+'</b> entra por '+esc(short(P[o].n))+' (no jugó) · '+(roundPts(n,sel)>0?'+':'')+roundPts(n,sel)+' pts</p>'}).join('')+'</div>':'';
-  var coId=PL.co!=null?fromA(PL.co):null;
-  var coach='';if(coId!=null&&P[coId]){var cpt=roundPts(coId,sel);coach='<div class="coachbox cpts"><small>Entrenador</small><div class="slot"><span class="tile">'+avatar(coId,'lg')+'<span class="cr">'+crest(P[coId].t,18)+'</span><span class="ptc '+(cpt>0?'pg':cpt<0?'pr':'py')+'">'+cpt+'</span></span><span class="sn">'+esc(short(P[coId].n))+'</span></div></div>'}
   return '<div class="jbar" id="jbar">'+bub+'</div>'+
     '<div class="panel kvs"><div class="kv"><span>'+(sel===CUR&&liveOn()&&!(S.rp&&S.rp[sel]!=null)?'Jornada '+sel+' · EN DIRECTO (provisional)':counts?'Jornada '+sel:'Jornada '+sel+' (tu once actual, solo informativo)')+'</span><b>'+(counts?tot+' pts':tot+' pts · no suma')+'</b></div>'+(counts?'<div class="kv"><span>Prima por puntos</span><b>'+fmt(tot*S.rules.bonus)+'</b></div>':'<div class="kv"><span>Jornada anterior a tu entrada</span><b>no cuenta</b></div>')+'</div>'+
-    '<div class="pitch" style="margin-top:12px"><i class="pdeco" aria-hidden="true"></i>'+pitch+'</div>'+coach+subsBox+
+    '<div class="pitch" style="margin-top:12px"><i class="pdeco" aria-hidden="true"></i>'+pitch+'</div>'+ptsExtras(PL,sel,sbx)+
     '<p class="small muted" style="margin:8px 2px 0">'+(PL.snap?'Se muestra el once con el que empezó la jornada ':'Se muestra tu once actual ')+'con los puntos que hizo cada jugador esa jornada.'+(S.rules.cap?' El capitán cuenta doble.':'')+'</p>';
 }
 function teamPts(){
@@ -3570,9 +3591,9 @@ function viewRival(){
       var isLive=function(r){return r===CUR&&liveOn()&&!(m.rp&&m.rp[r]!=null)};
       var mlive=liveFor(m.lu,m.co,m.cp,m.uid);
       var bub=done.slice(-12).map(function(r){var v=r<r0?'–':(m.rp&&m.rp[r]!=null?m.rp[r]:(isLive(r)?mlive:0));return '<button class="jb'+(r===sel?' on':'')+(r>=r0?'':' off')+(isLive(r)?' live':'')+'" data-a="vround" data-r="'+r+'" aria-pressed="'+(r===sel)+'"><b>J'+r+'</b><span>'+v+'</span></button>'}).join('');
-      var PL=ptsLineup(sel,m.uid,{lu:m.lu||{},co:m.co,cp:m.cp}),L=PL.lu||{},cap=PL.cp!=null?fromA(PL.cp):null,capOn=!!(S.rules&&S.rules.cap),has=false;
-      var pitch=['DEL','MED','DEF','POR'].map(function(pos){return '<div class="prow2">'+(L[pos]||[]).map(function(a,i){var id=fromA(a);if(id==null||!P[id])return '';has=true;return slot(pos,i,id,roundPts(id,sel)*((capOn&&cap===id)?2:1),!!(capOn&&cap===id))}).join('')+'</div>'}).join('');
-      body='<div class="jbar" id="jbar">'+bub+'</div>'+(sel<r0?'<div class="panel pad"><b>Jornada '+sel+': antes de entrar a la liga.</b><p class="small muted" style="margin:6px 0 0">Esta jornada no cuenta para este mánager.</p></div>':has?'<div class="panel kvs"><div class="kv"><span>'+(isLive(sel)?'Jornada '+sel+' · EN DIRECTO (provisional)':'Jornada '+sel)+'</span><b>'+(m.rp&&m.rp[sel]!=null?m.rp[sel]+' pts':(isLive(sel)?mlive+' pts':'–'))+'</b></div></div><div class="pitch" style="margin-top:12px"><i class="pdeco" aria-hidden="true"></i>'+pitch+'</div>':'<div class="panel pad"><b>Este mánager aún no ha guardado alineación.</b></div>');
+      var PL=ptsLineup(sel,m.uid,{lu:m.lu||{},co:m.co,cp:m.cp}),L=PL.lu||{},cap=PL.cp!=null?fromA(PL.cp):null,capOn=!!(S.rules&&S.rules.cap),has=false,sbx=ptsSubs(PL,sel);
+      var pitch=['DEL','MED','DEF','POR'].map(function(pos){return '<div class="prow2">'+(L[pos]||[]).map(function(a,i){var id=fromA(a);if(id==null||!P[id])return '';has=true;return ptsOutMark(slot(pos,i,id,roundPts(id,sel)*((capOn&&cap===id)?2:1),!!(capOn&&cap===id)),a,sbx)}).join('')+'</div>'}).join('');
+      body='<div class="jbar" id="jbar">'+bub+'</div>'+(sel<r0?'<div class="panel pad"><b>Jornada '+sel+': antes de entrar a la liga.</b><p class="small muted" style="margin:6px 0 0">Esta jornada no cuenta para este mánager.</p></div>':has?'<div class="panel kvs"><div class="kv"><span>'+(isLive(sel)?'Jornada '+sel+' · EN DIRECTO (provisional)':'Jornada '+sel)+'</span><b>'+(m.rp&&m.rp[sel]!=null?m.rp[sel]+' pts':(isLive(sel)?mlive+' pts':'–'))+'</b></div></div><div class="pitch" style="margin-top:12px"><i class="pdeco" aria-hidden="true"></i>'+pitch+'</div>'+ptsExtras(PL,sel,sbx):'<div class="panel pad"><b>Este mánager aún no ha guardado alineación.</b></div>');
     }
   }else{
     body=POS.concat(['ENT']).map(function(pos){
