@@ -1387,3 +1387,9 @@ Idea pendiente: que la sincronización use ESPN automáticamente si Biwenger fal
 - Puente: workflow "Resultados en bucle (jornada)" (results-loop.yml + scripts/loop-check.mjs): mismo results.mjs cada 4 min con partidos cerca y cada 30 min si no; tandas de 345 min que se relanzan solas hasta que no quedan partidos en 3 días. Lanzado el 11-12 a las 17:00 para la J16.
 - Arreglo definitivo pendiente: poner FOOTBALL_DATA_KEY en functions/.env y redesplegar (desplegar.bat). Después se puede dejar de lanzar el bucle.
 - Revisión de solo lectura: workflow "Estado de la jornada" (scripts/diag-j16.mjs).
+
+### Puntos: entrenador y banquillo bajo el campo (app 0.9.10, 13-12)
+- Pantalla Puntos (propia y de un rival), como LaLiga Fantasy: debajo del campo, recuadro del entrenador con sus puntos y el banquillo completo (desliza en horizontal; "–" si no jugó esa jornada).
+- Cambios automáticos (subsOf, misma regla que rounds-lib subsFor): el suplente que entra lleva la marca verde ENTRA y el titular sustituido, la roja SALE con la carta atenuada; debajo, panel "Cambios automáticos".
+- Web: ptsSubs/ptsOutMark/ptsPlayed/ptsExtras (teamPtsReal y viewRival). App: PtsExtras + ptsPlayed (Team.kt), Slot con ptTxt y tag (Cards.kt).
+- Solo visual: no cambia el cálculo ni Firestore. El banquillo sale cuando hay foto de la jornada (rounds elig con bn); sin foto, en un rival solo se ve el entrenador.
