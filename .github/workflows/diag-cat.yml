@@ -1,0 +1,23 @@
+name: Buscar en el catálogo (solo lectura)
+
+on:
+  workflow_dispatch:
+    inputs:
+      nombre:
+        description: 'Nombres separados por comas | jornada'
+        default: ''
+
+jobs:
+  ver:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm ci --prefix scripts
+      - run: node scripts/diag-cat.mjs
+        env:
+          NOMBRE: ${{ inputs.nombre }}
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
