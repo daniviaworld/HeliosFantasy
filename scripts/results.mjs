@@ -402,7 +402,10 @@ try {
 // jornada en juego (empezada y sin cerrar) con sus puntos provisionales, para la media en directo de la Liga de ligas
 const LLIVE = (() => {
   try {
-    const dn = new Set(doneRounds(compact)), st = [...new Set(compact.filter((m) => (m.st === 'in' || m.st === 'post') && m.r != null && !dn.has(m.r)).map((m) => m.r))].sort((a, b) => a - b);
+    // solo jornadas POSTERIORES a la última cerrada y sin contar los adelantados: una jornada antigua con un partido
+    // aplazado (sin cerrar) no debe pasar por "la jornada en juego"
+    const dn = new Set(doneRounds(compact)), lastDone = Math.max(0, ...dn);
+    const st = [...new Set(compact.filter((m) => !m.adv && (m.st === 'in' || m.st === 'post') && m.r != null && m.r > lastDone && !dn.has(m.r)).map((m) => m.r))].sort((a, b) => a - b);
     if (!st.length) return null;
     const r = st[0], pl = {}, coach = {};
     for (const x of Object.values(liveM)) if (x.r === r) { Object.assign(pl, x.pl || {}); Object.assign(coach, x.coach || {}); }

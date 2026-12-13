@@ -8,7 +8,7 @@ const compact = (await db.doc('catalog/fixtures').get()).data().matches || [];
 const season = (await db.doc('points/season').get()).data() || {};
 const liveM = ((await db.doc('points/live').get()).data() || {}).m || {};
 const dn = new Set(doneRounds(compact));
-const st = [...new Set(compact.filter((m) => (m.st === 'in' || m.st === 'post') && m.r != null && !dn.has(m.r)).map((m) => m.r))].sort((a, b) => a - b);
+const lastDone = Math.max(0, ...dn), st = [...new Set(compact.filter((m) => !m.adv && (m.st === 'in' || m.st === 'post') && m.r != null && m.r > lastDone && !dn.has(m.r)).map((m) => m.r))].sort((a, b) => a - b);
 console.log('jornadas terminadas', [...dn].join(','), '· en juego', st.join(','));
 let LLIVE = null;
 if (st.length) { const r = st[0], pl = {}, coach = {}; for (const x of Object.values(liveM)) if (x.r === r) { Object.assign(pl, x.pl || {}); Object.assign(coach, x.coach || {}); } LLIVE = { r, pl, coach }; }
