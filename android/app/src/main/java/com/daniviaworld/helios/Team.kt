@@ -5,6 +5,8 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
@@ -275,27 +277,55 @@ private fun TeamPts() { UiState.ver;
         Kv(if (sel == CUR && liveOn() && S.rp[sel] == null) "Jornada $sel · EN DIRECTO (provisional)" else if (counts) "Jornada $sel" else "Jornada $sel (tu once actual, solo informativo)", if (counts) "$tot pts" else "$tot pts · no suma")
         if (counts) Kv("Prima por puntos", fmt(tot * rn("bonus"))) else Kv("Jornada anterior a tu entrada", "no cuenta")
     }
+    val sb = subsOf(PL, sel); val sbOut = sb.map { it.out }.toSet()
     Pitch(Modifier.padding(top = 12.dp)) {
         for (pos in listOf("DEL", "MED", "DEF", "POR")) PitchRow {
             for (a in PL.lu[pos] ?: emptyList()) {
                 var id = a?.let { fromA(it) }; if (id != null && id >= P.size) id = null
                 val isC = id != null && capA != null && a == capA
                 val v = if (id != null) roundPts(id, sel) * (if (isC) 2 else 1) else 0
-                Slot(pos, id, v, isC, lp = if (id != null && sel == CUR && liveOn()) lpOf(id, v) else null) { id?.let { sheetPlayer(it) } }
+                Slot(pos, id, v, isC, lp = if (id != null && sel == CUR && liveOn()) lpOf(id, v) else null, tag = if (a != null && a in sbOut) -1 else 0) { id?.let { sheetPlayer(it) } }
             }
         }
     }
-    val coId = PL.co?.let { fromA(it) }
-    if (coId != null && coId < P.size) Column(Modifier.padding(top = 12.dp).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-        Small("Entrenador", size = 12.sp, weight = FontWeight.SemiBold); Box(Modifier.padding(top = 4.dp)) { Slot("ENT", coId, roundPts(coId, sel)) { sheetPlayer(coId) } }
-    }
-    val sb = subsOf(PL, sel)
-    if (sb.isNotEmpty()) Panel(Modifier.padding(top = 12.dp), pad = true) {
-        Text("Banquillo", fontWeight = FontWeight.Bold, color = C.fg)
-        for (q in sb) { val o = fromA(q.out)!!; val n = fromA(q.inn)!!; val pt = roundPts(n, sel)
-            Text(shortN(P[n].n) + " entra por " + shortN(P[o].n) + " (no jugó) · " + (if (pt > 0) "+" else "") + pt + " pts", fontSize = 13.sp, color = C.fg, modifier = Modifier.padding(top = 6.dp)) }
-    }
+    PtsExtras(PL, sel, sb)
     Small((if (PL.snap) "Se muestra el once con el que empezó la jornada " else "Se muestra tu once actual ") + "con los puntos que hizo cada jugador esa jornada." + (if (rb("cap")) " El capitán cuenta doble." else ""), modifier = Modifier.padding(start = 2.dp, end = 2.dp, top = 8.dp))
+}
+
+/** ¿Jugó (o está jugando) ese jugador en la jornada r? (ptsPlayed en la web) */
+fun ptsPlayed(id: Int, r: Int): Boolean { val p = P[id]; return p.jp[r] != null || (r == CUR && p.lv != 0) }
+/** Bajo el campo de puntos: entrenador + banquillo completo + cambios automáticos (ptsExtras en la web). */
+@Composable
+fun PtsExtras(PL: LU, sel: Int, sb: List<Sub>) { UiState.ver;
+    val coId = PL.co?.let { fromA(it) }?.takeIf { it < P.size }
+    val bn = (PL.bn ?: emptyList()).mapNotNull { a -> fromA(a)?.takeIf { it < P.size }?.let { a to it } }
+    val inn = sb.map { it.inn }.toSet()
+    if (coId == null && bn.isEmpty()) return
+    val cb = RoundedCornerShape(if (Th.skin == "helios") 20.dp else minOf(20f, KT.rad).dp)
+    fun box(m: Modifier) = m.clip(cb).background(C.surface).background(Brush.verticalGradient(0f to Color.White.copy(alpha = .045f), .7f to Color.Transparent)).border(1.dp, C.line, cb).padding(start = 10.dp, end = 10.dp, top = 8.dp, bottom = 6.dp)
+    Row(Modifier.padding(top = 12.dp).fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        if (coId != null) Column(box(Modifier.fillMaxHeight()), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Small("Entrenador", size = 12.sp, weight = FontWeight.Bold)
+            Box(Modifier.padding(top = 9.dp)) { Slot("ENT", coId, roundPts(coId, sel), showRival = false) { sheetPlayer(coId) } }
+        }
+        if (bn.isNotEmpty()) Column(box(Modifier.weight(1f).fillMaxHeight()), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Small("Banquillo", size = 12.sp, weight = FontWeight.Bold)
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(top = 9.dp, bottom = 2.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                for ((a, id) in bn) {
+                    val pl = ptsPlayed(id, sel)
+                    Slot(P[id].p, id, if (pl) roundPts(id, sel) else null, false, showRival = false, avail = false, ptTxt = if (pl) null else "–", tag = if (a in inn) 1 else 0) { sheetPlayer(id) }
+                }
+            }
+        }
+    }
+    val lines = sb.mapNotNull { q -> val o = fromA(q.out)?.takeIf { it < P.size }; val n = fromA(q.inn)?.takeIf { it < P.size }; if (o == null || n == null) null else Triple(o, n, roundPts(n, sel)) }
+    if (lines.isNotEmpty()) Panel(Modifier.padding(top = 10.dp), pad = true) {
+        Text("Cambios automáticos", fontWeight = FontWeight.Bold, color = C.fg)
+        for ((o, n, v) in lines) Text(androidx.compose.ui.text.buildAnnotatedString {
+            pushStyle(androidx.compose.ui.text.SpanStyle(fontWeight = FontWeight.Bold)); append(shortN(P[n].n)); pop()
+            append(" entra por " + shortN(P[o].n) + " (no jugó) · " + (if (v > 0) "+" else "") + v + " pts")
+        }, fontSize = 13.sp, color = C.fg, modifier = Modifier.padding(top = 6.dp))
+    }
 }
 
 // ---------- hojas de la alineación ----------

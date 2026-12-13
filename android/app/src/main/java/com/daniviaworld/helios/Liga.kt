@@ -498,13 +498,15 @@ fun ViewRival() { UiState.ver;
                 if (sel < r0) Panel(pad = true) { Text("Jornada $sel: antes de entrar a la liga.", fontWeight = FontWeight.Bold, color = C.fg); Small("Esta jornada no cuenta para este mánager.", modifier = Modifier.padding(top = 6.dp)) }
                 else if (has) {
                     Panel { Kv(if (isLive(sel)) "Jornada $sel · EN DIRECTO (provisional)" else "Jornada $sel", m.rp[sel]?.let { "$it pts" } ?: (if (isLive(sel)) "$mlive pts" else "–")) }
+                    val sb = subsOf(PL, sel); val sbOut = sb.map { it.out }.toSet()
                     Pitch(Modifier.padding(top = 12.dp)) {
                         for (pos in listOf("DEL", "MED", "DEF", "POR")) PitchRow {
                             for (a in L[pos] ?: emptyList()) { val id = fromA(a) ?: continue; if (id >= P.size) continue
                                 val c = capOn && cap == id
-                                Slot(pos, id, roundPts(id, sel) * (if (c) 2 else 1), c) { sheetPlayer(id) } }
+                                Slot(pos, id, roundPts(id, sel) * (if (c) 2 else 1), c, tag = if (a in sbOut) -1 else 0) { sheetPlayer(id) } }
                         }
                     }
+                    PtsExtras(PL, sel, sb)
                 } else Panel(pad = true) { Text("Este mánager aún no ha guardado alineación.", fontWeight = FontWeight.Bold, color = C.fg) }
             }
         } else {

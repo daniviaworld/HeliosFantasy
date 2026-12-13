@@ -98,6 +98,7 @@ class DesignShots {
         Intro.splash = System.getenv("DS_ANIM") != null; Fx.on = false
         if (System.getenv("DS_ANIM") != null || System.getenv("DS_SKINS") != null) { org.robolectric.RuntimeEnvironment.setQualifiers("w390dp-h844dp-xhdpi"); rule.activityRule.scenario.recreate(); rule.mainClock.autoAdvance = System.getenv("DS_ANIM") == null }
         // DS_NARROW: móvil de 360 dp con letra del sistema grande (fontScale 1.3)
+        if (System.getenv("DS_BX") != null) { org.robolectric.RuntimeEnvironment.setQualifiers("w390dp-h1900dp-xhdpi"); rule.activityRule.scenario.recreate() }
         if (System.getenv("DS_NARROW") != null) rule.setContent {
             val cf = android.content.res.Configuration(androidx.compose.ui.platform.LocalConfiguration.current).apply { screenWidthDp = 360 }
             val d = androidx.compose.ui.platform.LocalDensity.current
@@ -110,6 +111,20 @@ class DesignShots {
             val fid = S.squad.filter { P[it].p != "ENT" }.maxByOrNull { VAL[it] }!!; VAL[fid] = 15.91
             sheetPlayer(fid); render(); shot("mf-ficha"); Ui.close(); render()
             val other = P.indices.first { !S.squad.contains(it) && P[it].p != "ENT" }; sheetPlayer(other); render(); shot("mf-ajeno"); Ui.close(); return
+        }
+        // DS_BX: puntos con entrenador + banquillo + cambio automático (propio y rival)
+        if (System.getenv("DS_BX") != null) {
+            val r = roundsDone().last(); val mc = myCur(); val bn = mc.bn ?: emptyList()
+            fun line(b: Long) = mc.rl?.get(b.toString()) ?: P[fromA(b)!!].p
+            val pos = POS.first { q -> bn.any { line(it) == q } && (mc.lu[q] ?: emptyList()).any { it != null } }
+            val head = fromA(bn.first { line(it) == pos })!!; val out = fromA(mc.lu[pos]!!.first { it != null }!!)!!
+            P[head].jp = P[head].jp + (r to 6); P[out].jp = P[out].jp - r
+            if (bn.size > 1) { val o2 = fromA(bn.last())!!; if (o2 != head) P[o2].jp = P[o2].jp - r }
+            val o = LinkedHashMap<String, Elig>(); o[S.user!!.uid] = Elig(false, false, mc.lu, mc.co, mc.cp, bn, mc.rl)
+            val rv = S.rv[0]; o[rv.uid] = Elig(false, false, mc.lu, mc.co, mc.cp, bn, mc.rl)
+            S.rsnap = S.rsnap + (r to o); S.ptsR = r
+            S.tab = "team"; S.ttab = "pts"; render(); shot("bx-mio")
+            S.tab = "liga"; S.vm = rv.n; S.vt = "pts"; S.vr = r; render(); shot("bx-rival"); return
         }
         if (System.getenv("DS_PITCH") != null) { clubRefresh()
             val nuevos = listOf("rombos", "atardecer", "lluvia", "galaxia", "gala", "playa", "pixel", "roja", "punk", "cuantico").map { "helios" to it }

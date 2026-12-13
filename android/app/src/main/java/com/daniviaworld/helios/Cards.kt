@@ -138,8 +138,15 @@ private val SnTop = mapOf("b" to Color(0xFFCF9061), "s" to Color(0xFFCBD4EA), "e
 
 /** Cromo del campo (slot de la web). pt != null: muestra puntos (vista de jornada). */
 @Composable
-fun Slot(pos: String, id: Int?, pt: Int? = null, capX: Boolean? = null, dim: Boolean = false, hl: Boolean = false, showRival: Boolean = true, lp: Pair<Int, Long>? = null, avail: Boolean? = null, onClick: (() -> Unit)? = null) { UiState.ver;
-    val show = pt != null
+fun Slot(pos: String, id: Int?, pt: Int? = null, capX: Boolean? = null, dim: Boolean = false, hl: Boolean = false, showRival: Boolean = true, lp: Pair<Int, Long>? = null, avail: Boolean? = null, ptTxt: String? = null, tag: Int = 0, onClick: (() -> Unit)? = null) { UiState.ver;
+    // tag 1: «ENTRA» (cambio automático que entra) · tag -1: «SALE» (titular sustituido, carta atenuada)
+    if (tag != 0 && id != null) { Box(contentAlignment = Alignment.TopCenter) {
+        Slot(pos, id, pt, capX, dim, hl, showRival, lp, avail, ptTxt, 0, onClick)
+        if (tag < 0) Box(Modifier.size(68.dp, 80.dp).clip(RoundedCornerShape(topStart = 15.dp, topEnd = 15.dp)).background(Color(0x80080C2C)))
+        Text(if (tag > 0) "ENTRA" else "SALE", color = if (tag > 0) Color(0xFF04210F) else Color.White, fontSize = 10.sp, lineHeight = 10.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = .8.sp, maxLines = 1, softWrap = false,
+            modifier = Modifier.offset(y = (-8).dp).shadow(4.dp, RoundedCornerShape(99.dp)).clip(RoundedCornerShape(99.dp)).background(if (tag > 0) Color(0xFF12C768) else Color(0xFFFF3D57)).padding(horizontal = 8.dp, vertical = 4.dp))
+    }; return }
+    val show = pt != null || ptTxt != null
     val w = 68.dp
     val tr = if (id != null) tierOf(id) else ""
     val frame = if (id == null) null else if (hl) FrameIdeal else FrameTier[tr] ?: FrameGold
@@ -183,8 +190,9 @@ fun Slot(pos: String, id: Int?, pt: Int? = null, capX: Boolean? = null, dim: Boo
                 }
                 Box(Modifier.align(Alignment.TopEnd).padding(4.dp)) { Crest(p.t, 18.dp) }
                 if (show) {
-                    val bg = if (pt!! > 0) FcG else if (pt < 0) FcR else FcY
-                    Box(Modifier.size(46.dp).clip(TriShape).background(bg)) { Text(pt.toString(), color = if (pt == 0) Color(0xFF1B1B1B) else Color.White, fontFamily = Display, fontStyle = androidx.compose.ui.text.font.FontStyle.Italic, fontWeight = FontWeight.ExtraBold, fontSize = 16.sp, lineHeight = 16.sp, modifier = Modifier.padding(start = 7.dp, top = 5.dp)) }
+                    val pv = pt ?: 0
+                    val bg = if (pv > 0) FcG else if (pv < 0) FcR else FcY
+                    Box(Modifier.size(46.dp).clip(TriShape).background(bg)) { Text(ptTxt ?: pv.toString(), color = if (pv == 0) Color(0xFF1B1B1B) else Color.White, fontFamily = Display, fontStyle = androidx.compose.ui.text.font.FontStyle.Italic, fontWeight = FontWeight.ExtraBold, fontSize = 16.sp, lineHeight = 16.sp, modifier = Modifier.padding(start = 7.dp, top = 5.dp)) }
                 }
                 if (pos != p.p) Text((if (POS.indexOf(pos) > POS.indexOf(p.p)) "↑ " else "↓ ") + lab(pos), color = C.hotInk, fontSize = 9.5.sp, fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.BottomStart).padding(3.dp).clip(RoundedCornerShape(4.dp)).background(C.hot).padding(horizontal = 4.dp, vertical = 2.dp))
                 Box(Modifier.align(if (show) Alignment.BottomEnd else Alignment.TopStart).padding(3.dp)) {
