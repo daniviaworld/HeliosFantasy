@@ -33,14 +33,9 @@
 .mftl li:before{content:"";position:absolute;left:4px;top:5px;width:9px;height:9px;border-radius:50%;background:#1FCB8A;box-shadow:0 0 0 3px rgba(31,203,138,.25)}
 .mftl li:after{content:"";position:absolute;left:8px;top:17px;bottom:2px;width:1px;background:rgba(255,255,255,.18)}.mftl li:last-child:after{display:none}
 .mftl small{display:block;opacity:.6;font-size:12px;margin-top:2px}
-.ptsx{display:flex;gap:10px;margin-top:12px;align-items:stretch}.ptsx .coachbox{flex:none}.ptsx .coachbox.cpts{margin:0}
-.benchx{flex:1;min-width:0;border:1px solid var(--line);border-radius:20px;padding:8px 10px 6px;background:var(--surface);display:flex;flex-direction:column;gap:4px}
-.benchx>small{font-weight:700;color:var(--muted);text-align:center}.benchx .slot{color:var(--fg);flex:none}
-.bxrow{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}.bxrow::-webkit-scrollbar{display:none}
 .bxin,.bxout{position:absolute;left:50%;top:-8px;transform:translateX(-50%);z-index:4;font:800 10px/1 var(--font-body);font-style:normal;letter-spacing:.08em;padding:4px 8px;border-radius:99px;box-shadow:0 2px 6px rgba(0,0,0,.35);white-space:nowrap}
 .bxin{background:#12C768;color:#04210f}.bxout{background:#FF3D57;color:#fff}
 .tile.subout>:not(.bxout){opacity:.5}
-.bxrow{padding-top:9px}
 </style>
 <title>Helios Fantasy DWT</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -3535,12 +3530,16 @@ function ptsExtras(PL,sel,sb){
   var tile=function(id,v,tag){return '<span class="slot"><span class="tile">'+avatar(id,'lg')+'<span class="cr">'+crest(P[id].t,18)+'</span><span class="ptc '+(v==null||v===0?'py':v>0?'pg':'pr')+'">'+(v==null?'–':v)+'</span>'+(tag||'')+'</span><span class="sn">'+esc(short(P[id].n))+'</span></span>'};
   var coId=PL.co!=null?fromA(PL.co):null,ch='';
   if(coId!=null&&P[coId])ch='<div class="coachbox cpts"><small>Entrenador</small>'+tile(coId,roundPts(coId,sel))+'</div>';
-  var bn=(PL.bn||[]).map(function(a){return {a:a,id:fromA(a)}}).filter(function(x){return x.id!=null&&P[x.id]});
-  var bh='';
-  if(bn.length)bh='<div class="benchx"><small>Banquillo</small><div class="bxrow">'+bn.map(function(x){var v=ptsPlayed(x.id,sel)?roundPts(x.id,sel):null;return tile(x.id,v,sb.inn[x.a]!=null?'<i class="bxin">ENTRA</i>':'')}).join('')+'</div></div>';
+  /* Banquillo: solo el primer suplente de cada posición (el que puede entrar), como en la pantalla Alineación */
+  var bn=PL.bn||[],line=function(x){var i=fromA(x);return (PL.rl&&PL.rl[x])||(i!=null&&P[i]?P[i].p:null)};
+  var bh=bn.length?'<section class="benchbox"><h3 style="margin:0 0 10px">Banquillo</h3><div class="brow" style="padding-top:9px">'+POS.map(function(pos){
+    var a=null;for(var k=0;k<bn.length;k++){if(line(bn[k])===pos){a=bn[k];break}}
+    if(a==null||fromA(a)==null||!P[fromA(a)])return '<span class="slot"><span class="tile"><span class="ph lg empty"></span></span><span class="sn">'+lab(pos)+'</span></span>';
+    var id=fromA(a),v=ptsPlayed(id,sel)?roundPts(id,sel):null;return tile(id,v,sb.inn[a]!=null?'<i class="bxin">ENTRA</i>':'');
+  }).join('')+'</div></section>':'';
   var lines=sb.list.map(function(q){var o=fromA(q.out),n=fromA(q.in);if(o==null||n==null||!P[o]||!P[n])return '';var v=roundPts(n,sel);return '<p class="small" style="margin:6px 0 0"><b>'+esc(short(P[n].n))+'</b> entra por '+esc(short(P[o].n))+' (no jugó) · '+(v>0?'+':'')+v+' pts</p>'}).join('');
   if(!ch&&!bh)return '';
-  return '<div class="ptsx">'+ch+bh+'</div>'+(lines?'<div class="panel pad" style="margin-top:10px"><b>Cambios automáticos</b>'+lines+'</div>':'');
+  return ch+bh+(lines?'<div class="panel pad" style="margin-top:10px"><b>Cambios automáticos</b>'+lines+'</div>':'');
 }
 function teamPtsReal(){
   var done=roundsDone().slice();

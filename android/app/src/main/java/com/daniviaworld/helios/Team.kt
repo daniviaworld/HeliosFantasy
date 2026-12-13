@@ -298,23 +298,26 @@ fun ptsPlayed(id: Int, r: Int): Boolean { val p = P[id]; return p.jp[r] != null 
 @Composable
 fun PtsExtras(PL: LU, sel: Int, sb: List<Sub>) { UiState.ver;
     val coId = PL.co?.let { fromA(it) }?.takeIf { it < P.size }
-    val bn = (PL.bn ?: emptyList()).mapNotNull { a -> fromA(a)?.takeIf { it < P.size }?.let { a to it } }
+    // Banquillo: solo el primer suplente de cada posición (el que puede entrar), como en la pantalla Alineación
+    val bn = PL.bn ?: emptyList()
+    fun line(b: Long): String? = PL.rl?.get(b.toString()) ?: fromA(b)?.takeIf { it < P.size }?.let { P[it].p }
     val inn = sb.map { it.inn }.toSet()
     if (coId == null && bn.isEmpty()) return
     val cb = RoundedCornerShape(if (Th.skin == "helios") 20.dp else minOf(20f, KT.rad).dp)
-    fun box(m: Modifier) = m.clip(cb).background(C.surface).background(Brush.verticalGradient(0f to Color.White.copy(alpha = .045f), .7f to Color.Transparent)).border(1.dp, C.line, cb).padding(start = 10.dp, end = 10.dp, top = 8.dp, bottom = 6.dp)
-    Row(Modifier.padding(top = 12.dp).fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        if (coId != null) Column(box(Modifier.fillMaxHeight()), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    if (coId != null) Box(Modifier.padding(top = 14.dp).fillMaxWidth(), contentAlignment = Alignment.Center) {
+        Column(Modifier.clip(cb).background(C.surface).background(Brush.verticalGradient(0f to Color.White.copy(alpha = .045f), .7f to Color.Transparent)).border(1.dp, C.line, cb).padding(start = 10.dp, end = 10.dp, top = 8.dp, bottom = 6.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Small("Entrenador", size = 12.sp, weight = FontWeight.Bold)
-            Box(Modifier.padding(top = 9.dp)) { Slot("ENT", coId, roundPts(coId, sel), showRival = false) { sheetPlayer(coId) } }
+            Slot("ENT", coId, roundPts(coId, sel), showRival = false) { sheetPlayer(coId) }
         }
-        if (bn.isNotEmpty()) Column(box(Modifier.weight(1f).fillMaxHeight()), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Small("Banquillo", size = 12.sp, weight = FontWeight.Bold)
-            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(top = 9.dp, bottom = 2.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                for ((a, id) in bn) {
-                    val pl = ptsPlayed(id, sel)
-                    Slot(P[id].p, id, if (pl) roundPts(id, sel) else null, false, showRival = false, avail = false, ptTxt = if (pl) null else "–", tag = if (a in inn) 1 else 0) { sheetPlayer(id) }
-                }
+    }
+    if (bn.isNotEmpty()) Panel(Modifier.padding(top = 14.dp), pad = true) {
+        Text("Banquillo", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = C.fg)
+        Row(Modifier.fillMaxWidth().padding(top = 19.dp), horizontalArrangement = Arrangement.SpaceAround) {
+            for (pos in POS) {
+                val a = bn.firstOrNull { line(it) == pos }; val id = a?.let { fromA(it) }?.takeIf { it < P.size }
+                if (a == null || id == null) { Slot(pos, null, 0); continue }
+                val pl = ptsPlayed(id, sel)
+                Slot(pos, id, if (pl) roundPts(id, sel) else null, false, showRival = false, avail = false, ptTxt = if (pl) null else "–", tag = if (a in inn) 1 else 0) { sheetPlayer(id) }
             }
         }
     }
