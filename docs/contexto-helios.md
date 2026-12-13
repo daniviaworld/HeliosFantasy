@@ -1394,3 +1394,11 @@ Idea pendiente: que la sincronización use ESPN automáticamente si Biwenger fal
 - Web: ptsSubs/ptsOutMark/ptsPlayed/ptsExtras (teamPtsReal y viewRival). App: PtsExtras + ptsPlayed (Team.kt), Slot con ptTxt y tag (Cards.kt).
 - Solo visual: no cambia el cálculo ni Firestore. El banquillo sale cuando hay foto de la jornada (rounds elig con bn); sin foto, en un rival solo se ve el entrenador.
 - 0.9.11 (13-12, a petición del usuario): el banquillo de Puntos muestra SOLO el primer suplente de cada posición (POR/DEF/CEN/DEL, 4 huecos fijos como en Alineación; hueco vacío si no hay), que es el único que puede entrar. Entrenador centrado entre el campo y el banquillo.
+
+### Liga de ligas en directo: arreglo (13-12)
+- Síntoma: la Liga de ligas no mostraba la J16 en directo (lstats sin escribir desde el 7-12, live:null).
+- Causa: results.mjs (LLIVE) elegía como "jornada en juego" la más antigua con partidos jugados y sin cerrar; las J1 y J6 siguen sin cerrar (algún aplazado), así que salía r=1 y la media en directo quedaba vacía.
+- Arreglo (solo results.mjs, no las libs): solo cuentan jornadas POSTERIORES a la última cerrada y sin partidos adelantados. Verificado con diag-ll2 (repite leagueStats con datos reales): Helios 2.0 29,3 y HISPANIA 30,3 en directo.
+- Se canceló la tanda del bucle de resultados que llevaba el código viejo y se relanzó (results-loop, prueba=false) a las 18:15 del 13-12.
+- OJO al redesplegar las Functions: su copia de results.mjs debe llevar este cambio.
+- Revisiones de solo lectura nuevas: diag-ll.yml (lstats, lclash, directo) y diag-ll2.yml (cálculo paso a paso).
