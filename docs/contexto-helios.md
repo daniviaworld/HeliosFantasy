@@ -1393,3 +1393,4 @@ Idea pendiente: que la sincronización use ESPN automáticamente si Biwenger fal
 - Cambios automáticos (subsOf, misma regla que rounds-lib subsFor): el suplente que entra lleva la marca verde ENTRA y el titular sustituido, la roja SALE con la carta atenuada; debajo, panel "Cambios automáticos".
 - Web: ptsSubs/ptsOutMark/ptsPlayed/ptsExtras (teamPtsReal y viewRival). App: PtsExtras + ptsPlayed (Team.kt), Slot con ptTxt y tag (Cards.kt).
 - Solo visual: no cambia el cálculo ni Firestore. El banquillo sale cuando hay foto de la jornada (rounds elig con bn); sin foto, en un rival solo se ve el entrenador.
+- 0.9.11 (13-12, a petición del usuario): el banquillo de Puntos muestra SOLO el primer suplente de cada posición (POR/DEF/CEN/DEL, 4 huecos fijos como en Alineación; hueco vacío si no hay), que es el único que puede entrar. Entrenador centrado entre el campo y el banquillo.
