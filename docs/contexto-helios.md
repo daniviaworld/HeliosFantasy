@@ -1402,3 +1402,11 @@ Idea pendiente: que la sincronización use ESPN automáticamente si Biwenger fal
 - Se canceló la tanda del bucle de resultados que llevaba el código viejo y se relanzó (results-loop, prueba=false) a las 18:15 del 13-12.
 - OJO al redesplegar las Functions: su copia de results.mjs debe llevar este cambio.
 - Revisiones de solo lectura nuevas: diag-ll.yml (lstats, lclash, directo) y diag-ll2.yml (cálculo paso a paso).
+
+### Sin minutos no puntúa + sanciones de Biwenger (16-12, app 0.9.12)
+- Caso: Álex Primo (LEV POR, suplente) tenía -3 en la J16 sin jugar: -1 por amarilla en el banquillo y -2 por los 3 goles que encajó su equipo.
+- Regla (desde V3_FROM=16, como LaLiga Fantasy): quien no sale al campo no puntúa. results-lib: noPlay(s) y finalizePoints lo salta; resolveUnmatched devuelve pts null. results.mjs guarda igualmente sus estadísticas en points/s{r} (las tarjetas cuentan para sanciones) pero no crea puntos en points/season, así que no cuenta como "jugó" para los cambios automáticos.
+- Web (fanFill) y app (Market.kt): estadísticas de Fantasy con 0 minutos y sin puntos → "No ha jugado esta jornada."
+- fix-cero.yml/fix-cero.mjs: quita de points/season esos puntos ya guardados (prueba primero; aplicar="si"). En la J16 solo era Primo y ningún mánager lo tenía alineado ni en el banquillo.
+- Sanciones: planSuspensions solo ve rojas y 5.ª amarilla en el último partido. Ahora planBwSanctions (results-lib) añade los "sanctioned" de Biwenger que falten como k:'manual' (r = mayor jornada citada en el motivo o el próximo partido; n = motivo), que la web y la app ya muestran. Caso 16-12: J. Giménez (COR), Buonanotte (ELC, J15-17), Reque (LEV, "Requena" en Biwenger). diag-sus.yml compara con Biwenger y dice qué añadiría.
+- Cambian results-lib y results.mjs: hay que meterlos en el paquete de las Functions al redesplegar (liveTick usa finalizePoints: hasta entonces, en directo un suplente con tarjeta podría verse con puntos hasta que acabe el partido).
