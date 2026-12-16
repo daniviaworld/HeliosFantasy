@@ -15,3 +15,8 @@ const cl = await db.collection('lclash').get();
 cl.forEach((d) => console.log('lclash', d.id, JSON.stringify(d.data())));
 const ls = await db.collection('lstats').get();
 ls.forEach((d) => console.log('lstats', d.id, 'escrito', T(d.updateTime.toMillis()), JSON.stringify(d.data())));
+for (const L of (await db.collection('leagues').get()).docs) {
+  const ms = await L.ref.collection('market').doc('state').get();
+  const x = ms.data() || {};
+  console.log('mercado', L.data().name, 'escrito', ms.exists ? T(ms.updateTime.toMillis()) : '-', '· cierre', x.end ? T(x.end) : '-', '· ronda', x.round);
+}
