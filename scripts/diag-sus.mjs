@@ -1,7 +1,8 @@
 // SOLO LECTURA: sanciones guardadas (points/avail) frente a Biwenger, y detalle de jugadores por nombre. No escribe nada.
 import admin from 'firebase-admin';
 import { norm } from './lib.mjs';
-import { parseBiwengerStatus } from './results-lib.mjs';
+import { parseBiwengerStatus, planBwSanctions, makeTeamMap, makeMatcher } from './results-lib.mjs';
+import fs from 'node:fs';
 admin.initializeApp({ credential: admin.credential.cert(JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT)) });
 const db = admin.firestore();
 const T = (t) => new Date(t).toLocaleString('es-ES', { timeZone: 'Europe/Madrid', weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
@@ -26,6 +27,18 @@ for (const p of sanc) {
   const hit = cat.players.filter((c) => norm(c.n) === nm || (norm(c.n).split(' ').pop() === nm.split(' ').pop() && norm(c.n)[0] === nm[0]));
   const ours = hit.filter((c) => (A.sus || {})[c.a]);
   console.log(`  ${p.name} (${t.name || '?'}) · statusInfo ${JSON.stringify(p.statusInfo || '')} · catálogo: ${hit.map((c) => c.n + ' ' + c.t + ' a=' + c.a).join(' | ') || 'NO'} · en nuestros sancionados: ${ours.length ? 'sí' : 'NO'}`);
+}
+// lo que añadiría el servidor (misma función que results.mjs)
+{
+  const wanted = JSON.parse(fs.readFileSync(new URL('./laliga-teams.json', import.meta.url), 'utf8'));
+  const teamCode = makeTeamMap(wanted, cat.teams);
+  let aliases = {}; try { aliases = JSON.parse(fs.readFileSync(new URL('./aliases.json', import.meta.url), 'utf8')); } catch (e) {} delete aliases._ayuda;
+  const matcher = makeMatcher(cat.players, aliases);
+  const compact = (await db.doc('catalog/fixtures').get()).data().matches || [];
+  const bw = planBwSanctions({ bwJ: j, matches: compact, base: byA, players: cat.players, sus: A.sus || {}, teamCode, matcher });
+  console.log('\nEL SERVIDOR AÑADIRÍA desde Biwenger:', Object.keys(bw.add).length);
+  for (const [a, v] of Object.entries(bw.add)) console.log(`  ${byA[a].n} (${byA[a].t} ${byA[a].p}, a=${a}): ${JSON.stringify(v)}`);
+  console.log('sin emparejar:', bw.miss.join(' | ') || 'ninguno');
 }
 // detalle por nombre
 const ps = (await db.doc('points/season').get()).data() || {};

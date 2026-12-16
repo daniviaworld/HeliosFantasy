@@ -857,7 +857,8 @@ private fun FanSection(p: Pl) { UiState.ver;
         value = Pair(true, if (base != null && live != null) addArr(base, live) else base ?: live)
     }
     if (!res.first) { Small("Cargando…", modifier = Modifier.padding(vertical = 8.dp)); return }
-    val st = res.second
+    // reglas de Fantasy: sin minutos no puntúa (aunque viera tarjeta en el banquillo), igual que la web
+    val st = res.second?.takeUnless { isFanSt(it) && it.getOrElse(0) { 0 } <= 0 && fanPts(p, j) == null }
     var tot: Int? = null; var adj = 0
     val pos = p.p; val g = when (pos) { "POR", "DEF" -> 6; "MED" -> 5; "DEL" -> 4; else -> 0 }
     if (isFanSt(st)) tot = fanTotOf(st!!, pos)

@@ -156,3 +156,18 @@ console.log('late ok');
   assert.deepEqual(addStat(undefined, a), a);
 }
 console.log('stats ok');
+
+// Reglas de Fantasy: un jugador con 0 minutos (amarilla en el banquillo, portero suplente) no puntúa
+{
+  const { noPlay } = await import('./results-lib.mjs');
+  assert.equal(noPlay({ v3: true, minutes: 0, yellow: 1 }), true);
+  assert.equal(noPlay({ v3: true, minutes: 1 }), false);
+  assert.equal(noPlay({ minutes: 0, yellow: 1 }), false, 'antes de las reglas de Fantasy la amarilla en el banquillo sí contaba');
+  const res = { pl: { 1: { v3: true, minutes: 0, yellow: 1, cg: 3, x: {}, pos: 'POR' }, 2: { v3: true, minutes: 90, cg: 3, x: {}, pos: 'POR' } } };
+  const pts = finalizePoints(res, { 1: { p: 'POR' }, 2: { p: 'POR' } });
+  assert.equal(pts[1], undefined, 'el portero suplente no tiene puntos');
+  assert.equal(typeof pts[2], 'number');
+  const rr = resolveUnmatched([{ code: 'LEV', names: ['x'], r: 16, s: { v3: true, minutes: 0, yellow: 1, x: {} } }], () => 1, { 1: { p: 'POR' } });
+  assert.equal(rr.resolved[0].pts, null);
+  console.log('Jugadores sin minutos (reglas de Fantasy): OK');
+}

@@ -5,7 +5,7 @@
 import fs from 'node:fs';
 import { norm } from './lib.mjs';
 import { planSettle, planAdvSettle, planBonus, planIdeal, payIdeal, bornRound, bornAdjust, bornAdvRounds, totalPts, leagueStats, doneRounds } from './rounds-lib.mjs';
-import { parseBiwenger, parseLaLigaFantasy, parseScoreboard, assignRounds, currentRound, lastCompleteRound, markAdvanced, medianPlayed, shiftRounds, makeTeamMap, makeMatcher, scoreMatch, finalizePoints, coachPoints, resolveUnmatched, statArr, addStat, loadCore, V3_FROM, planSuspensions, parseInjuries, parseApiInjuries, parseBiwengerStatus } from './results-lib.mjs';
+import { parseBiwenger, parseLaLigaFantasy, parseScoreboard, assignRounds, currentRound, lastCompleteRound, markAdvanced, medianPlayed, shiftRounds, makeTeamMap, makeMatcher, scoreMatch, finalizePoints, coachPoints, resolveUnmatched, statArr, addStat, loadCore, V3_FROM, planSuspensions, planBwSanctions, parseInjuries, parseApiInjuries, parseBiwengerStatus } from './results-lib.mjs';
 
 const DRY = !!process.env.DRY_RUN, FULL = !!process.env.FULL;
 const SA = process.env.FIREBASE_SERVICE_ACCOUNT;
@@ -192,7 +192,8 @@ for (const m of matches) {
   for (const [api, p] of top) { const s = res.pl[api]; console.log(`   ${String(p).padStart(3)}  ${byApi[api].n} (${byApi[api].t} ${byApi[api].p}) · ${s.minutes}' G${s.goals} A${s.assists} T${s.yellow}/${s.red}${s.cleanSheet ? ' PC' : ''}`); }
   if (res.unmatched.length) console.log('   sin emparejar:', res.unmatched.join(', '));
   for (const it of res.um || []) { umItems.push({ m: m.id, r: m.r, ...it }); umChanged = true; }
-  { const sd = await stDoc(m.r); for (const api of Object.keys(pts)) { sd.pl[api] = addStat(sd.pl[api], statArr(res.pl[api])); } sd.dirty = true; }
+  // desglose: todos los que tienen estadísticas (también los que no jugaron y vieron tarjeta en el banquillo: cuenta para sanciones)
+  { const sd = await stDoc(m.r); for (const api of Object.keys(res.pl)) { sd.pl[api] = addStat(sd.pl[api], statArr(res.pl[api])); } sd.dirty = true; }
   for (const [api, p] of Object.entries(pts)) {
     const x = (season.pl[api] = season.pl[api] || { j: {}, t: 0 });
     x.j[m.r] = (x.j[m.r] || 0) + p;
@@ -212,6 +213,7 @@ console.log(`\nPartidos nuevos procesados: ${processed}`);
   for (const x of resolved) {
     const e = (season.pl[x.api] = season.pl[x.api] || { j: {}, t: 0 });
     { const sd = await stDoc(x.r); sd.pl[x.api] = addStat(sd.pl[x.api], statArr(x.item.s)); sd.dirty = true; }
+    if (x.pts == null) { if (!Object.keys(e.j).length) delete season.pl[x.api]; console.log(`Emparejado a posteriori: ${x.item.names[0]} (${x.item.code}) → ${byApi[x.api].n}: no jugó en la jornada ${x.r} (sin puntos)`); processed++; umChanged = true; continue; }
     e.j[x.r] = (e.j[x.r] || 0) + x.pts;
     e.t = Object.values(e.j).reduce((a, b) => a + b, 0);
     console.log(`Emparejado a posteriori: ${x.item.names[0]} (${x.item.code}) → ${byApi[x.api].n}: ${x.pts} pts en la jornada ${x.r}`);
@@ -300,6 +302,7 @@ try {
     // Memoria de sanciones descartadas (waive[api] = nº de amarillas de ESPN cuando se descartó): mientras ESPN no sume otra
     // amarilla, la sanción sigue descartada aunque Biwenger pase a decir 'injured' (caso Konaté lesionado tras su amarilla anulada).
     const prevW = { ...(prevA.waive || {}) }, waive = {};
+    let bwJ = null; // respuesta de Biwenger (se reutiliza para las sanciones que solo da Biwenger)
     for (const [a, v] of Object.entries(sus)) {
       if (v.k === 'amarillas' && prevW[a] != null && prevW[a] === v.y) { waive[a] = v.y; delete sus[a]; console.log('Sanción por amarillas descartada (memoria):', byApi[a] && byApi[a].n, '·', v.y, 'amarillas'); }
     }
@@ -310,7 +313,8 @@ try {
         if (!r.ok) console.warn('Cruce de sanciones: Biwenger respondió HTTP', r.status, '(se mantienen las de ESPN)');
         else {
           const st = {}, cnt = {};
-          for (const x of parseBiwengerStatus(await r.json())) {
+          bwJ = await r.json();
+          for (const x of parseBiwengerStatus(bwJ)) {
             cnt[x.status || '(vacío)'] = (cnt[x.status || '(vacío)'] || 0) + 1;
             const tc = teamCode(x.team) || { racing: 'SAN', athletic: 'BIL', atletico: 'ATM', 'athletic club': 'BIL', 'atletico madrid': 'ATM', 'racing santander': 'SAN' }[norm(x.team)] || '';
             const api = matcher(tc, x.names, null);
@@ -328,6 +332,18 @@ try {
         }
       }
     } catch (e) { console.warn('Cruce de sanciones falló (se mantienen las de ESPN):', e.message); }
+    // Sanciones que solo conoce Biwenger: castigos de varias jornadas, amarillas que ESPN no recoge, decisiones del Comité.
+    // Se guardan como k:'manual' (la web y la app ya lo muestran: "Sancionado: se pierde hasta la jornada N (motivo)").
+    // Solo AÑADEN jugadores que ESPN no da por sancionados; si Biwenger no responde, no cambia nada.
+    try {
+      if (!bwJ) { const r = await fetch('https://cf.biwenger.com/api/v2/competitions/la-liga/data?lang=es&score=5', { headers: { ...H, Accept: 'application/json' } }); if (r.ok) bwJ = await r.json(); else console.warn('Sancionados de Biwenger: HTTP', r.status); }
+      if (bwJ) {
+        const bw = planBwSanctions({ bwJ, matches: compact, base: byApi, players: cat.players, sus, teamCode, matcher });
+        for (const x of bw.miss) console.log('Sancionado en Biwenger sin emparejar:', x);
+        for (const [a, v] of Object.entries(bw.add)) { sus[a] = v; console.log('Sancionado según Biwenger:', byApi[a].n, '(' + byApi[a].t + ') hasta la jornada', v.r, '·', v.n); }
+        console.log('Sancionados añadidos desde Biwenger:', Object.keys(bw.add).length);
+      }
+    } catch (e) { console.warn('Sancionados de Biwenger fallaron (se mantienen los de ESPN):', e.message); }
     let inj = prevA.inj || {}, injAt = prevA.injAt || 0;
     if (injDue) {
       // los ids de equipo del calendario pueden ser de football-data.org: los de ESPN salen de su propia lista

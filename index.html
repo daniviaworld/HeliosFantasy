@@ -5630,6 +5630,7 @@ function fanFill(p,id,j){
   loadRStats(j).then(function(all){
     var base=all?all[p.a]:null,live=(j===CUR)?liveStatOf(p,j):null;
     var st=base&&live?addArr(base,live):(base||live||null);
+    if(isFanSt(st)&&!(st[0]>0)&&fanPts(p,j)==null)st=null; // reglas de Fantasy: sin minutos no puntúa (aunque viera tarjeta en el banquillo)
     var box=$('#rdet');if(!box||fanNow!==j)return;
     var tot=null,adj=0;
     if(isFanSt(st))tot=fanTotOf(st,p.p);

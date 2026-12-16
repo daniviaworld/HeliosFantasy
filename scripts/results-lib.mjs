@@ -495,10 +495,14 @@ export function finalizePoints(res, catalogByApi) {
     const pos = (catalogByApi[api] && catalogByApi[api].p) || s.pos;
     s.pos = pos;
     if (s.v3) setDazn(s.x, pos);
+    if (noPlay(s)) continue; // reglas de Fantasy: quien no sale al campo no puntúa (ni tarjetas en el banquillo ni goles encajados)
     out[api] = playerPoints(s, pos);
   }
   return out;
 }
+// Reglas de Fantasy (desde V3_FROM): un jugador con 0 minutos no puntúa. Sus tarjetas se siguen guardando en el desglose
+// (cuentan para las sanciones), pero no tiene puntos en la jornada (la app lo muestra como "no ha jugado").
+export function noPlay(s) { return !!(s && s.v3 && !((s.minutes || 0) > 0)); }
 
 // Reintenta emparejar los jugadores pendientes. items: [{m, r, code, espnId, names, pos, s}]
 // Devuelve { resolved: [{api, r, pts, item}], left: [...] }
@@ -509,7 +513,7 @@ export function resolveUnmatched(items, matcher, catalogByApi) {
     if (api == null || !catalogByApi[api]) { left.push(it); continue; }
     it.s.pos = catalogByApi[api].p || it.pos;
     if (it.s.v3) setDazn(it.s.x, it.s.pos);
-    resolved.push({ api, r: it.r, pts: playerPoints(it.s, catalogByApi[api].p || it.pos), item: it });
+    resolved.push({ api, r: it.r, pts: noPlay(it.s) ? null : playerPoints(it.s, catalogByApi[api].p || it.pos), item: it });
   }
   return { resolved, left };
 }
@@ -546,6 +550,33 @@ export function planSuspensions({ matches, stats, base, adj = {} }) {
     else if ((row[5] | 0) > 0 && y > 0 && y % 5 === 0) out[a] = { k: 'amarillas', r: inf.next.r, d: inf.next.d, y, ld: inf.last.d };
   }
   return out;
+}
+// Sanciones que solo conoce Biwenger (castigos de varias jornadas, amarillas que ESPN no recoge, Comité de Competición).
+// Devuelve { add: {api: {k:'manual', r, n, src:'bw'}}, miss: [nombres sin emparejar] }. Solo añade jugadores que no estén ya en sus.
+// r = hasta qué jornada se pierde: la mayor jornada citada en el motivo ("Sancionado jornadas 15, 16 y 17") o el próximo partido del equipo.
+export function planBwSanctions({ bwJ, matches, base, players, sus = {}, teamCode, matcher }) {
+  const add = {}, miss = [];
+  const d = (bwJ && bwJ.data) || bwJ || {}, bt = d.teams || {}, nextR = {};
+  for (const m of (matches || []).filter((x) => x.st !== 'post' && x.st !== 'ppd' && !x.adv && x.r != null && x.d).sort((x, y) => +new Date(x.d) - +new Date(y.d))) for (const t of [m.h, m.a]) if (t && !nextR[t]) nextR[t] = { r: m.r, d: m.d };
+  const fix = { racing: 'SAN', athletic: 'BIL', atletico: 'ATM', 'athletic club': 'BIL', 'atletico madrid': 'ATM', 'racing santander': 'SAN' };
+  for (const p of Object.values(d.players || {})) {
+    if (!p || String(p.status || '').toLowerCase() !== 'sanctioned') continue;
+    const tn = (bt[p.teamID] || bt[String(p.teamID)] || {}).name || '';
+    const tc = teamCode(tn) || fix[norm(tn)] || '';
+    const nn = norm(p.name || '');
+    let api = tc ? matcher(tc, [nn], null) : null;
+    if (api == null && tc && nn.length >= 4) { // "Requena" en Biwenger y "Reque" en el catálogo
+      const h = (players || []).filter((c) => c.t === tc && c.p !== 'ENT' && !c.x && norm(c.n).length >= 4 && (nn.startsWith(norm(c.n)) || norm(c.n).startsWith(nn)));
+      if (h.length === 1) api = h[0].a;
+    }
+    if (api == null || !base[api]) { miss.push(`${p.name} (${tn})`); continue; }
+    if (sus[api] || add[api]) continue;
+    const nx = nextR[base[api].t] || nextR[tc]; if (!nx) continue;
+    const info = String(typeof p.statusInfo === 'string' ? p.statusInfo : '').replace(/\s+/g, ' ').trim();
+    const js = /jornada/i.test(info) ? [...info.matchAll(/\d+/g)].map((x) => +x[0]).filter((x) => x >= 1 && x <= 38) : [];
+    add[api] = { k: 'manual', r: js.length ? Math.max(nx.r, ...js) : nx.r, n: (info || 'Sancionado').slice(0, 60), src: 'bw' };
+  }
+  return { add, miss };
 }
 // Datos de lesión de un jugador de la plantilla de ESPN
 export function injuryInfo(i) {
