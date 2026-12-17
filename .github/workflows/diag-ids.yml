@@ -1,4 +1,4 @@
-name: Sin emparejar: identificación (solo lectura)
+name: Identificar jugadores sin emparejar (solo lectura)
 
 on:
   workflow_dispatch:
