@@ -1410,3 +1410,8 @@ Idea pendiente: que la sincronización use ESPN automáticamente si Biwenger fal
 - fix-cero.yml/fix-cero.mjs: quita de points/season esos puntos ya guardados (prueba primero; aplicar="si"). En la J16 solo era Primo y ningún mánager lo tenía alineado ni en el banquillo.
 - Sanciones: planSuspensions solo ve rojas y 5.ª amarilla en el último partido. Ahora planBwSanctions (results-lib) añade los "sanctioned" de Biwenger que falten como k:'manual' (r = mayor jornada citada en el motivo o el próximo partido; n = motivo), que la web y la app ya muestran. Caso 16-12: J. Giménez (COR), Buonanotte (ELC, J15-17), Reque (LEV, "Requena" en Biwenger). diag-sus.yml compara con Biwenger y dice qué añadiría.
 - Cambian results-lib y results.mjs: hay que meterlos en el paquete de las Functions al redesplegar (liveTick usa finalizePoints: hasta entonces, en directo un suplente con tarjeta podría verse con puntos hasta que acabe el partido).
+
+### Precios confundidos corregidos (17-12)
+- Baena, Giuliano Simeone, Pablo Barrios, Lee Kang-In, Fortuño y Dituro tenían el precio de otro jugador de Transfermarkt (nombre completo distinto). Se corrigieron con fix-precios.yml (prueba previa y luego aplicar=si): 45 / 38,5 / 31,5 / 28,5 / 24 / 11,5 M en catálogo y en las dos ligas, cláusulas de sus dueños a ×2 (regla de las ligas) y se anularon las pujas por Baena con aviso privado. Saldos sin tocar.
+- Los precios quedan fijados por id en scripts/precios-manuales.json para que una nueva sincronización no los vuelva a romper.
+- diag-precios.yml compara el catálogo con Biwenger (solo lectura) para encontrar más casos.
