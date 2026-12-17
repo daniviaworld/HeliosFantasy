@@ -1415,3 +1415,8 @@ Idea pendiente: que la sincronización use ESPN automáticamente si Biwenger fal
 - Baena, Giuliano Simeone, Pablo Barrios, Lee Kang-In, Fortuño y Dituro tenían el precio de otro jugador de Transfermarkt (nombre completo distinto). Se corrigieron con fix-precios.yml (prueba previa y luego aplicar=si): 45 / 38,5 / 31,5 / 28,5 / 24 / 11,5 M en catálogo y en las dos ligas, cláusulas de sus dueños a ×2 (regla de las ligas) y se anularon las pujas por Baena con aviso privado. Saldos sin tocar.
 - Los precios quedan fijados por id en scripts/precios-manuales.json para que una nueva sincronización no los vuelva a romper.
 - diag-precios.yml compara el catálogo con Biwenger (solo lectura) para encontrar más casos.
+
+### Jugadores sin emparejar resueltos (17-12)
+- Alias ESPN→catálogo añadidos en scripts/aliases.json: Chupete→Chupe, Dani Requena→Reque, Youssef Lekhedim→Yusi, Carlos Protesoni→C. Benavídez, Djené→D. Dakonam, Rafa Garrido→Rafita (identificados por dorsal, posición e id de Biwenger). results.yml les acreditó a posteriori los puntos de todas las jornadas (73 registros). Las jornadas ya cerradas de los mánagers no cambian.
+- Paquete de Functions 0.8.6 = 0.8.5 + aliases.json nuevo (para puntos en directo).
+- Pendientes menores: Óscar González (MAL) no está en el catálogo (lo añadiría sync-players); canteranos sin ficha (Vizcay, Imga, Jan Peries, Juani) y jugadores que se fueron tras J1-J3.
