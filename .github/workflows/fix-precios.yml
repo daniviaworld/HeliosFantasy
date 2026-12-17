@@ -1,0 +1,23 @@
+name: Corregir precios confundidos
+
+on:
+  workflow_dispatch:
+    inputs:
+      aplicar:
+        description: 'Escribe "si" para aplicar (si no, solo prueba)'
+        default: 'no'
+
+jobs:
+  arreglar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm ci --prefix scripts
+      - run: node scripts/fix-precios.mjs
+        env:
+          APLICAR: ${{ inputs.aplicar }}
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
