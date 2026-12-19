@@ -197,7 +197,12 @@ for (const [tc, bp] of Object.entries(bwCoByTeam)) {
 }
 // Los que no están en Biwenger: no disponibles (nunca se borran)
 const salen = [];
-for (const o of prevPlayers) if (!keep.has(o.a)) { if (!o.x) salen.push(o); players.push({ ...o, x: 1 }); }
+// salvo los de disponibles-manuales.json: siguen en LaLiga aunque Biwenger no los tenga (canteranos, filiales)
+const manDisp = readJson('./disponibles-manuales.json');
+for (const o of prevPlayers) if (!keep.has(o.a)) {
+  if (manDisp[String(o.a)] != null) { const q = { ...o }; delete q.x; players.push(q); continue; }
+  if (!o.x) salen.push(o); players.push({ ...o, x: 1 });
+}
 // ¿Alguno de los que salen está en la plantilla de algún mánager?
 const owned = new Map();
 try {
