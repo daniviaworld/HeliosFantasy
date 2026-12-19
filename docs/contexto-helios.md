@@ -1420,3 +1420,8 @@ Idea pendiente: que la sincronización use ESPN automáticamente si Biwenger fal
 - Alias ESPN→catálogo añadidos en scripts/aliases.json: Chupete→Chupe, Dani Requena→Reque, Youssef Lekhedim→Yusi, Carlos Protesoni→C. Benavídez, Djené→D. Dakonam, Rafa Garrido→Rafita (identificados por dorsal, posición e id de Biwenger). results.yml les acreditó a posteriori los puntos de todas las jornadas (73 registros). Las jornadas ya cerradas de los mánagers no cambian.
 - Paquete de Functions 0.8.6 = 0.8.5 + aliases.json nuevo (para puntos en directo).
 - Pendientes menores: Óscar González (MAL) no está en el catálogo (lo añadiría sync-players); canteranos sin ficha (Vizcay, Imga, Jan Peries, Juani) y jugadores que se fueron tras J1-J3.
+
+### «No disponible» que sí juegan (19-12)
+- La sincronización con Biwenger marca x a quien no está en Biwenger, y Biwenger no tiene a varios canteranos/filiales que juegan con el primer equipo. scripts/disponibles-manuales.json lista los que deben seguir disponibles (sync-biwenger.mjs los respeta). Corregidos con fix-disponibles.yml: El Jmili, Tidiane Thiam, M. Martinez, André Almeida, Aimar Blázquez, Vallecillo, Castellanos, Cala.
+- J. Louis-Jean (a=344838, recibe los puntos de ESPN) y «Johaneko» (a=10043171, ficha de Biwenger) eran el mismo jugador: Louis-Jean queda disponible con b=43171 y Johaneko pasa a No disponible (nadie lo tenía). biwenger-alias.json: "Johaneko|BIL": "344838".
+- diag-xjuegan.yml (solo lectura) busca más casos: x con minutos o puntos recientes.
