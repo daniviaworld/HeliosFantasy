@@ -45,3 +45,4 @@ jobs:
           DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run && '1' || '' }}
           FULL: ${{ github.event_name == 'workflow_dispatch' && inputs.full && '1' || '' }}
           FORCE_AVAIL: ${{ github.event_name == 'workflow_dispatch' && inputs.avail && '1' || '' }}
+          REPROC: ${{ github.event_name == 'workflow_dispatch' && inputs.reprocesar || '' }}
