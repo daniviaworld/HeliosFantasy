@@ -358,6 +358,9 @@ export async function loadCore(getJson, eventId, teamIds, pool = 8) {
   }
   return out;
 }
+// ESPN publica la estadística detallada con retraso: justo al acabar el partido puede venir sin minutos.
+// Lista = al menos los 22 titulares con minutos. Si no, se espera a la siguiente pasada (si no, se usan minutos aproximados).
+export function coreReady(core) { return !!core && Object.values(core).filter((c) => (c && c.minutes) > 0).length >= 22; }
 export function parseCoreStats(st) {
   const o = {};
   for (const k of (st && st.splits && st.splits.categories) || []) for (const x of k.stats || []) { const v = +x.value; if (v) o[x.name] = v; }

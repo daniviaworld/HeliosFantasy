@@ -15,6 +15,9 @@ on:
         description: 'Forzar la actualización de lesionados y sancionados'
         type: boolean
         default: false
+      reprocesar:
+        description: 'Ids de ESPN de partidos ya cerrados que hay que volver a puntuar, separados por comas (normalmente vacío)'
+        default: ''
   schedule:
     - cron: '*/5 * * * *'   # cada 5 minutos para los puntos en directo (GitHub puede retrasarlo unos minutos)
 

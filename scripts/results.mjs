@@ -5,7 +5,7 @@
 import fs from 'node:fs';
 import { norm } from './lib.mjs';
 import { planSettle, planAdvSettle, planBonus, planIdeal, payIdeal, bornRound, bornAdjust, bornAdvRounds, totalPts, leagueStats, doneRounds } from './rounds-lib.mjs';
-import { parseBiwenger, parseLaLigaFantasy, parseScoreboard, assignRounds, currentRound, lastCompleteRound, markAdvanced, medianPlayed, shiftRounds, makeTeamMap, makeMatcher, scoreMatch, finalizePoints, coachPoints, resolveUnmatched, statArr, addStat, loadCore, V3_FROM, planSuspensions, planBwSanctions, parseInjuries, parseApiInjuries, parseBiwengerStatus } from './results-lib.mjs';
+import { parseBiwenger, parseLaLigaFantasy, parseScoreboard, assignRounds, currentRound, lastCompleteRound, markAdvanced, medianPlayed, shiftRounds, makeTeamMap, makeMatcher, scoreMatch, finalizePoints, coachPoints, resolveUnmatched, statArr, addStat, loadCore, V3_FROM, planSuspensions, planBwSanctions, coreReady, parseInjuries, parseApiInjuries, parseBiwengerStatus } from './results-lib.mjs';
 
 const DRY = !!process.env.DRY_RUN, FULL = !!process.env.FULL;
 const SA = process.env.FIREBASE_SERVICE_ACCOUNT;
@@ -178,6 +178,27 @@ async function stDoc(r) {
   if (!FULL && db) { const d = await db.doc('points/s' + r).get(); if (d.exists) pl = (d.data() || {}).pl || {}; }
   return (stR[r] = { pl, dirty: false });
 }
+// REPROC="idESPN,idESPN": vuelve a puntuar esos partidos ya procesados (p. ej. si se cerraron con la estadística de ESPN incompleta).
+// Quita lo que sumaron (puntos de la jornada de los jugadores y entrenadores de esos dos equipos, su desglose y sus «sin emparejar»)
+// y los marca como no procesados, para que este mismo pase los puntúe de nuevo. Solo partidos ya terminados.
+for (const id of String(process.env.REPROC || '').split(',').map((x) => x.trim()).filter(Boolean)) {
+  const r = season.done[id], m = matches.find((x) => String(x.id) === id);
+  if (r == null || !m || m.st !== 'post') { console.warn('REPROC: el partido', id, 'no está procesado o no ha terminado; no se toca'); continue; }
+  const codes = new Set([teamCode(m.h.n), teamCode(m.a.n)].filter(Boolean));
+  if (codes.size !== 2) { console.warn('REPROC: no reconozco los equipos de', id, '; no se toca'); continue; }
+  let nP = 0, nS = 0;
+  for (const [api, e] of Object.entries(season.pl)) {
+    if (!byApi[api] || !codes.has(byApi[api].t) || !e.j || e.j[r] == null) continue;
+    delete e.j[r]; e.t = Object.values(e.j).reduce((a, b) => a + b, 0); if (!Object.keys(e.j).length) delete season.pl[api]; nP++;
+  }
+  const sd = await stDoc(r);
+  for (const api of Object.keys(sd.pl)) if (byApi[api] && codes.has(byApi[api].t)) { delete sd.pl[api]; nS++; }
+  sd.dirty = true;
+  for (const c of codes) if (season.coach[c] && season.coach[c].j) { delete season.coach[c].j[r]; season.coach[c].t = Object.values(season.coach[c].j).reduce((a, b) => a + b, 0); }
+  const before = umItems.length; umItems = umItems.filter((it) => String(it.m) !== id); if (umItems.length !== before) umChanged = true;
+  delete season.done[id];
+  console.log(`REPROC J${r} ${m.h.n}-${m.a.n} (${id}): quitados puntos de ${nP} jugadores, ${nS} desgloses y ${before - umItems.length} sin emparejar; se vuelve a puntuar ahora`);
+}
 let processed = 0;
 for (const m of matches) {
   if (m.st !== 'post' || season.done[m.id]) continue;
@@ -185,6 +206,8 @@ for (const m of matches) {
   if (!sum) { console.warn('Sin resumen para', m.id); continue; }
   const core = await coreFor(m);
   if ((m.r | 0) >= V3_FROM && !core) { console.warn('Sin estadísticas detalladas de ESPN para', m.id, '(se reintenta en la próxima pasada)'); continue; }
+  // recién acabado, ESPN aún no ha puesto los minutos: se espera (hasta 6 h después del inicio; luego se puntúa con lo que haya)
+  if (core && !coreReady(core) && Date.now() - +new Date(m.d) < 6 * 3600e3) { console.warn('Estadísticas detalladas de ESPN aún incompletas (sin minutos) para', m.id, '(se reintenta en la próxima pasada)'); continue; }
   const res = scoreMatch({ match: m, summary: sum, teamCode, matcher, core });
   const pts = finalizePoints(res, byApi);
   console.log(`\nJ${m.r} · ${m.h.n} ${m.h.s}-${m.a.s} ${m.a.n}  (${Object.keys(pts).length} jugadores puntuados)`);

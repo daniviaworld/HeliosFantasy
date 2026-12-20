@@ -171,3 +171,14 @@ console.log('stats ok');
   assert.equal(rr.resolved[0].pts, null);
   console.log('Jugadores sin minutos (reglas de Fantasy): OK');
 }
+
+// coreReady: estadística detallada de ESPN completa (22 titulares con minutos)
+{
+  const { coreReady } = await import('./results-lib.mjs');
+  const full = {}; for (let i = 0; i < 22; i++) full['p' + i] = { minutes: 90 }; full.sub = {};
+  const half = {}; for (let i = 0; i < 22; i++) half['p' + i] = i < 5 ? { minutes: 90 } : { saves: 1 };
+  if (!coreReady(full)) throw new Error('coreReady: completa debería estar lista');
+  if (coreReady(half)) throw new Error('coreReady: sin minutos no debería estar lista');
+  if (coreReady(null)) throw new Error('coreReady: null no está lista');
+  console.log('ok coreReady');
+}
